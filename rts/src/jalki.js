@@ -1,6 +1,9 @@
 // Post-processing: shock-wave screen distortion, explosion flash, bloom (fireballs and fires glow),
 // tilt-shift (blur grows towards the top and bottom of the screen, like the reference footage), tone mapping,
-// gritty grade (slight desaturation, contrast, cool shadows / warm highlights), vignette, film grain.
+// film look (käyttäjä 17.12.: "vähän joku teema, niinku filsu … enkä oikeastaan mitään kauhean vahvaa, mutta nyt tuo
+// näyttää aivan liian palikka Minecraft Roblox meiningiltä"): creases of the geometry get a thin light or dark line from
+// the depth buffer (boxes read as built things, not blocks), greens go olive, a film curve with cool lifted blacks and
+// warm highlights, a little vignette and grain.
 import * as THREE from 'three';
 import { N8AOPass } from 'n8ao';   // N8AO (CC0, github.com/N8python/n8ao): ambient occlusion, see vendor/LAHTEET.md
 
@@ -28,6 +31,15 @@ const FS = /* glsl */`
 uniform sampler2D tKuva; uniform sampler2D tHehku; uniform vec2 uKoko; uniform float uTilt; uniform float uAika;
 uniform float uFilmi; uniform vec2 uPyyhkaisy;
 uniform sampler2D tSyvyys; uniform float uAukko; uniform float uFokus; uniform float uValotus; uniform int uSavy;   // photo mode
+uniform sampler2D tZ; uniform vec3 uZ; uniform float uKolo;   // scene depth, (1/near, 1/near - 1/far, radians per pixel), crease strength
+float kaanteisZ(vec2 p){ return uZ.x - texture2D(tZ, p).r * uZ.y; }   // 1 / view distance: linear across the screen on any flat surface
+/** Change of slope across the pixel along one screen axis (0 on flat surfaces): > 0 a ridge towards the camera, < 0 a valley. */
+float taite(vec2 p, vec2 askel, float keski, float pikselit){
+  float a = kaanteisZ(p - askel), b = kaanteisZ(p + askel);
+  float ero = max(abs(a - keski), abs(b - keski)) / keski;                      // relative depth step to a neighbour
+  float pinta = 1.0 - smoothstep(0.004 * pikselit, 0.012 * pikselit, ero);      // 0 at a silhouette: no outlines
+  return -(a + b - 2.0 * keski) / (keski * uZ.z * pikselit) * pinta;
+}
 uniform vec4 uAallot[8]; uniform float uAaltoSiemen[8]; uniform int uAaltoja; uniform float uSalama; uniform float uHehku;
 varying vec2 vUv;
 const vec2 D[12] = vec2[12](vec2(-0.326,-0.406), vec2(-0.840,-0.074), vec2(-0.696,0.457), vec2(-0.203,0.621), vec2(0.962,-0.195), vec2(0.473,-0.480),
@@ -78,6 +90,20 @@ void main(){
     for (int i = 1; i <= 6; i++) { vec2 o = uPyyhkaisy * (float(i) / 6.0); s += texture2D(tKuva, uv + o).rgb + texture2D(tKuva, uv - o).rgb; }
     c = min(s / 13.0, vec3(48.0));
   }
+  if (uKolo > 0.0) {   // creases: lit edges on corners and roof lines, shade in the inner corners
+    float keski = kaanteisZ(uv);
+    if (keski > uZ.x - uZ.y * 0.9999) {   // not the sky
+      // whole-pixel steps only: the depth texture is read unfiltered, and a half-pixel step lands between two texels.
+      // A real corner bends the same way at one and at three pixels; a kerb or a path edge (a step of a few centimetres)
+      // cancels out at three, so it gets no line and the ground does not look inked.
+      vec2 px = 1.0 / uKoko;
+      float t1 = taite(uv, vec2(px.x, 0.0), keski, 1.0) + taite(uv, vec2(0.0, px.y), keski, 1.0);
+      float t3 = taite(uv, vec2(3.0 * px.x, 0.0), keski, 3.0) + taite(uv, vec2(0.0, 3.0 * px.y), keski, 3.0);
+      float t = t1 * t3 > 0.0 ? sign(t1) * min(abs(t1), abs(t3) * 1.6) : 0.0;
+      float haipyy = 1.0 - smoothstep(0.0012, 0.0004, keski);   // fades out beyond about 1.5 km
+      c *= 1.0 + (smoothstep(0.4, 1.6, t) * 0.34 - smoothstep(0.4, 1.6, -t) * 0.42) * uKolo * haipyy;
+    }
+  }
   vec3 hehku = texture2D(tHehku, uv).rgb;
   if (any(isnan(hehku)) || any(isinf(hehku))) hehku = vec3(0.0);
   c += hehku * uHehku;
@@ -94,14 +120,19 @@ void main(){
   // bright warm pixels (fireball cores, muzzle flashes, burning windows) keep their colour too: ACES already pushes
   // them toward white, the grey-down made explosions look like white blobs
   float kuuma = clamp((g.r - g.b) / max(g.r, 0.05) * 2.0 - max(g.g - g.r, 0.0) * 6.0, 0.0, 1.0) * smoothstep(0.55, 0.9, l);
-  g = mix(vec3(l), g, mix(0.7, 1.0, max(punainen, kuuma)));
-  g = (g - 0.5) * 1.12 + 0.5;
-  g *= mix(vec3(0.88, 0.95, 1.03), vec3(1.04, 1.0, 0.95), smoothstep(0.15, 0.85, l));
-  g = max(g - 0.012, 0.0) * 1.012;
+  // greens towards olive and a little down: lawn and crowns in plain green are what looks like plastic
+  float vihrea = clamp((g.g - max(g.r, g.b)) * 5.0, 0.0, 1.0);
+  g = mix(g, vec3(l) * vec3(1.04, 1.0, 0.82), vihrea * 0.5) * (1.0 - vihrea * 0.1);
+  g = mix(vec3(l), g, mix(0.64, 1.0, max(punainen, kuuma)));
+  // film curve: firmer mid contrast with a soft toe, shadows cool and highlights warm, blacks lifted a touch (matte)
+  g = (g - 0.5) * 1.1 + 0.5;
+  g = mix(g, g * g * (3.0 - 2.0 * g), 0.22);
+  g *= mix(vec3(0.85, 0.95, 1.06), vec3(1.05, 1.0, 0.93), smoothstep(0.12, 0.8, l));
+  g = max(g, 0.0) * 0.972 + vec3(0.014, 0.018, 0.024);
   vec2 q = vUv - 0.5;
-  g *= 1.0 - dot(q, q) * (0.06 + uFilmi * 0.28);   // cinema: a gentle vignette, no blur
+  g *= 1.0 - dot(q, q) * (0.16 + uFilmi * 0.2);   // darker corners, no blur
   float n = fract(sin(dot(vUv * uKoko + uAika, vec2(12.9898, 78.233))) * 43758.5453);
-  g += (n - 0.5) * (0.016 + uFilmi * 0.03 * (1.2 - l));   // film grain, more in the shadows
+  g += (n - 0.5) * (0.022 + uFilmi * 0.026) * (1.25 - l);   // film grain, more in the shadows
   if (uSavy == 1) g *= vec3(1.1, 1.0, 0.84);
   else if (uSavy == 2) g *= vec3(0.86, 0.98, 1.14);
   else if (uSavy == 3) g = vec3((dot(g, vec3(0.299, 0.587, 0.114)) - 0.45) * 1.2 + 0.45);
@@ -126,9 +157,11 @@ export class Jalki {
       uAallot: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uAaltoSiemen: { value: new Array(8).fill(0) }, uAaltoja: { value: 0 }, uSalama: { value: 0 }, uHehku: { value: 0.65 },
       uFilmi: { value: 0 }, uPyyhkaisy: { value: new THREE.Vector2() },
       tSyvyys: { value: null }, uAukko: { value: 0 }, uFokus: { value: 50 }, uValotus: { value: 1 }, uSavy: { value: 0 },
+      tZ: { value: null }, uZ: { value: new THREE.Vector3(1, 1, 0.001) }, uKolo: { value: 0 },
     });
     this.mat.toneMapped = true;
     this.filmi = false;                              // cinema grain + vignette
+    this.kolo = 1;                                   // crease lines (0 = off)
     this.pyyhkaisy = this.mat.uniforms.uPyyhkaisy.value;
     this.kuva = null;                                // photo mode: {aukko, fokus, valotus, savy}
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
@@ -153,9 +186,9 @@ export class Jalki {
       c.gammaCorrection = false;        // stays linear HDR: the final pass tone-maps
       c.halfRes = true;                 // AO at half resolution, depth-aware upsampling (cheap enough for the RTS view)
       c.aoSamples = 16; c.denoiseSamples = 8; c.denoiseRadius = 12;
-      c.aoRadius = 4.5;                 // metres: contact shadows at wall bases, between blocks, under cars and trees
+      c.aoRadius = 6.0;                 // metres: contact shadows at wall bases, between blocks, under cars and trees
       c.distanceFalloff = 1.2;
-      c.intensity = 3.2;
+      c.intensity = 4.0;
       c.color = new THREE.Color(0.03, 0.035, 0.045);   // slightly cold occlusion (reference boards: cold shadows)
       ao.beautyRenderTarget.samples = 4;                // keep MSAA like the plain path
       this.ao = ao;
@@ -224,6 +257,10 @@ export class Jalki {
       catch (e) { console.error('N8AO pois käytöstä:', e); this._aoVirhe = true; this.ao = null; this.aoPaalla = false; }
     }
     if (!this.aoPaalla || !this.ao) { this.r.setRenderTarget(this.rt); this.r.render(scene, kamera); }
+    // creases need the scene depth, which only the ambient occlusion path keeps
+    const z = this.aoPaalla && this.ao ? this.ao.beautyRenderTarget?.depthTexture : null;
+    u.tZ.value = z || null; u.uKolo.value = z ? this.kolo : 0;
+    if (z) u.uZ.value.set(1 / kamera.near, 1 / kamera.near - 1 / kamera.far, 2 * Math.tan(kamera.fov * Math.PI / 360) / u.uKoko.value.y);
     // bloom: bright pass at 1/4 resolution, two blur iterations
     this._ajaa(this.kirkas, this.hA);
     const w = this.hA.width, h = this.hA.height;
