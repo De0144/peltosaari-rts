@@ -313,9 +313,8 @@ void main() { vec3 V = normalize(cameraPosition - vW);
     const vilkkuvat = this._kaikki().filter((a) => !a.rikki && a.vilkut.length);
     const k = this.siviilit.kamera.position;
     vilkkuvat.sort((a, b) => Math.hypot(a.x - k.x, a.z - k.z) - Math.hypot(b.x - k.x, b.z - k.z));
-    // light quality: the two lights leave the scene altogether (an unlit light still costs every lit pixel);
-    // switching costs one shader recompile, so it follows the quality level only, never the vehicles coming and going
-    if (this._kevytValot !== kevyt) { this._kevytValot = kevyt; for (const l of this.valot) l.visible = !kevyt; }
+    // light quality: the two lights stay in the scene at zero intensity (removing them changed the light count, and
+    // that recompiled every lit material: a 0.3-0.8 s freeze at the quality step, measured 17.12.)
     this.valot.forEach((l, i) => {
       const a = vilkkuvat[i];
       if (!a) { l.intensity = 0; return; }

@@ -14,7 +14,7 @@ export class Laatu {
     this.pr = renderer.getPixelRatio();
     this.varjoVali = 2;   // shadow map every n-th frame
     this.taso = 0; this.hitaita = 0; this.t = 0; this.n = 0; this.odota = 8;   // first seconds: loading and shader warm-up
-    this._lammin = false; this._lt = 0; this._rajahdys = -99;
+    this._lammin = /[?&]eilammitysta/.test(location.search); this._lt = 0; this._rajahdys = -99;   // ?eilammitysta: tests measure without the warm-up
     peli?.rajahdysKuuntelijat?.push(() => { this._rajahdys = peli.aika; });
     let t = 'auto'; try { t = localStorage.getItem(AVAIN) || 'auto'; } catch {}
     this._rakennaValinta();
@@ -39,7 +39,9 @@ export class Laatu {
     const pr = taso >= 2 ? Math.min(1, this.pr) : this.pr;
     if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); jalki.koko(); }
     sade.viivat.geometry.setDrawRange(0, taso >= 2 ? 0 : Infinity);
-    aurinko.castShadow = taso < 3;
+    // sun shadows off without a recompile: the light keeps castShadow (a shadow count change rebuilds every lit
+    // material), the map stops being redrawn (paivita) and the shadow is drawn at zero strength
+    aurinko.shadow.intensity = taso < 3 ? 1 : 0;
   }
 
   /** dt = real seconds of the last frame. */
@@ -49,9 +51,10 @@ export class Laatu {
     const sm = this.renderer.shadowMap;
     sm.autoUpdate = false;
     this._ruutu = (this._ruutu || 0) + 1;
-    if (this._ruutu % this.varjoVali === 0) sm.needsUpdate = true;
+    if (this._ruutu % this.varjoVali === 0 && this.taso < 3) sm.needsUpdate = true;
     // right after loading, before the player has started
-    if (!this._lammin && (this._lt += dt) > 0.5) { this._lammin = true; this._esilammita(); }
+    this._lt += dt;
+    if (!this._lammin && this._lt > 0.5) { this._lammin = true; this._esilammita(); }
     if (this._askeleet) { this._lammitysAskel(); return; }
     if (this.tapa !== 'auto' || this.taso >= 3 || document.hidden) return;
     if (this.odota > 0) { this.odota -= dt; this.t = 0; this.n = 0; return; }

@@ -902,20 +902,34 @@ export class Aani {
   }
 
   /** A very close blast: the slam comes through whole, then everything goes dull and the ear rings for a while. */
-  _korvat(voima, viive = 0) {
+  /**
+   * Hearing gives in only when the player's OWN men are caught by the blast (käyttäjä 17.12.: "en haluu että se tulee joka
+   * räjähdyksestä, jos omia joukkoja on lähellä ni sit vinkuu korvissa"): the camera's distance plays no part. Returns how
+   * close the nearest own soldier or vehicle is, 1 = at the centre .. 0 = at r (m) or none.
+   */
+  _omatLahella(x, z, r) {
+    let l = 0;
+    if (this.peli) for (const u of this.peli.yksikot()) {
+      if (u.puoli !== 0 || (u.tila === 'kuollut' && u.kuoli !== this.peli.aika)) continue;   // the blast's own dead count
+      const d = Math.hypot(u.x - x, u.z - z);
+      if (d < r) l = Math.max(l, 1 - d / r);
+    }
+    return l;
+  }
+  /** voima 0.3..1.5: how hard the hearing dulls; soi: the ears ring too. The muffle at most every 6 s, the ringing 25 s. */
+  _korvat(voima, viive = 0, soi = false) {
     const t = this.ctx.currentTime + viive / this._r + 0.16, f = this.korvaLP.frequency;
-    if (t - (this._viimKorva ?? -9) < 1.2) return;
+    const vinkuu = soi && t - (this._viimSoi ?? -99) >= 25;
+    if (!vinkuu && t - (this._viimKorva ?? -99) < 6) return;
     this._viimKorva = t;
     f.cancelScheduledValues(t); f.setValueAtTime(16000, t);
     f.setTargetAtTime(Math.max(550, 3000 - voima * 1900), t, 0.05);
     f.setTargetAtTime(16000, t + 0.2 + 0.35 * voima, 0.8);
-    // the ringing is rare (käyttäjä 17.12.: "also the ear ringing doesnt always have to come"): only a very close or very
-    // big blast (voima >= 1), then 2 times in 5, and at least 25 s since the last ring; the brief muffle above stays
-    if (voima < 1 || R() > 0.4 || t - (this._viimSoi ?? -99) < 25) return;
+    if (!vinkuu) return;
     this._viimSoi = t;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.frequency.value = 3400 + R() * 600; g.gain.value = 0;
-    g.gain.setTargetAtTime(dB(-34) * voima, t + 0.05, 0.05); g.gain.setTargetAtTime(0, t + 0.4, 1.1);
+    g.gain.setTargetAtTime(dB(-34) * Math.max(voima, 0.8), t + 0.05, 0.05); g.gain.setTargetAtTime(0, t + 0.4, 1.1);
     o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 5);
     o.onended = () => { o.disconnect(); g.disconnect(); };
   }
@@ -1038,7 +1052,8 @@ export class Aani {
         if (this._solu && this._solu.suljettu > 0.15) this.soita('ikkunat_helisee', this.korva.x + vali(-15, 15), this.korva.z + vali(-15, 15), { viive: p.viive + 0.05 });
         this.soita('koira', this.korva.x + vali(-150, 150), this.korva.z + vali(-150, 150), { viive: vali(2.5, 5) });
       }
-      if (p.dg < (iso ? 75 : 35) && this.korva.E < 175) this._korvat(iso ? 1.3 : 0.8, p.viive);
+      const om = this._omatLahella(x, z, iso ? 30 : 18);   // own men within 30 m of the big bomb, 18 m of a missile
+      if (om > 0) this._korvat((iso ? 0.9 : 0.6) + 0.5 * om, p.viive, om >= (iso ? 0.3 : 0.5));
     }
     return n;
   }
@@ -1275,8 +1290,8 @@ export class Aani {
       for (const e of ehdokkaat.sort(() => R() - 0.5).slice(0, R() < 0.5 ? 1 : 2))
         this.halytykset.push({ e, loppu: this.peli.aika + 25 + R() * 35, nopeus: 0.94 + R() * 0.12 });
     }
-    const kuulo = 20 + 24 * k;                             // this close the ears give in
-    if (k >= 0.6 && p.dg < kuulo && this.korva.E < 175) this._korvat(clamp(0.3 + k * (1 - p.dg / kuulo), 0.3, 1.5), p.viive);
+    const om = k >= 0.6 ? this._omatLahella(x, z, 8 + 10 * k) : 0;   // own men within 14 m (k 0.6) .. 23 m (k 1.5); the camera does not count
+    if (om > 0) this._korvat(clamp(0.3 + k * om, 0.3, 1.5), p.viive, om >= 0.5 && k >= 0.8);
   }
 
   osuma(x, y, z, talo) {
@@ -1465,7 +1480,8 @@ export class Aani {
     if (p.deff < 220) this._duck((4 + 4 * massa) * (1 - p.deff / 220), 2);
     if (p.deff < 260) this._subIsku(clamp((0.35 + 0.65 * massa) * (1 - p.deff / 260) + 0.1, 0.15, 1), 0.9 + 0.8 * massa, p.viive);
     if (this._solu && this._solu.suljettu > 0.15 && p.dg < 200) this.soita('ikkunat_helisee', this.korva.x + vali(-15, 15), this.korva.z + vali(-15, 15), { voima: 0.4 + 0.6 * massa, viive: p.viive + 0.05 });
-    if (p.dg < 30 && this.korva.E < 175) this._korvat(0.5 + 0.6 * massa, p.viive);
+    const om = this._omatLahella(x, z, 20);
+    if (om > 0) this._korvat(0.5 + 0.6 * massa * om, p.viive, om >= 0.5 && massa > 0.5);
     this._aktiivisuus(x, z, 2 + 3 * massa);
     if (this.aku) { this.aku.tyhjenna(); this._solu = null; }
   }

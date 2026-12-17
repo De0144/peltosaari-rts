@@ -30,7 +30,8 @@ const LAJI = {
 // and blurred, tells every ground fragment how many metres it is from the nearest hard surface (R), whether that edge
 // has a kerb (G), from gravel (B) and from a building wall (A). Every ground shader computes the same edge strip from
 // it (bare sand, worn grass, kerb stone, a gravel strip along the walls), so the polygon seams disappear under it.
-// A second, coarser mask (R = forest floor, G = lawn) blends the lawn and forest-floor textures over a few metres.
+// A second, coarser mask (R = forest floor, G = lawn, B = water) blends the lawn and forest-floor textures over a few
+// metres and draws a muddy, ragged waterline on both sides of the water polygons.
 const MASKI = { x0: -352, z0: -376, w: 1150, h: 760, mpp: 0.35, sigma: 0.5 };
 const MASKI2 = { mpp: 1.0, sigma: 1.3 };
 const MAA_U = {
@@ -125,7 +126,7 @@ function rakennaMaaMaski(renderer, maaMeshit, talot) {
   for (const t of talot.values()) for (const m of [...t.ala, ...t.koko]) k1.push({ mesh: m, c: [0, 0, 0, 1], jarj: 100 });
   const c1 = piirraMaski(renderer, k1, MASKI.mpp, MASKI.sigma);
   // coarse mask: forest floor vs lawn (anything else counts as neither)
-  const k2 = maaMeshit.map((m) => ({ mesh: m, c: /Metsa/.test(nimi(m)) ? [1, 0, 0, 0] : /Nurmi/.test(nimi(m)) ? [0, 1, 0, 0] : [0, 0, 0, 0], jarj: jarj(m) }));
+  const k2 = maaMeshit.map((m) => ({ mesh: m, c: /Metsa/.test(nimi(m)) ? [1, 0, 0, 0] : /Nurmi/.test(nimi(m)) ? [0, 1, 0, 0] : /Vesi/.test(nimi(m)) ? [0, 0, 1, 0] : [0, 0, 0, 0], jarj: jarj(m) }));
   const c2 = piirraMaski(renderer, k2, MASKI2.mpp, MASKI2.sigma);
   const px = new Uint8Array(4); renderer.readRenderTargetPixels(c2, 1, 1, 1, 1, px);   // wait for the GPU: honest timing
   renderer.setRenderTarget(vanha.rt); renderer.setClearColor(vanha.vari, vanha.alfa); renderer.autoClear = vanha.auto; renderer.shadowMap.autoUpdate = vanha.varjot;
@@ -371,6 +372,31 @@ export async function lataaKartta(renderer, scene, edistyma = () => {}) {
 
   // ground variation (käyttäjä: "maaston vaihtelu"): world-space dirt/damp blotches and grit on every ground surface,
   // worn brown patches on grass, oil stains and patched squares on asphalt. No textures needed.
+  // shared by every ground material and the water: world position, the masks, noise, mask -> metres, the waterline
+  const MAA_GLSL = `varying vec3 vMaa;
+uniform sampler2D uMaaMaski, uMaaMaski2; uniform vec4 uMaaAlue; uniform vec3 uNurmiKa, uMetsaKa, uKuivaVari; uniform float uKuivaKarheus;
+float gMaaReuna, gRanta;
+float mhash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mhash(i), mhash(i + vec2(1.0, 0.0)), f.x), mix(mhash(i + vec2(0.0, 1.0)), mhash(i + vec2(1.0, 1.0)), f.x), f.y); }
+// blurred coverage (0..1) -> signed metres from its 0.5 contour (the Gaussian edge profile is close to a logistic curve)
+float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702).toFixed(4)} * log(v / (1.0 - v)); }
+float metrit2(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI2.sigma / 1.702).toFixed(4)} * log(v / (1.0 - v)); }
+vec2 maaUv(vec2 q){ return vec2((q.x - uMaaAlue.x) * uMaaAlue.z, (uMaaAlue.y - q.y) * uMaaAlue.w); }
+// signed metres from the ragged waterline (+ into the water); the same on both sides of the water polygon's edge
+float rantaS(vec4 m2, vec2 q, float pxm){ return metrit2(m2.b) * sqrt(1.0 + 0.1 * pxm * pxm) + (mkohina(q * 0.7 + 23.0) - 0.5) * 0.9 + (mkohina(q * 2.9 + 5.0) - 0.5) * 0.3; }
+// wet mud at the waterline: 1 within about 0.2 m of it, nothing past 0.6 m (the brook is only a few metres wide)
+float rantaMutaa(float s){ return 1.0 - smoothstep(0.2, 0.6, abs(s)); }
+vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q * 5.3 + 1.0)); }`;
+  const maaVertex = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMaa;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+  vec4 _mp = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+  _mp = instanceMatrix * _mp;
+  #endif
+  vMaa = (modelMatrix * _mp).xyz;`);
+  };
   const maaKorvatut = new Map();
   const maaMat = (mat, taso = 0) => {
     if (Array.isArray(mat)) return mat.map((x) => maaMat(x, taso));
@@ -378,7 +404,28 @@ export async function lataaKartta(renderer, scene, edistyma = () => {}) {
     if (maaKorvatut.has(avain)) return maaKorvatut.get(avain);
     // see MAA_KERROS; depthFunc Always instead of depthTest false: with the test off WebGL writes no depth either
     const syvyys = (m) => { if (taso && !m.transparent) m.depthFunc = THREE.AlwaysDepth; return m; };
-    if (/Vesi/.test(mat.name || '')) { const v = syvyys(taso ? mat.clone() : mat); maaKorvatut.set(avain, v); return v; }
+    if (/Vesi/.test(mat.name || '')) {   // water: lighter, browner shallows towards the shore and the same mud line as the land
+      const v = syvyys(mat.clone()), kuivaV = { value: mat.color.clone() };
+      v.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, MAA_U); sh.uniforms.uKuivaVari = kuivaV; sh.uniforms.uKuivaKarheus = { value: mat.roughness };
+        maaVertex(sh);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + MAA_GLSL)
+          .replace('#include <color_fragment>', `#include <color_fragment>
+  {
+    vec2 q = vMaa.xz;
+    float pxm = fwidth(q.x) + fwidth(q.y);
+    float s = rantaS(texture2D(uMaaMaski2, maaUv(q)), q, pxm);
+    float matala = 1.0 - smoothstep(0.2, 3.2, s);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.3, 1.2, 0.9) + vec3(0.035, 0.03, 0.015), matala * 0.65);
+    gRanta = rantaMutaa(s);
+    diffuseColor.rgb = mix(diffuseColor.rgb, rantaMuta(q) * (diffuse / max(uKuivaVari, vec3(0.002))), gRanta);
+  }`)
+          // mud has no water sheen: fade the specular out (a roughness ramp instead drew a bright streak under a low sun)
+          .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.specularColorBlended *= 1.0 - smoothstep(0.0, 0.25, gRanta);\n  material.specularF90 *= 1.0 - smoothstep(0.0, 0.25, gRanta);');
+      };
+      v.customProgramCacheKey = () => 'vesi2';
+      maaKorvatut.set(avain, v); return v;
+    }
     const n = mat.name || '';
     const nurmi = /Nurmi|Metsa/.test(n) ? 1 : 0, metsa = /Metsa/.test(n) ? 1 : 0, asfaltti = /Asfaltti/.test(n) ? 1 : 0;
     const kova = /Asfaltti|Betonikiveys|kiveys|Laituri/i.test(n) ? 1 : 0, sora = /Sora|Raide/.test(n) ? 1 : 0;
@@ -387,23 +434,8 @@ export async function lataaKartta(renderer, scene, edistyma = () => {}) {
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, MAA_U);
       sh.uniforms.uKuivaVari = kuiva.vari; sh.uniforms.uKuivaKarheus = kuiva.karheus;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMaa;')
-        .replace('#include <project_vertex>', `#include <project_vertex>
-  vec4 _mp = vec4(transformed, 1.0);
-  #ifdef USE_INSTANCING
-  _mp = instanceMatrix * _mp;
-  #endif
-  vMaa = (modelMatrix * _mp).xyz;`);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vMaa;
-uniform sampler2D uMaaMaski, uMaaMaski2; uniform vec4 uMaaAlue; uniform vec3 uNurmiKa, uMetsaKa, uKuivaVari; uniform float uKuivaKarheus;
-float gMaaReuna;
-float mhash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mhash(i), mhash(i + vec2(1.0, 0.0)), f.x), mix(mhash(i + vec2(0.0, 1.0)), mhash(i + vec2(1.0, 1.0)), f.x), f.y); }
-// blurred coverage (0..1) -> signed metres from its 0.5 contour (the Gaussian edge profile is close to a logistic curve)
-float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702).toFixed(4)} * log(v / (1.0 - v)); }
-float metrit2(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI2.sigma / 1.702).toFixed(4)} * log(v / (1.0 - v)); }`)
+      maaVertex(sh);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + MAA_GLSL)
         .replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec2 q = vMaa.xz;
@@ -425,10 +457,12 @@ float metrit2(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI2.sigma / 1.7
     diffuseColor.rgb *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.014, rako)) * smoothstep(0.0, 0.5, lahella + 0.3);` : ''}
     ${asfaltti ? 'float oljy = smoothstep(0.78, 0.95, mkohina(q * 0.45 + 11.0)); diffuseColor.rgb *= 1.0 - oljy * 0.35; float paikka = step(0.86, mhash(floor(q / 3.0) + 0.5)); diffuseColor.rgb *= 1.0 - paikka * 0.12;' : ''}
 
-    vec2 maUv = vec2((q.x - uMaaAlue.x) * uMaaAlue.z, (uMaaAlue.y - q.y) * uMaaAlue.w);
+    vec2 maUv = maaUv(q);
+    vec3 marka = diffuse / max(uKuivaVari, vec3(0.002));   // < 1 when the rain darkens the material: the strips follow
+    gRanta = 0.0;
     ${nurmi ? `// lawn <-> forest floor: both sides fade towards the other's mean colour over a ragged band a few metres wide
+    vec4 m2 = texture2D(uMaaMaski2, maUv);
     {
-      vec4 m2 = texture2D(uMaaMaski2, maUv);
       float pehmea = m2.r + m2.g;
       if (pehmea > 0.03) {
         float dm = metrit2(m2.r / pehmea) * sqrt(1.0 + 0.1 * pxm * pxm);
@@ -436,10 +470,17 @@ float metrit2(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI2.sigma / 1.7
         float s = smoothstep(-1.7, 1.7, dm);   // 0 lawn .. 1 forest floor
         ${metsa ? 'diffuseColor.rgb *= mix(uNurmiKa / max(uMetsaKa, vec3(0.002)), vec3(1.0), s);' : 'diffuseColor.rgb *= mix(vec3(1.0), uMetsaKa / max(uNurmiKa, vec3(0.002)), s);'}
       }
+    }
+    // waterline: mud right at the water, lusher darker grass a couple of metres up the bank
+    if (m2.b > 0.004) {
+      float s = rantaS(m2, q, pxm);
+      gRanta = rantaMutaa(s);
+      float rehea = (1.0 - smoothstep(0.0, 2.4, -s)) * (1.0 - gRanta);
+      diffuseColor.rgb *= mix(vec3(1.0), vec3(0.74, 0.88, 0.66), rehea);
+      diffuseColor.rgb = mix(diffuseColor.rgb, rantaMuta(q) * marka, gRanta);
     }` : ''}
     // --- edges from the shared ground mask: the same strip is computed on both sides of every polygon seam ---------
     vec4 mk = texture2D(uMaaMaski, maUv);
-    vec3 marka = diffuse / max(uKuivaVari, vec3(0.002));   // < 1 when the rain darkens the material: the strip follows
     float lev = sqrt(1.0 + 0.64 * pxm * pxm);                  // far away the mask is read from a blurrier mip: keep metres honest
     float dKova = metrit(mk.r) * lev, dSora = metrit(mk.b) * lev, dTalo = metrit(mk.a) * lev;
     float kantti = smoothstep(0.4, 0.7, mk.g / max(mk.r, 0.03));   // 1 where the hard surface has a kerb (streets, car parks)
@@ -475,13 +516,13 @@ float metrit2(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI2.sigma / 1.7
     float varjo = kantti * (1.0 - smoothstep(-0.07 - pk, -0.07 + pk, dKova)) * smoothstep(-0.20, -0.10, dKova);
     diffuseColor.rgb *= 1.0 - 0.45 * ura - 0.4 * varjo;
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.335, 0.32) * (0.86 + 0.22 * mhash(floor(q * 1.1))) * (0.9 + 0.2 * pieni) * marka, kivi);
-    gMaaReuna = max(peitto, kivi);
+    gMaaReuna = max(max(peitto, kivi), gRanta);
   }`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.92 * min(1.0, roughness / max(uKuivaKarheus, 0.01)), gMaaReuna);')
       // the strip must shade the same on both sides of the seam: no asphalt bump map under the sand
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(mix(normal, nonPerturbedNormal, gMaaReuna));');
     };
-    m.customProgramCacheKey = () => 'maa9-' + nurmi + metsa + asfaltti + kova + sora + (mat.map ? 'k' : 'e');
+    m.customProgramCacheKey = () => 'maa10-' + nurmi + metsa + asfaltti + kova + sora + (mat.map ? 'k' : 'e');
     maaKorvatut.set(avain, m);
     return m;
   };
@@ -766,20 +807,19 @@ export class Kartta {
 
   /** Strength of the sky reflections (time of day); the materials may have been cloned by tuho.js. */
   heijastus(k) {
+    this._heijastus = k;
+    if (this._eiHeijastuksia) k = 0;
     this.kartta.traverse((o) => { if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m.userData.kiiltava) m.envMapIntensity = k; });
   }
 
-  /** Light quality mode: drop the reflections altogether (about 1 ms of GPU). */
+  /**
+   * Light quality mode: the reflections go to zero strength. (Taking the sky map off saved about 1 ms of GPU but
+   * recompiled every shiny material at the quality step - a 0.3-0.8 s freeze, measured 17.12. - so the map stays.)
+   */
   heijastuksetPaalle(paalle) {
     if (paalle === !this._eiHeijastuksia) return;
     this._eiHeijastuksia = !paalle;
-    this.kartta.traverse((o) => {
-      if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
-        if (!m.userData.kiiltava) continue;
-        if (!paalle && m.envMap) { this._taivasKuva = m.envMap; m.envMap = null; m.needsUpdate = true; }
-        else if (paalle && !m.envMap) { m.envMap = this._taivasKuva; m.needsUpdate = true; }
-      }
-    });
+    this.heijastus(this._heijastus ?? 0.9);
   }
 
   /** Ground surface type under (x, z): asfaltti | kiveys | sora | vesi | nurmi (cached per 2 m cell). */
