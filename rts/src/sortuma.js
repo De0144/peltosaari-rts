@@ -490,7 +490,7 @@ export class Sortumat {
       }
     }
     if (c.ika < NOJA && R() < dt * 2.2) ef.aani?.narahdus?.(c.P.x, 2 + R() * 6, c.P.z, 1);
-    if (!c.raunioTehty && (c.th > 0.85 || c.sarana)) { c.raunioTehty = true; for (const m of t.sisa) m.visible = false; T._rauniot(t); ef.romahdus(t, c.vaalea, t.vari); }
+    if (!c.raunioTehty && (c.th > 0.85 || c.sarana)) { c.raunioTehty = true; for (const m of t.sisa) m.visible = false; T._rauniot(t); this._vyory(t, c.vaalea, 0.55); ef.tarisee = Math.min(3, ef.tarisee + 0.8); }   // each segment brings its own dust: no full collapse cloud on top
     if (c.nuoli) {
       const loppu = c.segs.every((q) => q.tila > 0);
       c.nuoliA = clamp((c.nuoliA ?? 0) + dt * (loppu ? -1.2 : 3), 0, 1);
@@ -581,15 +581,15 @@ export class Sortumat {
     T.navi.avaaRauniot([...solut.values()].filter(([x, z]) => T.navi.kulkee(x, z)));
     // dust: a wall thrown up along the lane, rolling out sideways, and the dense core
     const tumma = [c.vaalea[0] * 0.62, c.vaalea[1] * 0.62, c.vaalea[2] * 0.6];
-    for (let i = 0; i < 110; i++) {
+    for (let i = 0; i < 84; i++) {
       const p = pisteet[(R() * N) | 0], si = (-p[0] * d.z + p[1] * d.x) - (s0 + s1) / 2, puoli = si >= 0 ? 1 : -1, nop = 6 + R() * 13;
       ef.savu.lisaa({ x: p[0], y: p[2] + 0.5 + R() * 2.5, z: p[1], vx: -d.z * puoli * nop + d.x * (2 + R() * 5), vy: 0.5 + R() * 3.5, vz: d.x * puoli * nop + d.z * (2 + R() * 5), vastus: 0.6, nousu: 0.06,
         elin: 12 + R() * 9, k0: 2 + R() * 1.5, k1: 7 + R() * 6, a: 0.26, hav: 0.4, c0: tumma, c1: c.vaalea, maa: true });
-      if (i % 3 === 0) ef.pilvet.lisaa({ x: p[0], y: p[2] + 1 + R() * 3, z: p[1], vx: -d.z * puoli * nop * 0.6 + d.x * 3, vy: 1 + R() * 4, vz: d.x * puoli * nop * 0.6 + d.z * 3, vastus: 0.7 + R() * 0.3, nousu: 0.07,
-        elin: 9 + R() * 8, k0: 1.2 + R() * 1.3, k1: 3.5 + R() * 4, a: i % 12 === 0 ? 0.96 : 0.4, hav: 0.4, litea: 0.75, c0: tumma, c1: c.vaalea, maa: true });
+      if (i % 5 === 0) ef.pilvet.lisaa({ x: p[0], y: p[2] + 1 + R() * 3, z: p[1], vx: -d.z * puoli * nop * 0.6 + d.x * 3, vy: 1 + R() * 4, vz: d.x * puoli * nop * 0.6 + d.z * 3, vastus: 0.7 + R() * 0.3, nousu: 0.07,
+        elin: 9 + R() * 8, k0: 1.2 + R() * 1.3, k1: 3.5 + R() * 4, a: i % 15 === 0 ? 0.96 : 0.4, hav: 0.4, litea: 0.75, c0: tumma, c1: c.vaalea, maa: true });
       if (i % 2 === 0) ef.romuKappale(p[0], p[2] + 1 + R() * 2, p[1], (R() - 0.5) * 16 + d.x * 5, 3 + R() * 9, (R() - 0.5) * 16 + d.z * 5, 0.25 + R() * 0.7, t.vari, 26);
     }
-    if (T.fys) for (let i = 0; i < 70; i++) {
+    if (T.fys) for (let i = 0; i < 50; i++) {
       const p = pisteet[(R() * N) | 0], laatta = R() < 0.45, hk = laatta ? 0.45 + R() * R() * 1.3 : 0.16 + R() * R() * 0.9;
       T.fys.pala({ x: p[0], y: p[2] + 0.8 + R() * 3.5, z: p[1], hx: hk, hy: laatta ? 0.08 + R() * 0.11 : hk * (0.55 + R() * 0.45), hz: hk * (0.55 + R() * 0.6),
         vx: (R() - 0.5) * 9 + d.x * (2 + R() * 5), vy: 1 + R() * 6, vz: (R() - 0.5) * 9 + d.z * (2 + R() * 5), vari: T.murskaVari(t), tiheys: 2.4 });

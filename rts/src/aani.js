@@ -1337,6 +1337,26 @@ export class Aani {
       if (p.deff < 150) this._subIsku(0.45 * (1 - p.deff / 150) + 0.1, 0.5, p.viive + kesto);
       return 1;
     }
+    if (laji === 'rengas') {                             // a burning car's tyre bursts: a sharp bang and a hiss
+      const p = this._paikka(x, z);
+      if (p.g < 0.004) return 0;
+      this._aani(this.puskurit.get('_pamaus_' + ((R() * 4) | 0)), p, { avain: '_rengas', bussi: 'tuho', gain: p.g * dB(4), nopeus: vali(0.32, 0.42), viive: 0, heij: 0.8, kaiku: 0.4, prio: 2 });
+      this.soita('palo_poksahdus', x, z, { voima: 2.5, nopeus: 0.8 });
+      this._suhaus(p, vali(0.5, 0.9), dB(-14));
+      return 1;
+    }
+    if (laji === 'kaasu') {                              // the gas bottle cabinet: a huge whoomph, bottles whistling away
+      this.soita('auto_tankki', x, z, { voima: 1.2, nopeus: 0.75 });
+      this.soita('palo_leimahdus', x, z, { voima: 1.4, nopeus: 0.85, viive: 0.08 });
+      const p = this._paikka(x, z);
+      if (p.deff < 200) this._subIsku(0.9 * (1 - p.deff / 200) + 0.15, 1.1, p.viive);
+      for (let i = 0; i < 3; i++) {
+        const a = R() * 6.283, d = vali(15, 45);
+        this._myohemmin(vali(0.1, 0.7), () => this._viuhahdus(x + Math.cos(a) * d, z + Math.sin(a) * d, vali(0.6, 1.1), true));
+      }
+      this.soita('romu', x, z, { voima: 1, viive: vali(1, 1.8) });
+      return 1;
+    }
     if (laji === 'autoketju') {
       const i = o.i ?? 0;
       this.soita('jyrays_metalli', x, z, { voima: 1, viive: 0.15 });
@@ -1378,6 +1398,15 @@ export class Aani {
       for (let i = 0; i < k.length; i++) k[i] = R() * 2 - 1;
     }
     return this._kohinaPuskuri;
+  }
+  /** Air escaping: bright hiss dying away (a burst tyre). */
+  _suhaus(p, kesto, taso) {
+    const ctx = this.ctx, t = ctx.currentTime + 0.03 + p.viive / this._r, s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(), pan = ctx.createStereoPanner();
+    s.buffer = this._kohina(); s.loop = true; hp.type = 'highpass'; hp.frequency.value = 2500;
+    g.gain.setValueAtTime(taso * Math.max(p.g, 0.02), t); g.gain.setTargetAtTime(0, t + 0.05, kesto / 3);
+    pan.pan.value = p.pan;
+    s.connect(hp); hp.connect(g); g.connect(pan); pan.connect(this.bussit.tuho); s.start(t, R()); s.stop(t + kesto + 0.3);
+    s.onended = () => { for (const n of [s, hp, g, pan]) n.disconnect(); };
   }
   /** A huge mass falling through the air: a low rush that swells and drops in pitch until it hits (x1, z1 = where). */
   _humaus(x, z, h, kesto, x1 = null, z1 = null) {
@@ -1525,7 +1554,7 @@ export class Aani {
     lahteet[0].onended = () => { for (const n of [...lahteet, lfo, syv, lp, am, g]) n.disconnect(); };
   }
   /** Cinema: an incoming rocket tears through the air, falling in pitch, loudest just before the impact. */
-  _viuhahdus(x, z, aikaa) {
+  _viuhahdus(x, z, aikaa, aina = false) {
     const d = Math.hypot(x - this.korva.x, z - this.korva.z);
     if (d > 400 || this.ctx.state !== 'running' || this.ctx.currentTime - (this._viimViuh ?? -9) < 0.18) return;
     this._viimViuh = this.ctx.currentTime;
