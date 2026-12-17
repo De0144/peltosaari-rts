@@ -205,7 +205,7 @@ export const AANET = {
   a10_tykki: { bussi: 'ase', max: 2, prio: 6, valimatka: 0.8, kaiku: 0.3, heij: 0.8, kerrokset: [{ t: v2s('a10_tykki', 2, 4), db: 6 }] },
   a10_ylilento: { bussi: 'ase', max: 1, prio: 5, valimatka: 3, kaiku: 0.2, heij: 0.3, kerrokset: [{ t: v2('a10_ylilento', 2), db: -1, huipusta: 0.6 }] },
   a10_kaarto: { bussi: 'ase', max: 1, prio: 4, valimatka: 3, kaiku: 0.25, heij: 0.3, kerrokset: [{ t: v2('a10_kaarto'), db: -1, nop: [0.95, 1.05] }] },   // breaking away, flares out
-  pommi_vihellys: { bussi: 'rajahdys', max: 3, prio: 6, valimatka: 0.3, kaiku: 0.1, heij: 0.2, kerrokset: [{ t: liput(v2('pommi_vihellys', 3), 'r'), db: -6 }] },
+  pommi_vihellys: { bussi: 'rajahdys', max: 3, prio: 6, valimatka: 0.3, kaiku: 0.1, heij: 0.2, kerrokset: [{ t: v2('pommi_vihellys', 3), db: -5 }] },   // as before e2de04d: the file forwards (käyttäjä 18.12.: reversed + synth slide = "WIUU WIUU")
   isopommi: { bussi: 'rajahdys', max: 3, prio: 6, valimatka: 0.15, kaiku: 0.25, heij: 0.35, kerrokset: [
     { t: v2('isopommi', 3), db: 2.5 },
     { t: v2('rajahdys_iso_lahi'), db: -1, lisa: true, nop: [0.7, 0.78], et: [0, 0, 160, 260] },
@@ -299,7 +299,7 @@ const ILMA = {
   a10_tykki: { vahint: 0.9, viive: 0, fc: 6000, katko: 1.32 },        // loud wherever you are, at once (käyttäjä 17.12.)      // iskut.js fires for 46 x 0.028 s
   a10_ylilento: { vahint: 0.6, viive: 0, fc: 7000 },
   a10_kaarto: { vahint: 0.45, viive: 0, fc: 6000 },
-  pommi_vihellys: { vahint: 0.5, viive: 0, fc: 8000, loppuun: 1.6 },   // seconds to the impact unless o.kesto says
+  pommi_vihellys: { vahint: 0.5, viive: 0, fc: 8000 },
   isopommi: { vahint: 0.3, viive: 1.25, fc: 1200 },
   ohjus_laukaisu: { vahint: 0.3, viive: 0.3, fc: 3000 },
   ohjus_lento: { vahint: 0.45, viive: 0, fc: 8000, loppuun: 1.5 },
@@ -1071,7 +1071,7 @@ export class Aani {
   /**
    * Air strikes, missiles and the drone: aani.isku(name, x, z, o), names in ILMA plus 'drooni_hurina'.
    * o: {voima, nopeus, viive, iso}; jarea_tykki {laukauksia} (rounds in the burst), a10_tykki {kesto} (s of fire),
-   * ohjus_lento and pommi_vihellys {kesto} (s until the impact: the rush is timed to end there),
+   * ohjus_lento {kesto} (s until the impact: the rush is timed to end there),
    * drooni_hurina {silmukka} on / {lopeta} off. One call per event (a whole cannon burst is one call). Aircraft and their
    * weapons are heard across the whole map: distance only takes the level down to a floor.
    */
@@ -1107,7 +1107,6 @@ export class Aani {
       p = { ...q, g: Math.max(q.g, s.vahint), g0: Math.max(q.g0, s.vahint), fc: Math.max(q.fc, s.fc), fc0: Math.max(q.fc0, s.fc), viive: Math.min(q.viive, s.viive), peitto: q.peitto * 0.3 };
     }
     const n = this.soita(nimi, x, z, p ? { ...o, p } : o);
-    if (n && nimi === 'pommi_vihellys') this._putoamisvihellys(p, o.loppuun, !!o.iso);
     if (n && nimi === 'valoammus') this._sihina(p, 3.2);
     if (n && nimi === 'muuntamo') {                       // arcs, a thump, sparks, and the transformer's hum winding down
       this._sammuvaHurina(p, o.hurina, 1.8);
@@ -1178,26 +1177,7 @@ export class Aani {
     lp.connect(g); g.connect(pan); pan.connect(this.bussit.tuho);
     os[0][0].onended = () => { for (const n of [lp, g, pan, ...os.flat()]) n.disconnect(); };
   }
-  /** The falling bomb: a thin whistle sliding down in pitch, swelling until the impact cuts it off. */
-  _putoamisvihellys(p, kesto, iso) {
-    const ctx = this.ctx, t = ctx.currentTime + 0.01, T = Math.max(0.5, kesto / this._r);
-    const g = ctx.createGain(), bp = ctx.createBiquadFilter(), pan = ctx.createStereoPanner(), k = ctx.createGain(), huojunta = ctx.createOscillator(), syv = ctx.createGain();
-    const f0 = iso ? vali(1500, 1700) : vali(2300, 2700), f1 = iso ? vali(480, 560) : vali(850, 1000), taso = dB(-22) * (p ? Math.max(p.g, 0.45) : 0.6);
-    bp.type = 'bandpass'; bp.Q.value = 3; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + T);
-    g.gain.setValueAtTime(taso * 0.03, t); g.gain.exponentialRampToValueAtTime(taso, t + T - 0.04); g.gain.linearRampToValueAtTime(0, t + T);
-    pan.pan.value = p ? p.pan : 0; k.gain.value = 0.35;
-    huojunta.frequency.value = vali(5, 8); syv.gain.value = 18; huojunta.connect(syv);
-    const aanet = [1, 1.012, 2.01].map((m, i) => {
-      const o = ctx.createOscillator(), og = ctx.createGain();
-      o.type = i === 2 ? 'sine' : 'triangle'; o.frequency.setValueAtTime(f0 * m, t); o.frequency.exponentialRampToValueAtTime(f1 * m, t + T);
-      syv.connect(o.frequency); og.gain.value = i === 2 ? 0.25 : 0.5; o.connect(og); og.connect(bp);
-      o.start(t); o.stop(t + T + 0.05);
-      return [o, og];
-    });
-    bp.connect(g); g.connect(pan); pan.connect(this.bussit.rajahdys); g.connect(k); k.connect(this.kaiut.kauko);
-    huojunta.start(t); huojunta.stop(t + T + 0.05);
-    aanet[0][0].onended = () => { for (const n of [g, bp, pan, k, huojunta, syv, ...aanet.flat()]) n.disconnect(); };
-  }
+
   /**
    * The gunship's cannon heard from far below: a low rumbling burp, all its brightness taken by the distance, heard at
    * once (the hits come seconds later with the shells: rajahdys(..., 'tykki30')).
