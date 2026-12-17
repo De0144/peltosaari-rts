@@ -196,7 +196,7 @@ export const AANET = {
   rauta_vaanto: { bussi: 'tuho', max: 2, prio: 4, valimatka: 0.4, kaiku: 0.15, heij: 0.25, kerrokset: [{ t: v2('rauta_vaanto', 3), db: -9, verho: [0.05, 0.9, 0.55] }] },
   // air strikes (rts-lento), missiles and drone (rts-drooni): played through isku()
   a10_lahestyminen: { bussi: 'rajahdys', max: 1, prio: 5, valimatka: 3, kaiku: 0.15, heij: 0.2, kerrokset: [{ t: v2('a10_lahestyminen', 2), db: -4 }] },
-  a10_tykki: { bussi: 'ase', max: 2, prio: 6, valimatka: 0.8, kaiku: 0.3, heij: 0.8, kerrokset: [{ t: v2s('a10_tykki', 2, 4), db: 1 }] },
+  a10_tykki: { bussi: 'ase', max: 2, prio: 6, valimatka: 0.8, kaiku: 0.3, heij: 0.8, kerrokset: [{ t: v2s('a10_tykki', 2, 4), db: 6 }] },
   a10_ylilento: { bussi: 'ase', max: 1, prio: 5, valimatka: 3, kaiku: 0.2, heij: 0.3, kerrokset: [{ t: v2('a10_ylilento', 2), db: -1, huipusta: 0.6 }] },
   pommi_vihellys: { bussi: 'rajahdys', max: 3, prio: 6, valimatka: 0.3, kaiku: 0.1, heij: 0.2, kerrokset: [{ t: liput(v2('pommi_vihellys', 3), 'r'), db: -6 }] },
   isopommi: { bussi: 'rajahdys', max: 3, prio: 6, valimatka: 0.15, kaiku: 0.25, heij: 0.35, kerrokset: [
@@ -281,7 +281,7 @@ export const AANET = {
 // airborne sounds: the floor the distance cannot take them under, the longest travel delay and the darkest they get
 const ILMA = {
   a10_lahestyminen: { vahint: 0.5, viive: 0, fc: 6000 },
-  a10_tykki: { vahint: 0.55, viive: 0.5, fc: 5000, katko: 1.32 },      // iskut.js fires for 46 x 0.028 s
+  a10_tykki: { vahint: 0.9, viive: 0, fc: 6000, katko: 1.32 },        // loud wherever you are, at once (käyttäjä 17.12.)      // iskut.js fires for 46 x 0.028 s
   a10_ylilento: { vahint: 0.6, viive: 0, fc: 7000 },
   pommi_vihellys: { vahint: 0.5, viive: 0, fc: 8000, loppuun: 1.6 },   // seconds to the impact unless o.kesto says
   isopommi: { vahint: 0.3, viive: 1.25, fc: 1200 },
@@ -300,11 +300,11 @@ const ILMA = {
 // fire characters (efektit.js lahde o.luonne): level, flicker depth, pitch shift, how often it pops, share of crackle
 // bursts among the pops, when its roar is heard close by
 const LUONNE = {
-  roihu: { taso: 1.2, lepatus: 0.25, nopeus: -0.06, tiheys: 1.2, ratina: 0.3, roihu: 1.1 },
-  lepatus: { taso: 1, lepatus: 0.75, nopeus: 0, tiheys: 1, ratina: 0.3, roihu: 1.8 },
-  kipina: { taso: 0.9, lepatus: 0.35, nopeus: 0.08, tiheys: 1.5, ratina: 0.6, roihu: 2.2 },
-  kytee: { taso: 0.5, lepatus: 0.15, nopeus: -0.1, tiheys: 0.4, ratina: 0.15, roihu: 9 },
-  pieni: { taso: 0.8, lepatus: 0.25, nopeus: 0.08, tiheys: 0.9, ratina: 0.35, roihu: 9 },
+  roihu: { taso: 1.2, lepatus: 0.1, nopeus: -0.06, tiheys: 1.2, ratina: 0.3, roihu: 1.1 },
+  lepatus: { taso: 1, lepatus: 0.1, nopeus: 0, tiheys: 1, ratina: 0.3, roihu: 1.8 },
+  kipina: { taso: 0.9, lepatus: 0.1, nopeus: 0.08, tiheys: 1.5, ratina: 0.6, roihu: 2.2 },
+  kytee: { taso: 0.5, lepatus: 0.1, nopeus: -0.1, tiheys: 0.4, ratina: 0.15, roihu: 9 },
+  pieni: { taso: 0.8, lepatus: 0.1, nopeus: 0.08, tiheys: 0.9, ratina: 0.35, roihu: 9 },
 };
 
 const BUSSIT = { ase: 1, rajahdys: 1, tuho: 0.9, ihmiset: 0.85, ymparisto: 0.8, ui: 0.7, musiikki: 0.55 };
@@ -631,12 +631,15 @@ export class Aani {
    * How big a fire is (~0.3..4): strength x radius x the fire's own scale (efektit.js lahde: koko, voima). Its character
    * (o.luonne: roihu | lepatus | kipina | kytee | pieni) shapes the sound through LUONNE.
    */
-  _palonKoko(o) { return (o.teho ?? 0.7) * (o.sade || 1.5) * (o.koko ?? 1) * (o.voima ?? 1) * (LUONNE[o.luonne]?.taso ?? 1); }
-  /** A flickering fire surges and sinks with its flare (o.leimu); others breathe a little. Own phase per fire. */
+  _palonKoko(o) { return (o.teho ?? 0.7) * (o.sade || 1.5) * (o.koko ?? 1) * (LUONNE[o.luonne]?.taso ?? 1); }
+  /**
+   * How strongly it burns right now: the fire's own per-frame strength (o.voima 0.06..1.6: a guttering fire nearly dies
+   * and flares up again), a smouldering one's sudden flare (o.leimu), and a little breath of our own.
+   */
   _lepatus(o) {
     const L = LUONNE[o.luonne] || LUONNE.pieni;
-    o._lep = clamp((o._lep ?? 1) + (R() - 0.5) * L.lepatus, 1 - L.lepatus * 0.8, 1 + L.lepatus * 0.5);
-    return o._lep * (1 + 0.8 * (o.leimu || 0));
+    o._lep = clamp((o._lep ?? 1) + (R() - 0.5) * L.lepatus, 1 - L.lepatus, 1 + L.lepatus);
+    return (o.voima ?? 1) * o._lep * (1 + 0.8 * (o.leimu || 0));
   }
   /** A burst of wood and plaster crackle: the thunder's tearing snaps sped up into a fire's spitting. */
   _ratina(x, z, k) {
@@ -982,6 +985,11 @@ export class Aani {
     }
     if (nimi === 'muuntamo_ketju') { this._pimea = true; this._sammuvaHurina(null, 0.5, 4, dB(-13)); }   // from here on no mains hum
     if (n && o.laukauksia) this.soita('kaiku_katu', x, z, { voima: 1.6, nopeus: 0.72, viive: o.katko, p });   // the burst rolls away
+    if (n && nimi === 'a10_tykki') {                      // the BRRRT owns the moment: everything else steps back, the ground shakes
+      this._duck(7, (o.katko || 1.3) + 0.6, ['rajahdys', 'ymparisto', 'musiikki', 'ihmiset']);
+      this._subIsku(0.8, (o.katko || 1.3) * 0.9, 0.02);
+      this.soita('kaiku_katu', x, z, { voima: 2, nopeus: 0.68, viive: o.katko || 1.3, p });
+    }
     if (!n || x === null) return n;
     const iso = nimi === 'isopommi';
     if (iso || nimi === 'ohjus_osuma') {
@@ -1066,11 +1074,12 @@ export class Aani {
     const lista = AANET.jarea_tykki.kerrokset[0].t.filter((n) => this.puskurit.has(n));
     if (!lista.length || this.ctx.state !== 'running') return 0;
     const buf = this.puskurit.get(lista[(R() * lista.length) | 0]), q = x === null ? null : this._paikka(x, z);
-    const p = { ...(q || this._paikka(this.korva.x, this.korva.z)), g: 0.07 * clamp(0.6 + (o.voima ?? 0.3), 0.6, 1.3), fc: 650, fc0: 650, viive: 0, peitto: 0, kaukaisuus: 1 };
+    const p = { ...(q || this._paikka(this.korva.x, this.korva.z)), g: 0.3 * clamp(0.6 + (o.voima ?? 0.3), 0.6, 1.3), fc: 1500, fc0: 1500, viive: 0, peitto: 0, kaukaisuus: 1 };
     const katko = o.laukauksia ? o.laukauksia * 0.092 + 0.02 : undefined;
     const ok = this._aani(buf, p, { avain: 'jarea_tykki', bussi: 'ase', gain: p.g * dB(1), nopeus: 0.8, viive: 0, heij: 0.1, kaiku: 0.7, prio: 4, katko });
     // the long rolling answer of the whole town
     const k2 = AANET.jyly_kauko.kerrokset[0].t.filter((n) => this.puskurit.has(n));
+    this._subIsku(0.55, (katko || 1) * 0.8, 0.02);           // the gun's pounding felt in the chest (käyttäjä 17.12.: louder)
     if (k2.length) this._aani(this.puskurit.get(k2[(R() * k2.length) | 0]), { ...p, fc: 400 }, { avain: '_tykkijyly', bussi: 'ase', gain: p.g * dB(-5), nopeus: 1.1, viive: (katko || 1) * 0.6, heij: 0, kaiku: 0.8, prio: 2 });
     return ok ? 1 : 0;
   }
@@ -1706,9 +1715,9 @@ export class Aani {
       // fires by size (_palonKoko): a small one crackles high and thin, a big one roars low (its roar is heard close by
       // too), a flickering one surges; the far roar takes over with distance (suunnitelma B 3.9)
       palo: this.ef.lahteet.filter((o) => o.laji === 'palo' && !o.poistettu)
-        .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 1.6, 0.25, 1.6) * this._lepatus(o), nopeus: clamp(1.18 - 0.13 * k + (LUONNE[o.luonne]?.nopeus ?? 0), 0.78, 1.25), et: [0, 0, 90, 220] }; }),
+        .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 1.6, 0.25, 1.6) * clamp(this._lepatus(o), 0.05, 2), nopeus: clamp(1.18 - 0.13 * k + (LUONNE[o.luonne]?.nopeus ?? 0), 0.78, 1.25), et: [0, 0, 90, 220] }; }),
       palo_kauko: this.ef.lahteet.filter((o) => o.laji === 'palo' && !o.poistettu && this._palonKoko(o) > 0.8)
-        .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 2, 0.3, 1.8) * this._lepatus(o), nopeus: clamp(1.08 - 0.06 * k, 0.86, 1.05), et: k > (LUONNE[o.luonne]?.roihu ?? 1.8) ? [0, 0, 1e9, 1e9] : [70, 180, 99999, 99999] }; }),
+        .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 2, 0.3, 1.8) * clamp(this._lepatus(o), 0.05, 2), nopeus: clamp(1.08 - 0.06 * k, 0.86, 1.05), et: k > (LUONNE[o.luonne]?.roihu ?? 1.8) ? [0, 0, 1e9, 1e9] : [70, 180, 99999, 99999] }; }),
       kytee: this.ef.lahteet.filter((o) => o.laji === 'kytee' && !o.poistettu)
         .map((o) => ({ kohde: o, x: o.x, z: o.z, voima: 0.7, nopeus: 0.9, et: [0, 0, 60, 130] })),
       vaunu_moottori: this.peli.vaunut.filter((v) => v.tila !== 'kuollut')

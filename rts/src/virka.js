@@ -240,8 +240,8 @@ void main() { vec3 V = normalize(cameraPosition - vW);
       let ovi = null, od = Infinity;
       for (const o of this.siviilit.ovet) if (o.talo === A.talo) { const d = Math.hypot(o.x - takaovi.x, o.z - takaovi.z); if (d < od) { od = d; ovi = o; } }
       const q = ovi || { x: A.talo.x, z: A.talo.z };
-      const polku = this.navi.hae(takaovi.x, takaovi.z, q.x, q.z, 0);
-      if (!polku) { A.keikkoja = 9; return; }
+      const polku = A.talo.romahtanut ? null : this.navi.hae(takaovi.x, takaovi.z, q.x, q.z, 0);
+      if (!polku || polku.length < 2) { A.keikkoja = 9; return; }   // no door left to carry anyone from
       A.paarit = { p: [takaovi, ...polku], d: 0, suunta: 1, odotus: 0, r: null };
       A.paarit.r = reitti(A.paarit.p.map((v) => [v.x, v.z]));
       A.paarit.u = [this._ensihoitaja(), this._ensihoitaja()];
@@ -273,6 +273,7 @@ void main() { vec3 V = normalize(cameraPosition - vW);
     const P = this.apu?.paarit;
     if (!P) return;
     const kuorma = P.suunta < 0, kohdat = [1.0, -1.0].map((o) => P.r.kohta(P.d + o, { x: 0, z: 0 }));
+    if (!kohdat[0] || !kohdat[1]) return;
     const suunta = Math.atan2(kohdat[0].x - kohdat[1].x, kohdat[0].z - kohdat[1].z) + (P.suunta < 0 ? PI : 0);
     const mx = (kohdat[0].x + kohdat[1].x) / 2, mz = (kohdat[0].z + kohdat[1].z) / 2;
     if (v.etaisyys(mx, 0.09, mz) < 0) return;

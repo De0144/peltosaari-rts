@@ -13,7 +13,7 @@ try {
   await sleep(1500);
   await b.arvo(`(()=>{
     const P = window.PELTOSAARI, a = P.peli.aani, ctx = a.ctx;
-    P.peli.askel = function (dt) { this.aika += dt; }; P.komentaja.paivita = () => {};   // frozen world, but game time runs (delayed sounds)
+    P.peli.askel = function (dt) { this.aika += dt; }; P.komentaja.paivita = () => {};   // frozen world (effects and air strikes still run), game time runs
     a._paivitaTaustat = () => {}; a._paivitaSilmukat = () => {}; a._paivitaAmmukset = () => {};
     for (const n of ['ymparisto', 'musiikki']) a.bussit[n].gain.cancelScheduledValues(0), a.bussit[n].gain.value = window.__ymp ? 0.8 : 0;
     for (const x of Object.values(a.taustat)) x.g.gain.cancelScheduledValues(0), x.g.gain.value = 0;

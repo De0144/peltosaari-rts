@@ -8,6 +8,7 @@ export class Laatu {
   constructor({ renderer, jalki, aurinko, sade, peli }) {
     Object.assign(this, { renderer, jalki, aurinko, sade, peli });
     this.pr = renderer.getPixelRatio();
+    this.varjoVali = 2;   // shadow map every n-th frame
     this.taso = 0; this.hitaita = 0; this.t = 0; this.n = 0; this.odota = 8;   // first seconds: loading and shader warm-up
     let t = 'auto'; try { t = localStorage.getItem(AVAIN) || 'auto'; } catch {}
     this._rakennaValinta();
@@ -36,6 +37,12 @@ export class Laatu {
 
   /** dt = real seconds of the last frame. */
   paivita(dt) {
+    // Sun shadows are redrawn every other frame: that pass is 1.6 M triangles and the game is GPU-bound (measured
+    // 17.12.: shadows off 28 -> 21 ms). The map and its matrix are stored together, so a frame-old map still lines up.
+    const sm = this.renderer.shadowMap;
+    sm.autoUpdate = false;
+    this._ruutu = (this._ruutu || 0) + 1;
+    if (this._ruutu % this.varjoVali === 0) sm.needsUpdate = true;
     if (this.tapa !== 'auto' || this.taso >= 3 || document.hidden) return;
     if (this.odota > 0) { this.odota -= dt; this.t = 0; this.n = 0; return; }
     this.t += dt; this.n++;
