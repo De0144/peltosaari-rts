@@ -57,3 +57,7 @@ body.ohjuskamera #hud, body.droonissa #hud { display: none; }
 #drooni .dr-aika { grid-column: 1 / -1; height: 2px; background: rgba(247, 247, 245, .2); }
 #drooni .dr-aika i { display: block; height: 100%; background: #f7f7f5; }
 #drooni .dr-ohje { grid-column: 1 / -1; font: 10.5px var(--fontti); letter-spacing: .5px; text-align: center; color: #cfcfcb; }
+/* the fixed symbology grows with the UI scale like the rest of the HUD (the reticle, gate and stamp follow the mouse in
+   screen pixels and stay unscaled) */
+#drooni .dr-tieto, #drooni .dr-ala, #drooni .dr-dtg, #drooni .dr-gimbaali, #drooni .dr-tila, #drooni .dr-varoitus, #drooni .dr-pohjoinen, #drooni .dr-kulma { zoom: var(--uiz, 1); }
+#drooni kbd { color: #f7f7f5; border-color: rgba(247, 247, 245, .35); background: none; }

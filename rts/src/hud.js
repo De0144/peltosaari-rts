@@ -94,6 +94,10 @@ if (uusinta().heti) {
 export class Hud {
   constructor(o) {
     Object.assign(this, o);   // peli, kartta, navi, kamera, rtsk, scene, renderer, jalki, aani
+    // UI scale: panels and text grow with the window height (a 1440p screen at 100 % got the 1080p sizes, too small to
+    // read); tags and the selection box stay in screen pixels. style.css applies it as zoom: var(--uiz).
+    const uiz = () => document.documentElement.style.setProperty('--uiz', String(Math.round(Math.min(1.45, Math.max(1, innerHeight / 960)) * 20) / 20));
+    uiz(); addEventListener('resize', () => { uiz(); if (this.mk) this._mkS0 = -1; });
     this.valitut = new Set();
     this.tila = null;          // targeting mode
     this.nopeus = 1;
@@ -497,10 +501,17 @@ export class Hud {
   // ------------------------------------------------------------------------------------------- minimap
   // The minimap turns with the camera, so moving right on screen moves right on the map too
   // (käyttäjä 16.12.: "jos liikun oikeelle ni se menee mapissa alaspäin").
+  /** The minimap is drawn in 300 x 300 units; its canvas has as many pixels as the scaled panel shows (sharp at 1440p). */
+  _mkTarkkuus() {
+    const c = this.$('mk-kanvas'), z = Number(getComputedStyle(document.documentElement).getPropertyValue('--uiz')) || 1;
+    this._mkS0 = this._mkS = Math.min(3, Math.max(1, Math.ceil(z * (devicePixelRatio || 1) * 4) / 4));
+    this.mkS = this._mkS;
+    c.width = c.height = Math.round(300 * this.mkS);
+  }
   _minikarttaPohja() {
     const c = this.$('mk-kanvas');
     this.mk = c.getContext('2d');
-    c.width = c.height = 300;
+    this._mkTarkkuus();
     const w = this.mkW = 272, h = this.mkH = Math.round(272 * MH / MW);
     const pohja = document.createElement('canvas'); pohja.width = w; pohja.height = h;
     const g = pohja.getContext('2d');
@@ -531,7 +542,8 @@ export class Hud {
   _piirraMinikartta() {
     const g = this.mk, w = this.mkW, h = this.mkH;
     const X = (x) => (x - MX0) / MW * w, Z = (z) => (z - MZ0) / MH * h;
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (this._mkS !== this._mkS0) this._mkTarkkuus();
+    g.setTransform(this.mkS, 0, 0, this.mkS, 0, 0);
     g.fillStyle = '#121313'; g.fillRect(0, 0, 300, 300);
     g.translate(150, 150); g.rotate(this.rtsk.kierto); g.translate(-w / 2, -h / 2);
     g.drawImage(this.mkPohja, 0, 0);
@@ -593,7 +605,7 @@ export class Hud {
       g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1;
       g.beginPath(); kulmat.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.stroke();
     }
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(this.mkS, 0, 0, this.mkS, 0, 0);
     // north arrow
     const k = this.rtsk.kierto;
     g.save(); g.translate(286, 14); g.rotate(k);

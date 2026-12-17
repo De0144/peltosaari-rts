@@ -170,6 +170,7 @@ function yhdista(nimi, osat) {
       const c = lasi ? new THREE.Color(0.075, 0.11, 0.15) : o.mat.color, v = o.geo.attributes.color, a = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) a.set([c.r * (v ? v.getX(i) : 1), c.g * (v ? v.getY(i) : 1), c.b * (v ? v.getZ(i) : 1)], i * 3);
       g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      if (/^SM_R\d/.test(nimi)) g.setAttribute('aOsa', new THREE.BufferAttribute(new Float32Array(n).fill(/Katto|Huopa/.test(o.mat.name || '') ? 1 : 0), 1));   // roof felt (talon koukku)
       g.setIndex(o.geo.index ? [...o.geo.index.array] : [...Array(n).keys()]);
       if (o.rel) g.applyMatrix4(o.rel);
       return g;
@@ -323,6 +324,245 @@ function heijastusKartta(renderer) {
   const t = pm.fromScene(s, 0.02).texture;
   pm.dispose();
   return t;
+}
+
+// --- buildings: every house its own look ---------------------------------------------------------------------------
+// (käyttäjä 17.12.: "nyt tuo näyttää aivan liian palikka Minecraft Roblox meiningiltä") tuho.js patches every building
+// material; its koukku calls taloKoukku, which adds the house's own surface under tuho's weathering: felt-roll roofs with
+// seams, repairs, dried puddles, moss and drains; a per-house shade of brick or concrete; a shade per facade panel;
+// darker soffits under the balcony slabs. Object space (= world at rest), so the pattern stays put in a collapse.
+function tHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100003) / 100003; }
+const TALO_V = 'attribute float aOsa; varying vec3 vObj; varying vec3 vObjN; varying float vOsa;';
+const TALO_F = `varying vec3 vObj; varying vec3 vObjN; varying float vOsa;
+uniform vec3 uTSavy, uKSavy, uKKoko; uniform vec4 uKAks; uniform float uTSiemen, uKSammal;
+float tHash(vec2 p){ return fract(sin(dot(p, vec2(41.31, 289.13))) * 43758.5453); }
+float tKoh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(tHash(i), tHash(i + vec2(1.0, 0.0)), f.x), mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
+const ALAPINTA = 'diffuseColor.rgb *= 1.0 - 0.32 * (1.0 - smoothstep(-0.9, -0.5, normalize(vObjN).y));';   // soffits and slab undersides
+const SEINA_GLSL = (p) => `{
+  vec3 n = normalize(vObjN);
+  float pv = 0.5;
+  if (abs(n.y) < 0.5) {   // one shade per panel (concrete elements 3.6 x 2.98 m) or per brick bay
+    vec2 tg = normalize(vec2(-n.z, n.x));
+    pv = tHash(vec2(floor(dot(vObj.xz, tg) / ${p[0].toFixed(2)} + 0.02), floor(vObj.y / ${p[1].toFixed(2)})) + uTSiemen);
+  }
+  diffuseColor.rgb *= uTSavy * (1.0 + (pv - 0.5) * ${p[2].toFixed(3)});
+  ${ALAPINTA}
+}`;
+const KATTO_GLSL = `{
+  vec3 n = normalize(vObjN);
+  ${ALAPINTA}
+  vec2 d = vObj.xz - uKAks.xy;
+  float u = dot(d, uKAks.zw), v = dot(d, vec2(-uKAks.w, uKAks.z));
+  float pxm = fwidth(u) + fwidth(v);
+  float katto = step(0.5, vOsa) * smoothstep(0.6, 0.8, n.y) * step(2.0, vObj.y);
+  if (katto > 0.0) {
+    float aa = max(pxm * 1.2, 0.012);
+    vec3 c = diffuseColor.rgb * uKSavy;
+    // re-roofed in sections over the years: each a different black, the newest nearly black, the oldest faded brown
+    float os = tHash(vec2(floor(u / uKKoko.z + 0.37), uTSiemen + 11.0));
+    c *= mix(vec3(0.74, 0.74, 0.76), vec3(1.22, 1.17, 1.08), os);
+    // grime band along the parapet (dirt and needles collect at the edge) and a pale flashing upstand right at it
+    float reuna = min(uKKoko.x - abs(u), uKKoko.y - abs(v));
+    c *= 1.0 - 0.28 * (1.0 - smoothstep(0.25, 1.6, reuna + (tKoh(vObj.xz * 0.8) - 0.5) * 0.6));
+    c = mix(c, vec3(0.34, 0.34, 0.33), (1.0 - smoothstep(0.12, 0.12 + aa, reuna)) * step(0.0, reuna));
+    float lah = 1.0 - smoothstep(0.05, 0.3, pxm);
+    // felt rolls about 1 m wide along the building, each its own shade; roll ends staggered every 9.5 m
+    float sv = v / 0.96, kaista = floor(sv), fv = fract(sv);
+    c *= 1.0 + (tHash(vec2(kaista, uTSiemen)) - 0.5) * 0.12;
+    float sauma = 1.0 - smoothstep(0.03, 0.03 + aa, fv);                                   // the lap: a pale bead
+    float varjo = smoothstep(0.03, 0.03 + aa, fv) * (1.0 - smoothstep(0.07, 0.07 + aa * 2.0, fv));
+    float pu = fract((u + tHash(vec2(kaista, 3.0)) * 9.5) / 9.5) * 9.5;
+    float paa = 1.0 - smoothstep(0.025, 0.025 + aa, pu);
+    c *= 1.0 + (0.3 * max(sauma, paa) - 0.2 * varjo) * lah;
+    // repairs: a newer, blacker patch over two rolls, now and then an older pale one
+    vec2 pc = vec2(u / 2.6, sv * 0.5), pf = fract(pc);
+    float h = tHash(floor(pc) + uTSiemen * 1.7);
+    if (h > 0.9) {
+      vec2 e = min(pf, 1.0 - pf) * vec2(2.6, 1.92);
+      c *= mix(1.0, h > 0.955 ? 0.6 : 1.2, smoothstep(0.15, 0.15 + aa, min(e.x, e.y)));
+    }
+    // dust where puddles dried, with a darker tide mark
+    float pl = tKoh(vObj.xz * 0.21 + uTSiemen) * 0.7 + tKoh(vObj.xz * 0.9) * 0.3;
+    c = mix(c, c * vec3(1.32, 1.28, 1.18), smoothstep(0.58, 0.78, pl) * 0.55);
+    c *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.03 + aa, abs(pl - 0.58))) * lah;
+    // moss on some old roofs
+    float sa = smoothstep(0.55, 0.85, tKoh(vObj.xz * 0.13 + 7.0 + uTSiemen)) * uKSammal;
+    c = mix(c, vec3(0.13, 0.145, 0.07) * (0.8 + 0.4 * tKoh(vObj.xz * 3.0)), sa * 0.65);
+    // roof drains on the middle line every 11 m: a black grate, a metal ring and a wet stain around
+    float du = (fract(u / 11.0 + 0.5) - 0.5) * 11.0, rr = length(vec2(du, v));
+    c *= 1.0 - 0.32 * (1.0 - smoothstep(0.3, 1.9, rr));
+    c = mix(c, vec3(0.3, 0.3, 0.31), 1.0 - smoothstep(0.21, 0.21 + aa, rr));
+    c = mix(c, vec3(0.03), 1.0 - smoothstep(0.15, 0.15 + aa, rr));
+    diffuseColor.rgb = mix(diffuseColor.rgb, c, katto);
+  }
+}`;
+const taloLaji = (mat) => {
+  const n = mat.name || '';
+  if (/Katto|Huopa/.test(n)) return 'k';
+  if (mat.map && /Tiili/.test(n)) return 't';
+  if (mat.map && /Pesubetoni|Betoni|Elementti|Rappaus/.test(n)) return 'e';
+  if (mat.map && /Poimupelti|Parveke/.test(n)) return 'p';
+  if (mat.vertexColors && !/Lasi/.test(n)) return 'm';
+  return '';
+};
+const PANEELI = { t: [7.2, 1000, 0.07], e: [3.6, 2.98, 0.12], p: [2.4, 1000, 0.08] };
+function taloKoukku(sh, mat, h) {
+  const l = taloLaji(mat);
+  if (!l) return;
+  Object.assign(sh.uniforms, h);
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TALO_V)
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = transformed; vObjN = objectNormal; vOsa = aOsa;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TALO_F)
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (l === 'k' ? KATTO_GLSL : l === 'm' ? '{' + ALAPINTA + '}' : SEINA_GLSL(PANEELI[l])));
+}
+const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3();
+/** The direction of a building's longest outline edge (the felt rolls run along it). */
+function taloAkseli(t) {
+  const b = t.bbox;
+  let kulma = (b.x1 - b.x0) >= (b.z1 - b.z0) ? 0 : Math.PI / 2;
+  const m = [...t.yla, ...t.ala, ...t.koko].find((q) => [q.material].flat().some((x) => /Leikkaus/.test(x.name || '')));
+  if (!m) return { kulma, x: t.x, z: t.z, hu: Math.max(b.x1 - b.x0, b.z1 - b.z0) / 2, hv: Math.min(b.x1 - b.x0, b.z1 - b.z0) / 2 };
+  const p = m.geometry.attributes.position, idx = m.geometry.index, n = idx ? idx.count : p.count, reunat = new Map();
+  const av = (v) => Math.round(v.x * 50) + ',' + Math.round(v.z * 50);
+  for (let i = 0; i + 2 < n; i += 3) for (let j = 0; j < 3; j++) {
+    _a1.fromBufferAttribute(p, idx ? idx.getX(i + j) : i + j); _a2.fromBufferAttribute(p, idx ? idx.getX(i + (j + 1) % 3) : i + (j + 1) % 3);
+    const ka = av(_a1), kb = av(_a2);
+    if (ka === kb) continue;
+    const k = ka < kb ? ka + '|' + kb : kb + '|' + ka, e = reunat.get(k);
+    if (e) e.n++; else reunat.set(k, { n: 1, dx: _a2.x - _a1.x, dz: _a2.z - _a1.z });
+  }
+  let paras = 0;
+  for (const e of reunat.values()) { const L = Math.hypot(e.dx, e.dz); if (e.n === 1 && L > paras) { paras = L; kulma = Math.atan2(e.dz, e.dx); } }
+  // the outline's extent in that frame: centre and half sizes (the roof's edge band and drain line come from these)
+  const c = Math.cos(kulma), s = Math.sin(kulma);
+  let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+  for (let i = 0; i < p.count; i++) {
+    _a1.fromBufferAttribute(p, i);
+    const u = _a1.x * c + _a1.z * s, v = -_a1.x * s + _a1.z * c;
+    u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v);
+  }
+  const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2;
+  return { kulma, x: uc * c - vc * s, z: uc * s + vc * c, hu: (u1 - u0) / 2, hv: (v1 - v0) / 2 };
+}
+// grime under the windows: rain runs off each sill and down the wall, heaviest from its ends; a shadow line right under
+// the sill flashing. Four variants on one canvas, drawn as quads on the wall plane (found by a ray against the building's
+// own collision shell: the panes sit in recesses).
+let _likaTex = null;
+function likaKuva() {
+  if (_likaTex) return _likaTex;
+  const W = 512, H = 256, a = new Float32Array(W * H);
+  let sd = 7;
+  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  for (let k = 0; k < 4; k++) {
+    const x0 = k * 128;
+    for (let y = 0; y < H; y++) {   // sill shadow + a faint wash under the whole sill
+      const t = y / H, v = 0.42 * Math.exp(-t / 0.02) + 0.3 * Math.max(0, 1 - t / (0.55 + k * 0.12)) ** 1.5;
+      for (let x = 2; x < 126; x++) a[y * W + x0 + x] += v * Math.min(1, Math.min(x - 2, 125 - x) / 10);
+    }
+    const n = 6 + Math.floor(rnd() * 6);
+    for (let i = 0; i < n; i++) {   // drips, most of them from the ends of the flashing
+      const paa = rnd() < 0.6, x = paa ? (rnd() < 0.5 ? 6 + rnd() * 14 : 108 + rnd() * 14) : 10 + rnd() * 108;
+      const lev = 1.5 + rnd() * (paa ? 6 : 3.5), pit = (0.5 + rnd() * 0.5) * H, voima = 0.35 + rnd() * (paa ? 0.5 : 0.3);
+      for (let y = 0; y < pit; y++) {
+        const f = voima * Math.min(1, y / 10) * (1 - y / pit) ** 0.6 * (0.75 + 0.25 * Math.sin(y * 0.21 + i));
+        const xc = x + Math.sin(y * 0.03 + i) * 1.5;
+        for (let dx = -Math.ceil(lev * 2); dx <= Math.ceil(lev * 2); dx++) {
+          const xi = Math.round(xc + dx);
+          if (xi < 1 || xi > 126) continue;
+          a[y * W + x0 + xi] += f * Math.exp(-(dx * dx) / (lev * lev));
+        }
+      }
+    }
+  }
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), d = g.createImageData(W, H);
+  for (let i = 0; i < W * H; i++) { d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = 255; d.data[i * 4 + 3] = Math.min(1, a[i]) * 255; }
+  g.putImageData(d, 0, 0);
+  _likaTex = new THREE.CanvasTexture(c);
+  _likaTex.colorSpace = THREE.SRGBColorSpace; _likaTex.anisotropy = 4;
+  return _likaTex;
+}
+const _ry = new THREE.Ray(), _rv = new THREE.Vector3();
+function ikkunaLika(t, kartta, mat) {
+  if (!t.bvh) return 0;
+  const osat = { ala: [], yla: [], koko: [] };
+  const cx = t.x, cz = t.z, P = [];
+  for (const lista of ['ala', 'yla', 'koko']) for (const m of t[lista]) {
+    if (Array.isArray(m.material) || !/Lasi/.test(m.material.name || '') || /parveke|Auto/.test(m.material.name)) continue;
+    const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry, p = g.attributes.position;
+    for (let i = 0; i + 5 < p.count; i += 6) {
+      let y0 = 1e9, y1 = -1e9, paras = -1, ax = 0, az = 0, bx = 0, bz = 0;
+      for (let k = 0; k < 6; k++) { const y = p.getY(i + k); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      for (let k = 0; k < 6; k++) for (let j = k + 1; j < 6; j++) {
+        const d = Math.hypot(p.getX(i + k) - p.getX(i + j), p.getZ(i + k) - p.getZ(i + j));
+        if (d > paras) { paras = d; ax = p.getX(i + k); az = p.getZ(i + k); bx = p.getX(i + j); bz = p.getZ(i + j); }
+      }
+      if (paras < 0.3 || paras > 4 || y1 - y0 < 0.35 || y0 < 1.2) continue;   // ground-floor shop windows and doors: none
+      let nx = (bz - az) / paras, nz = -(bx - ax) / paras;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      if ((mx - cx) * nx + (mz - cz) * nz < 0) { nx = -nx; nz = -nz; }
+      // the wall just under the sill, from 1.2 m outside
+      _ry.origin.set(mx + nx * 1.2, y0 - 0.25, mz + nz * 1.2); _ry.direction.set(-nx, 0, -nz);
+      const o = t.bvh.raycastFirst(_ry, THREE.DoubleSide, 0.5, 1.65);
+      if (!o) continue;
+      const sisaan = 1.2 - o.distance;   // wall plane in front of the glass by 0..0.45 m
+      if (sisaan < -0.05 || sisaan > 0.45) continue;
+      P.push([mx + nx * (sisaan + 0.012), mz + nz * (sisaan + 0.012), y0 - 0.015, paras, nx, nz, lista === 'koko' ? 'koko' : (y0 > t.leikkaus ? 'yla' : 'ala')]);
+    }
+  }
+  let piirrot = 0;
+  for (const [x, z, y, L, nx, nz, lista] of P) {
+    const r = tHash(x.toFixed(1) + z.toFixed(1) + y.toFixed(1)), k = Math.floor(r * 4), H = 0.7 + ((r * 7.13) % 1) * 0.6, W = L * 0.98;
+    const tx = -nz, tz = nx, u0 = k / 4 + 0.004, u1 = (k + 1) / 4 - 0.004;
+    const v = [[-W / 2, 0, u0, 1], [W / 2, 0, u1, 1], [W / 2, -H, u1, 0], [-W / 2, -H, u0, 0]].map(([s, dy, u, vv]) => [x + tx * s, y + dy, z + tz * s, u, vv]);
+    osat[lista].push(v);
+  }
+  for (const [lista, q] of Object.entries(osat)) {
+    if (!q.length) continue;
+    const pos = new Float32Array(q.length * 12), nor = new Float32Array(q.length * 12), uv = new Float32Array(q.length * 8), idx = [];
+    q.forEach((v, i) => {
+      const ex = v[1][0] - v[0][0], ez = v[1][2] - v[0][2], l = Math.hypot(ex, ez) || 1;
+      for (let j = 0; j < 4; j++) { pos.set(v[j].slice(0, 3), i * 12 + j * 3); nor.set([ez / l, 0, -ex / l], i * 12 + j * 3); uv.set([v[j][3], v[j][4]], i * 8 + j * 2); }
+      idx.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.name = 'SM_' + t.id + '_lika';
+    mesh.renderOrder = 1;
+    mesh.userData.perus = mesh.matrix.clone();
+    kartta.add(mesh); t[lista].push(mesh); piirrot++;
+  }
+  return piirrot;
+}
+function taloHionta(talot, kartta) {
+  let piirrot = 0;
+  const likaMat = new THREE.MeshStandardMaterial({ name: 'Kit_Hionta_lika', color: 0x231f1b, map: likaKuva(), transparent: true, depthWrite: false, roughness: 0.95,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  for (const t of talot.values()) {
+    piirrot += ikkunaLika(t, kartta, likaMat);
+    const r = (k) => tHash(t.id + k);
+    const kirk = 0.74 + r('a') * 0.44, lammin = (r('b') - 0.5) * 0.24;
+    const kg = 0.68 + r('c') * 0.7, kb = (r('d') - 0.5) * 0.22, ak = taloAkseli(t), kulma = ak.kulma;
+    const h = {
+      uTSavy: { value: new THREE.Vector3(kirk * (1 + lammin), kirk, kirk * (1 - lammin)) },
+      uKSavy: { value: new THREE.Vector3(kg * (1 + kb), kg, kg * (1 - kb)) },
+      uKAks: { value: new THREE.Vector4(ak.x, ak.z, Math.cos(kulma), Math.sin(kulma)) },
+      uKKoko: { value: new THREE.Vector3(ak.hu, ak.hv, 9 + r('h') * 16) },   // half sizes, renovation section length
+      uTSiemen: { value: Math.floor(r('e') * 97) },
+      uKSammal: { value: r('f') < 0.35 ? 0.4 + r('g') * 0.6 : 0 },
+    };
+    t.koukku = (sh, mat) => taloKoukku(sh, mat, h);
+    t.koukku.avain = (mat) => { const l = taloLaji(mat); return l ? '-th' + l : ''; };
+    // a roof material that was not merged has no roof flag yet
+    for (const m of [...t.ala, ...t.yla, ...t.koko]) {
+      if (Array.isArray(m.material) || m.geometry.attributes.aOsa || !/Katto|Huopa/.test(m.material.name || '')) continue;
+      m.geometry.setAttribute('aOsa', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count).fill(1), 1));
+    }
+  }
+  return piirrot;
 }
 
 export async function lataaKartta(renderer, scene, edistyma = () => {}) {
@@ -680,10 +920,11 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
     for (const o of navi.ovet || []) lisaaOvi(o.talo.split(' ')[0], o.p[0], -o.p[1]);
     for (const v of pd.vallattavat_talot || []) for (const o of v.ovet || []) lisaaOvi(v.id, o.p[0], -o.p[1]);
     const listaMat = new THREE.MeshStandardMaterial({ name: 'Kit_Hionta_lista', vertexColors: true, roughness: 0.7, metalness: 0.15 });
-    const PELTI = [0.13, 0.135, 0.14], ALA = [0.05, 0.05, 0.052], SOKKELI = [0.17, 0.165, 0.16];
+    const PELLIT = [[0.13, 0.135, 0.14], [0.3, 0.305, 0.31], [0.11, 0.08, 0.062], [0.2, 0.205, 0.21], [0.075, 0.075, 0.08]], ALA = [0.05, 0.05, 0.052], SOKKELI = [0.17, 0.165, 0.16];   // galvanised, dark grey, brown, black flashing
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
     for (const t of talot.values()) {
       if (t.korkeus > 20 || t.korkeus < 5 || /^R(38|49)$/.test(t.id)) continue;   // the towers and the shops have their own tops
+      const PELTI = PELLIT[Math.floor(tHash(t.id + 'p') * PELLIT.length)];
       const m = t.yla.find((q) => /Leikkaus/.test(q.material.name || ''));
       if (!m) continue;
       // boundary edges of the cut surface, with the outward direction
@@ -698,6 +939,30 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
           if (e) e.n++; else reunat.set(avain, { n: 1, A, B, C });
         }
       }
+      // the roof itself at the top (felt faces up at the eave height): an edge of the 3.5 m outline only gets an eave
+      // where the roof really ends there (not over a recessed entrance or a passage the upper floors cover), and an
+      // eave only runs past its corner where that corner is convex (no stubs poking out of the inside corners)
+      const katot = [];
+      for (const q of [...t.yla, ...t.koko]) {
+        const mats = [q.material].flat(), ao = q.geometry.attributes.aOsa;
+        if (!ao && !mats.some((x) => /Katto|Huopa/.test(x.name || ''))) continue;
+        const qp = q.geometry.attributes.position, qi = q.geometry.index, qn = qi ? qi.count : qp.count;
+        for (let i = 0; i + 2 < qn; i += 3) {
+          const ii = [0, 1, 2].map((j) => qi ? qi.getX(i + j) : i + j);
+          if (ao && ii.some((j) => ao.getX(j) < 0.5)) continue;
+          const v = ii.map((j) => [qp.getX(j), qp.getY(j), qp.getZ(j)]);
+          if (v.some((w) => Math.abs(w[1] - t.korkeus) > 0.45)) continue;
+          katot.push(v[0][0], v[0][2], v[1][0], v[1][2], v[2][0], v[2][2]);
+        }
+      }
+      const katolla = (x, z) => {
+        for (let i = 0; i < katot.length; i += 6) {
+          const x1 = katot[i], z1 = katot[i + 1], x2 = katot[i + 2], z2 = katot[i + 3], x3 = katot[i + 4], z3 = katot[i + 5];
+          const d1 = (x - x2) * (z1 - z2) - (x1 - x2) * (z - z2), d2 = (x - x3) * (z2 - z3) - (x2 - x3) * (z - z3), d3 = (x - x1) * (z3 - z1) - (x3 - x1) * (z - z1);
+          if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+        }
+        return false;
+      };
       const ylaOsat = [], alaOsat = [];
       const laatikko = (lista, L, h, d, cx, cy, cz, kulma, vari, alaVari = null) => {
         const g = new THREE.BoxGeometry(L, h, d).toNonIndexed(); g.deleteAttribute('uv');
@@ -715,8 +980,14 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
         if ((c.x - a.x) * nx + (c.z - a.z) * nz > 0) { nx = -nx; nz = -nz; }   // away from the triangle = outwards
         const kulma = Math.atan2(-dz, dx), kx = (a.x + b.x) / 2, kz = (a.z + b.z) / 2;
         // eave: fascia board with a dark soffit, overhanging 0.32 m
-        const R = 0.32;
-        laatikko(ylaOsat, L + R * 2, 0.16, R + 0.06, kx + nx * (R / 2 - 0.03), t.korkeus + 0.03, kz + nz * (R / 2 - 0.03), kulma, PELTI, ALA);
+        const R = 0.32, tx = dx / L, tz = dz / L;
+        const reunalla = !katot.length || (katolla(kx - nx * 0.2, kz - nz * 0.2) && !katolla(kx + nx * 0.2, kz + nz * 0.2));
+        if (reunalla) {
+          const ja = !katot.length || !katolla(a.x - tx * R * 0.6 + nx * R * 0.5, a.z - tz * R * 0.6 + nz * R * 0.5) ? R : 0;   // convex corner: run past it
+          const jb = !katot.length || !katolla(b.x + tx * R * 0.6 + nx * R * 0.5, b.z + tz * R * 0.6 + nz * R * 0.5) ? R : 0;
+          const sk = (jb - ja) / 2;
+          laatikko(ylaOsat, L + ja + jb, 0.16, R + 0.06, kx + tx * sk + nx * (R / 2 - 0.03), t.korkeus + 0.03, kz + tz * sk + nz * (R / 2 - 0.03), kulma, PELTI, ALA);
+        }
         // plinth: skip the stretch in front of each door
         const aukot = [];
         for (const [ox, oz] of ovet.get(t.id) || []) {
@@ -791,6 +1062,8 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
     if (t.col.length) t.bvh = bvhListasta(t.col);
     t.col = null;
   }
+
+  piirrot += taloHionta(talot, kartta);
 
   for (const m of [...yhdMat.values(), ...kiiltavat]) if (m.userData.kiiltava) { m.envMap = taivasKuva; m.envMapIntensity = 0.9; }
 

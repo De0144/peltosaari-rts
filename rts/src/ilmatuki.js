@@ -222,10 +222,10 @@ function kaynnista(P) {
   // ---------------------------------------------------------------- instructions
   const sarake = document.querySelector('#ohje .sarakkeet > div:last-child');
   if (sarake) sarake.insertAdjacentHTML('beforeend', `<h3>ILMA-ASEET</h3>
-    <p><kbd>,</kbd> ohjus: valitse kohta (seinä, katto tai maasto) ja klikkaa. Kamera seuraa ohjusta ja hidastaa osumassa; mikä tahansa näppäin tai klikkaus ohittaa. Sirpaleet lentävät ohjuksen tulokulman mukaan.</p>
+    <p><kbd>,</kbd> ohjus: valitse kohta (seinä, katto tai maasto) ja klikkaa. Kamera seuraa ohjusta osumaan asti; mikä tahansa näppäin tai klikkaus ohittaa. Sirpaleet lentävät ohjuksen tulokulman mukaan.</p>
     <p>Ohjusta tähdätessä <kbd>T</kbd> vaihtaa kärjen: <b>suora</b> repii seinän auki, <b>viive</b> pureutuu sisään ja räjähtää huone huoneelta (tappaa sisällä olevat, talo jää usein palamaan). Ohjus seuraa <b>laseria</b>: joku omista pitää nähdä kohde. Jos maalittaja kaatuu tai näköyhteys katkeaa, ohjus harhautuu; ilman maalittajaa se hajoaa n. 10 m.</p>
     <p><b>Ilmaiskut (TUKI):</b> A-10 ja pommit merkitään ensin värisavulla, ja kone tulee nuolien osoittamaa linjaa n. 10 s päästä (tuuli siirtää osumaa hieman). Vihollinen väistää savua. Kamera seuraa konetta ja pommia; mikä tahansa näppäin tai klikkaus ohittaa.</p>
-    <p><kbd>-</kbd> UAV: lämpökameranäkymä, <kbd>1</kbd> Hellfire (5 kpl), <kbd>2</kbd> 30 mm (300 laukausta, pidä pohjassa). Rulla tai <kbd>Z</kbd> zoom, <kbd>W A S D</kbd> siirrä, <kbd>T</kbd> musta/valkoinen kuuma, <kbd>Esc</kbd> poistu. Omat vilkkuvat; räjähteet eivät erota omia vihollisesta.</p>`);
+    <p><kbd>-</kbd> UAV: lämpökameranäkymä, <kbd>1</kbd> Hellfire (5 kpl), <kbd>2</kbd> 30 mm (300 laukausta, pidä pohjassa). Ammukset ovat ilmassa 3,5 s. <kbd>F</kbd> tai keskinappi lukitsee kohteen (Hellfire seuraa laseria, 30 mm johtaa liikkuvaa), <kbd>Ctrl</kbd>+rulla tai <kbd>Z</kbd> zoom, rulla tai <kbd>W A S D</kbd> siirrä, <kbd>T</kbd> WHOT/BHOT, <kbd>Esc</kbd> poistu. Omat vilkkuvat; räjähteet eivät erota omia vihollisesta.</p>`);
 
   P.ilmatuki = { ohjus, iskukamera, drooni, sirpaleet, lampo, tila, laukaise: (k) => ohjus.laukaise(k, true), aloitaDrooni: () => kaynnistaAse('drooni') };
 }

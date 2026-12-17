@@ -30,7 +30,7 @@ const APURI = `window.T = {
   },
 };`;
 const b = await avaa({ w: +w, h: +h });
-await b.send('Page.navigate', { url: 'http://localhost:8770/rts/' });
+await b.send('Page.navigate', { url: process.env.URL || 'http://localhost:8770/rts/' });
 for (let i = 0; i < 90; i++) { await sleep(1000); if (await b.arvo('!!window.PELTOSAARI')) break; }
 await sleep(2500);
 const js = (e) => b.arvo(e);

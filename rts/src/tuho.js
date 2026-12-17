@@ -166,8 +166,9 @@ ${KOHINA}`)
   float siru = step(0.87, hash3(floor(vMaailma * 4.3)));   // shards left hanging in the frame catch the light
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.025, 0.025, 0.03), vec3(0.3, 0.34, 0.37), siru * 0.5), rikkiLasi);` : ''}
   if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.17, 0.15, 0.13) * (0.55 + 0.45 * hash3(floor(vMaailma * 0.8)));${RONTGEN_VARI}`);
+    talo.koukku?.(sh, mat);   // kartta.js: the facade's own look (roof felt, panel tones) under the weathering above
   };
-  m.customProgramCacheKey = () => 'talo-reiat-lika9-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '');
+  m.customProgramCacheKey = () => 'talo-reiat-lika9-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '') + (talo.koukku ? talo.koukku.avain(mat) : '');
   return m;
 }
 
@@ -424,6 +425,30 @@ export class Tuho {
     if (this.k.poissa(t, x, y, z)) y = this.k.lattia(t, x, z) + 0.3;
     t.palot.push(this.ef.lahde({ laji: 'palo', x, y, z, sade: 2.2, teho: 0.3 + vaurio }));
     this.ef.noki.lisaa(x, z, 5 + R() * 4);
+  }
+
+  /** Fire spreads window to window from the fires inside (käyttäjä 17.12.: "tuleen varsinkin"): flames lash out of
+   *  the windows nearest the fires, one more every few seconds, and die with the fires or the wall they are in. */
+  _ikkunaPalot(t, dt) {
+    const lista = (t.ikkunaPalot ??= []);
+    for (let i = lista.length - 1; i >= 0; i--) {
+      const q = lista[i];
+      if (q.poistettu || (!q.sammuu && this.k.poissa(t, q.x, q.y, q.z))) { q.poistettu = true; lista.splice(i, 1); }
+    }
+    const palot = t.palot.filter((p) => !p.poistettu && !(p.kesto && p.ika > p.kesto));
+    if (!palot.length) { for (const q of lista) q.sammuu ??= q.ika; return; }
+    t._ikkunaAj = (t._ikkunaAj ?? 1 + R() * 2) - dt;
+    if (t._ikkunaAj > 0) return;
+    t._ikkunaAj = 2.5 + R() * 4;
+    const vaurio = clamp(1 - t.hp / t.hpMax, 0, 1), tavoite = Math.min(7, Math.round(palot.length * 1.4 + vaurio * 3));
+    if (lista.length >= tavoite) return;
+    if (!t._ikkunaEhd || AIKA.value > (t._ikkunaEhdAika ?? 0)) { t._ikkunaEhd = this.herkut._ikkunat(t, 16); t._ikkunaEhdAika = AIKA.value + 20; }
+    for (const w of t._ikkunaEhd) {
+      const d = Math.min(...palot.map((p) => Math.hypot(p.x - w.x, (p.y - w.y) * 1.6, p.z - w.z)));
+      if (d > 13 || lista.some((q) => Math.hypot(q.x - w.x, q.y - w.y, q.z - w.z) < 2.5) || this.k.poissa(t, w.x, w.y, w.z)) continue;
+      lista.push(this.ef.lahde({ laji: 'ikkunapalo', x: w.x, y: w.y, z: w.z, nx: w.nx, nz: w.nz, teho: clamp(0.5 + vaurio, 0.5, 1.2) }));
+      return;
+    }
   }
 
   /** Explosion at (x, y, z). suora = building that was hit directly (with surface point/normal). */
@@ -698,6 +723,8 @@ export class Tuho {
     else this.sortuma.aloita(c);   // its own timing for the dust and the roar
     for (const p of t.palot) p.poistettu = true;
     t.palot = [];
+    for (const p of t.ikkunaPalot || []) p.poistettu = true;
+    t.ikkunaPalot = [];
     const b = t.bbox;
     for (let i = 0; i < 2 + Math.round(korkeus / 8); i++)
       this.ef.lahde({ laji: 'kytee', x: b.x0 + (b.x1 - b.x0) * R(), y: 2, z: b.z0 + (b.z1 - b.z0) * R(), sade: 4, kesto: 90 + R() * 80 });
@@ -900,8 +927,11 @@ export class Tuho {
     for (const t of this.k.taloLista) {
       const p = t.romahtanut ? 0 : Math.min(1, (t.palot?.length || 0) * 0.45); if (t.u.uPalaa.value !== p) t.u.uPalaa.value = p;
       // fire positions for the window glow (up to 4 per building)
-      const pv = t.u.uPalot.value, n = t.romahtanut ? 0 : Math.min(4, t.palot?.length || 0);
-      if (n || pv[0].w) for (let i = 0; i < 4; i++) { const q = i < n ? t.palot[i] : null; if (q) pv[i].set(q.x, q.y, q.z, Math.min(1.4, 0.5 + (q.teho ?? 1) * 0.6) * (0.45 + 0.55 * Math.min(1.3, q.voima ?? 1))); else pv[i].w = 0; }
+      // (fires inside first, then the windows that lash flame: they light the wall around them too)
+      const lahteet = t.ikkunaPalot?.length && (t.palot?.length || 0) < 4 ? [...t.palot, ...t.ikkunaPalot] : t.palot;
+      const pv = t.u.uPalot.value, n = t.romahtanut ? 0 : Math.min(4, lahteet?.length || 0);
+      if (n || pv[0].w) for (let i = 0; i < 4; i++) { const q = i < n ? lahteet[i] : null; if (q) pv[i].set(q.x, q.y, q.z, Math.min(1.4, 0.5 + (q.teho ?? 1) * 0.6) * (0.45 + 0.55 * Math.min(1.3, q.voima ?? 1))); else pv[i].w = 0; }
+      if (t.palot?.length || t.ikkunaPalot?.length) this._ikkunaPalot(t, dt);
     }
     this.k.paivitaEsteet();
     this.herkut.paivita(dt);

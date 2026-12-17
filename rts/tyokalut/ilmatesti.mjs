@@ -46,7 +46,7 @@ const nappi = async (code, key) => { await b.send('Input.dispatchKeyEvent', { ty
 const ruudulle = async (lauseke) => JSON.parse(await b.arvo(`(() => { const P = window.PELTOSAARI, p = ${lauseke}; const v = P.kamera.position.clone().set(p.x, p.y, p.z).project(P.kamera); return JSON.stringify({ x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }); })()`));
 
 try {
-  await b.send('Page.navigate', { url: 'http://localhost:8770/rts/' });
+  await b.send('Page.navigate', { url: process.env.URL || 'http://localhost:8770/rts/' });
   if (!await odota('!!window.PELTOSAARI?.ilmatuki', 60000)) throw new Error('peli ei latautunut: ' + await b.arvo("document.getElementById('lataus-teksti')?.textContent"));
   await b.arvo("document.querySelector('[data-vaikeus=\"1\"]').click()");
   await b.arvo(`window.PELTOSAARI.asetaAika('${aika}')`);

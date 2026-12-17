@@ -43,7 +43,7 @@ const RK_TAKANA = v2s('rk_keski_takana', 1, 2, 3, 5, 6, 7, 8);
  *        textures, huipusta = s: start this long before the file's loudest moment.
  * key:   bussi, max (voices), prio (1-5), valimatka (s between triggers), sarja (s: one trigger per burst within 6 m),
  *        kaiku (reverb send), heij (ear courtyard), kaiut (the source's own echo taps), luoti (bullet m/s -> crack),
- *        stereo (keep stereo), pituus (trim, s).
+ *        stereo (keep stereo), pituus (trim, s), fc (an extra low-pass, Hz: o.fc overrides it).
  * Files: v1 = the first batch (see v1/ANALYYSI.md), v2 = V2 batches 1 and 2 (GENEROINNIT_V2.json), v2_aani = voices, music.
  */
 export const AANET = {
@@ -169,9 +169,9 @@ export const AANET = {
   betoni_pala_iso: { bussi: 'tuho', max: 3, prio: 2, valimatka: 0.1, kaiku: 0.35, heij: 0.6, kerrokset: [{ t: v2('betoni_pala_iso'), db: -6 }] },
   lasi: { bussi: 'tuho', max: 3, prio: 2, valimatka: 0.15, kaiku: 0.35, heij: 0.8, kerrokset: [{ t: v2('lasi'), db: -7.5 }] },
   lasi_paineaalto: { bussi: 'tuho', max: 2, prio: 3, valimatka: 0.4, kaiku: 0.35, heij: 0.8, kerrokset: [{ t: v2('lasi_paineaalto'), db: -15.5 }] },
-  lasi_kilina: { bussi: 'tuho', max: 2, prio: 1, valimatka: 0.3, kaiku: 0.2, heij: 0.4, kerrokset: [{ t: v2('lasi_kilina'), db: -27 }] },
+  lasi_kilina: { bussi: 'tuho', max: 2, prio: 1, valimatka: 0.3, kaiku: 0.2, heij: 0.4, fc: 7000, kerrokset: [{ t: v2('lasi_kilina'), db: -27 }] },
   ikkunat_helisee: { bussi: 'tuho', max: 2, prio: 2, valimatka: 0.5, kaiku: 0.1, heij: 0.2, kerrokset: [{ t: v2('ikkunat_helisee'), db: -10 }] },
-  sirpaleet: { bussi: 'rajahdys', max: 2, prio: 3, valimatka: 0.2, kaiku: 0.1, heij: 0.3, kerrokset: [{ t: v2('sirpaleet'), db: -5 }] },
+  sirpaleet: { bussi: 'rajahdys', max: 2, prio: 3, valimatka: 0.2, kaiku: 0.1, heij: 0.3, fc: 4200, kerrokset: [{ t: v2('sirpaleet'), db: -4 }] },   // near the ear: no hiss on top (17.12. ilta)
   romu: { bussi: 'tuho', max: 3, prio: 2, valimatka: 0.12, kaiku: 0.35, heij: 0.6, kerrokset: [{ t: v2('romu'), db: -6 }] },
   auto_tankki: { bussi: 'rajahdys', max: 2, prio: 3, valimatka: 0.3, kaiku: 0.35, heij: 0.6, kerrokset: [{ t: v2('auto_tankki'), db: -4 }] },
   vaunu_tuho: { bussi: 'rajahdys', max: 2, prio: 5, kaiku: 0.3, heij: 0.6, kaiut: true, kerrokset: [{ t: v2('vaunu_tuho'), db: 3 }] },
@@ -344,7 +344,8 @@ export class Aani {
     this.sarjat = new Map();
     this.kokoaja = new Map();
     this.korva = { x: 0, z: 0, h: 56, makeup: 1, kierto: 0, E: 170 };
-    this.akt = { lahi: 0, kauko: 0, kevyt: 0, raskas: 0 };
+    this.akt = { lahi: 0, kauko: 0, kevyt: 0, raskas: 0, kx: 0, kz: 0, rx: 0, rz: 0 };   // k/r x, z: where the far light / heavy fire comes from
+    this._heijTap = [];                                    // times of sounds sent to the ear's courtyard within 120 m (density duck)
     this.sil = {};
     this.halytykset = [];
     this.taustat = {};
@@ -625,6 +626,7 @@ export class Aani {
     if (el && Math.abs(el.playbackRate - this._r) > 0.004) el.playbackRate = Math.abs(el.playbackRate - this._r) < 0.02 ? this._r : el.playbackRate + (this._r - el.playbackRate) * Math.min(1, dt * 8);
     const f = Math.exp(-dt / 4);
     this.akt.lahi *= f; this.akt.kauko *= f; this.akt.kevyt *= f; this.akt.raskas *= f;
+    this.akt.kx *= f; this.akt.kz *= f; this.akt.rx *= f; this.akt.rz *= f;
     if (this.aku) {
       const c = this.aku.kohta(e.x, e.z);
       if (c !== this._solu) { this._solu = c; this._asetaHeijastukset(c); }
@@ -636,6 +638,9 @@ export class Aani {
       if (tauko !== this._tauko) { this._tauko = tauko; this._asetaTauko(tauko); }
       this._paivitaSilmukat();
       this._paivitaTaustat();
+      // courtyard density duck: past 5 events a second within 120 m the slapbacks would smear into a wash (-0.5 dB each, max -8)
+      const nyt = this.ctx.currentTime; while (this._heijTap.length && nyt - this._heijTap[0] > 1) this._heijTap.shift();
+      this.heijUlos.gain.setTargetAtTime(dB(-clamp((this._heijTap.length - 5) * 0.5, 0, 8)), nyt, 0.25);
       this._paivitaAmmukset();
       if (this._peittoMuisti.size > 400) this._peittoMuisti.clear();
     }
@@ -660,7 +665,7 @@ export class Aani {
     if (!this._ukkoset) this._ukkoset = [0, 1, 2].map(() => this._ukkosPuskuri());
     const b = this._ukkoset.rasahdys || (this._ukkoset.rasahdys = this._rasahdysPuskuri()), p = this._paikka(x, z);
     if (p.g < 0.005) return;
-    this._aani(b, p, { avain: '_ratina', bussi: 'tuho', gain: p.g * dB(tumma ? -15 : -17) * clamp(0.6 + 0.25 * k, 0.6, 1.3), nopeus: tumma ? vali(0.9, 1.25) : vali(1.7, 2.6) - 0.15 * k, fc: tumma ? Math.min(p.fc, 2600) : undefined, viive: 0, heij: 0.5, kaiku: 0.3, prio: 1 });
+    this._aani(b, p, { avain: '_ratina', bussi: 'tuho', gain: p.g * dB(tumma ? -15 : -17) * clamp(0.6 + 0.25 * k, 0.6, 1.3), nopeus: tumma ? vali(0.9, 1.25) : vali(1.35, 1.95) - 0.12 * k, fc: Math.min(p.fc, tumma ? 2600 : 4500), viive: 0, heij: 0.5, kaiku: 0.3, prio: 1 });
   }
 
   /** Courtyard around the ear: delay, level and direction of each tap, flutter period. */
@@ -757,7 +762,7 @@ export class Aani {
       const g = p ? (k.peittoLeivottu ? p.g0 * 0.85 : p.g) : 1;
       const fc = p && k.leivottu ? clamp(p.fc0 * 2.2 * (k.peittoLeivottu ? 1 : 1 - 0.7 * p.peitto), 380, 16000) : undefined;
       if (this._aani(buf, p, {
-        avain, bussi: k.bussi || a.bussi || 'ase', gain: dB(k.db || 0) * w * voima * g, nopeus: nop, fc: o.fc !== undefined ? Math.min(o.fc, fc ?? p?.fc ?? 16000) : fc,
+        avain, bussi: k.bussi || a.bussi || 'ase', gain: dB(k.db || 0) * w * voima * g, nopeus: nop, fc: (o.fc ?? a.fc) !== undefined ? Math.min(o.fc ?? a.fc, fc ?? p?.fc ?? 16000) : fc,
         viive: (o.viive || 0) + (k.viive || 0), heij: k.heij ?? a.heij ?? 0.5, kaiku: k.kaiku ?? a.kaiku ?? 0.6,
         kaiut: a.kaiut && !k.eiKaikuja, prio: a.prio || 2, sisalla: o.sisalla, katko: o.katko, loppuun: o.loppuun,
         verho: k.verho ? o.verho || k.verho : undefined, alkukohta: k.huipusta !== undefined ? Math.max(0, this._huippukohta(buf) - k.huipusta) : 0,
@@ -793,6 +798,7 @@ export class Aani {
       const laheta = (kohde, maara) => { if (maara < 0.01) return; const q = ctx.createGain(); q.gain.value = maara; paa.connect(q); q.connect(kohde); solmut.push(q); };
       // a source right at the ear is louder than its reflections; from ~40 m on the walls around the ear answer almost as loud
       laheta(this.heijIn, o.heij * clamp(p.dg / 40, 0.3, 1) * (1 - 0.5 * p.peitto));
+      if (p.dg < 120 && o.heij > 0.2 && this._heijTap.length < 200) this._heijTap.push(ctx.currentTime);
       const avoin = this._solu ? this._solu.aukeus : 0.5;
       const wet = o.kaiku * (0.12 + 0.55 * p.kaukaisuus) * (1 + 0.8 * p.peitto) * (0.8 + 0.4 * (e.h / 170));
       laheta(this.kaiut.piha, wet * (1 - p.kaukaisuus) * (1.2 - 0.5 * avoin));
@@ -936,7 +942,11 @@ export class Aani {
 
   _aktiivisuus(x, z, maara) {
     const d = Math.hypot(x - this.korva.x, z - this.korva.z);
-    if (d < 160) this.akt.lahi += maara; else { this.akt.kauko += maara; if (maara >= 1) this.akt.raskas += maara; else this.akt.kevyt += maara; }
+    if (d < 160) { this.akt.lahi += maara; return; }
+    this.akt.kauko += maara;
+    const ux = (x - this.korva.x) / d, uz = (z - this.korva.z) / d;   // the direction, for panning the battle beds
+    if (maara >= 1) { this.akt.raskas += maara; this.akt.rx += ux * maara; this.akt.rz += uz * maara; }
+    else { this.akt.kevyt += maara; this.akt.kx += ux * maara; this.akt.kz += uz * maara; }
   }
 
   // ------------------------------------------------------------------------------------------------ game events
@@ -1854,8 +1864,9 @@ export class Aani {
     const s = this.ctx.createBufferSource(); s.buffer = this.puskurit.get(lista[(R() * lista.length) | 0]); s.loop = true;
     const g = this.ctx.createGain(); g.gain.value = 0;
     s.playbackRate.value = this._r;
-    s.connect(g); g.connect(this.bussit.ymparisto); s.start(this.ctx.currentTime + 0.01, R() * s.buffer.duration);
-    return (this.taustat[avain] = { s, g });
+    const pan = this.ctx.createStereoPanner();
+    s.connect(g); g.connect(pan); pan.connect(this.bussit.ymparisto); s.start(this.ctx.currentTime + 0.01, R() * s.buffer.duration);
+    return (this.taustat[avain] = { s, g, pan });
   }
 
   /**
@@ -1878,6 +1889,10 @@ export class Aani {
     // the distant battle by what is being fired: rifles, machine guns, heavy blasts (suunnitelma B, tuomari 2)
     const mk = this._tausta('matto_kivaari'), mkk = this._tausta('matto_kk'), mr = this._tausta('matto_raskas'), lin = this._tausta('linnut');
     const kevyt = clamp(this.akt.kevyt / 6, 0, 1), raskas = clamp(this.akt.raskas / 10, 0, 1), zk = 0.5 + 0.5 * zoom;
+    // the beds lean towards where the far fighting is (weighted direction, turned to the screen; never hard to one side)
+    const kaanna = (vx, vz, n) => n > 0.05 ? clamp(0.7 * (vx * Math.cos(this.korva.kierto) - vz * Math.sin(this.korva.kierto)) / n, -0.6, 0.6) : 0;
+    const pk = kaanna(this.akt.kx, this.akt.kz, this.akt.kevyt), pr = kaanna(this.akt.rx, this.akt.rz, this.akt.raskas);
+    for (const [q, v] of [[mk, pk], [mkk, pk], [mr, pr]]) if (q?.pan) q.pan.pan.setTargetAtTime(v, t, 1.2);
     if (mk) mk.g.gain.setTargetAtTime(dB(-17) * kevyt * zk, t, 1.5);
     if (mkk) mkk.g.gain.setTargetAtTime(dB(-19) * clamp(kevyt * 1.5 - 0.4, 0, 1) * zk, t, 1.5);
     if (mr) mr.g.gain.setTargetAtTime(dB(-15) * raskas * zk, t, 2);
@@ -1997,7 +2012,7 @@ export class Aani {
         else this.soita('palo_leimahdus', x, z, { voima: 0.35, nopeus: vali(0.68, 0.8), fc: 1500 });
         continue;
       }
-      if (u < 0.85 - L.ratina) this.soita('palo_poksahdus', x, z, { voima: clamp(0.6 + 0.3 * k, 0.6, 1.4), nopeus: clamp(1.25 - 0.12 * k, 0.85, 1.25) });
+      if (u < 0.85 - L.ratina) this.soita('palo_poksahdus', x, z, { voima: clamp(0.6 + 0.3 * k, 0.6, 1.4), nopeus: clamp(1.1 - 0.12 * k, 0.8, 1.1), fc: 3800 });
       else if (u < 0.85) this._ratina(x, z, k);
       else if (o.talo || o.y > 1.5 || this._taloLahella(o.x, o.z, 3)) this.soita(R() < 0.6 ? 'lasi_kilina' : 'lasi', x, z, { voima: 0.45 + 0.15 * k });
     }
