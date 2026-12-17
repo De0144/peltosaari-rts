@@ -51,17 +51,17 @@ function geometriat() {
       pala(laatikko(0.075, 0.1, 0.055), 0.085, 0.24, 0.15, TASKU),
       pala(laatikko(0.06, 0.12, 0.1), 0.19, 0.22, 0.0, TASKU), pala(laatikko(0.06, 0.1, 0.1), -0.19, 0.24, -0.02, TUMMA),   // side pouch, radio
       pala(laatikko(0.05, 0.06, 0.04), -0.07, 0.48, 0.12, TUMMA),                                // radio handset on the strap
-      pala(kapseli(0.11, 0.14, 8), 0, 0.34, -0.22, REPPU, 0, 0, 0, 1.2, 1, 0.72),                 // pack
-      pala(lierio(0.055, 0.055, 0.3, 8), 0, 0.53, -0.21, [0.6, 0.6, 0.52], 0, 0, PI / 2),         // bedroll
+      pala(pyoreaLaatikko(0.26, 0.28, 0.11, 0.04, 3), 0, 0.34, -0.19, REPPU),                     // pack: flat assault pack
+      pala(laatikko(0.2, 0.08, 0.04), 0, 0.27, -0.255, [0.65, 0.63, 0.55]),                          // lid pocket
       pala(lierio(0.075, 0.09, 0.06, 8), 0, 0.585, 0, 0.9)),                                     // collar
     // pivot = base of the neck
     paa: osat(
-      pala(lierio(0.048, 0.054, 0.11), 0, 0.04, 0, TUMMA),
-      pala(pallo(0.104), 0, 0.165, 0.005, [0.34, 0.33, 0.32], 0, 0, 0, 0.92, 1.08, 1),         // balaclava / mask
-      pala(pallo(0.132, 12, 7, 0, PI * 0.54), 0, 0.18, -0.008, 1, -0.12, 0, 0, 1, 0.92, 1.08),   // helmet shell
-      pala(lierio(0.04, 0.04, 0.036, 8), 0.112, 0.15, 0, TUMMA, 0, 0, PI / 2), pala(lierio(0.04, 0.04, 0.036, 8), -0.112, 0.15, 0, TUMMA, 0, 0, PI / 2),   // headset
-      pala(laatikko(0.045, 0.04, 0.03), 0, 0.27, 0.115, TUMMA, 0.3),                             // NVG mount
-      pala(laatikko(0.03, 0.03, 0.05), 0.07, 0.23, -0.1, [0.25, 0.24, 0.22])),                   // strobe / battery
+      pala(lierio(0.045, 0.05, 0.1), 0, 0.04, 0, TUMMA),
+      pala(pallo(0.094), 0, 0.155, 0.008, [0.36, 0.34, 0.33], 0, 0, 0, 0.9, 1.08, 0.98),        // balaclava / face mask
+      pala(pallo(0.116, 12, 7, 0, PI * 0.5), 0, 0.17, -0.006, 1, -0.1, 0, 0, 1, 0.86, 1.07),    // helmet shell (1/7.5 of the height)
+      pala(new V.CylinderGeometry(0.118, 0.118, 0.012, 12, 1, true), 0, 0.172, -0.006, 0.8, -0.1, 0, 0, 1, 1, 1.07),   // rim
+      pala(laatikko(0.15, 0.01, 0.045), 0, 0.17, 0.122, 0.8, -0.18),                             // small brim at the front
+      pala(lierio(0.03, 0.03, 0.02, 8), 0.1, 0.14, 0, 0.75, 0, 0, PI / 2), pala(lierio(0.03, 0.03, 0.02, 8), -0.1, 0.14, 0, 0.75, 0, 0, PI / 2)),   // headset, helmet-coloured
     reisi: osat(pala(kapseli(0.078, REISI - 0.1, 8), 0, -REISI / 2, 0, 0.9, 0, 0, 0, 1, 1, 1.05),
       pala(laatikko(0.03, 0.12, 0.09), 0.08, -0.24, 0.0, 0.78), pala(laatikko(0.03, 0.12, 0.09), -0.08, -0.24, 0.0, 0.78)),   // cargo pockets
     saari: osat(pala(kapseli(0.064, SAARI - 0.2, 8), 0, -0.17, 0, 0.9),
@@ -91,7 +91,7 @@ function geometriat() {
 
 // colours: dark olive tactical vs. black rebels (reference boards), lifted a little so the parts read in shade
 const VAATE = [[0.235, 0.26, 0.185], [0.13, 0.12, 0.12]];
-const KYPARA = [[0.25, 0.27, 0.2], [0.1, 0.095, 0.095]];
+const KYPARA = [[0.15, 0.165, 0.12], [0.085, 0.08, 0.08]];   // dark: a pale helmet read as a doll's head from above
 // goggles / mask lenses (reference boards: faceless soldiers, red eyes): HDR colours so they read at RTS zoom
 const SILMA = [[0.04, 0.5, 1.25], [1.5, 0.1, 0.04]];
 // silhouettes through buildings/trees (additive, drawn only where something is in front)
@@ -131,11 +131,11 @@ export class SotilasPiirto {
     this.ase = luo(g.ase);
     this.putki = luo(g.putki, 200);
         // visor: a curved band round the front of the mask, unlit so it glows in shade and at night
-    const vg = new V.CylinderGeometry(0.114, 0.114, 0.048, 10, 1, true, -1.05, 2.1); vg.scale(0.94, 1, 1.02); vg.translate(0, 0.172, 0.012);
+    const vg = new V.CylinderGeometry(0.103, 0.103, 0.026, 10, 1, true, -1.0, 2.0); vg.scale(0.92, 1, 1.0); vg.translate(0, 0.16, 0.014);
     this.silmat = new V.InstancedMesh(vg, new V.MeshBasicMaterial({ color: 0xffffff, toneMapped: true }), max);
     this.silmat.frustumCulled = false; this.silmat.count = 0; this.silmat.setColorAt(0, new V.Color()); this.silmat.renderOrder = 7.5; scene.add(this.silmat);
     // gold stripe on the helmets of experienced squads (level 2+: veterans)
-    const rg0 = new V.BoxGeometry(0.06, 0.03, 0.26); rg0.translate(0, 0.305, -0.01);
+    const rg0 = new V.BoxGeometry(0.05, 0.025, 0.22); rg0.translate(0, 0.27, -0.01);
     this.raita = new V.InstancedMesh(rg0, new V.MeshBasicMaterial({ color: new V.Color(1.6, 1.05, 0.2) }), max);
     this.raita.frustumCulled = false; this.raita.count = 0; scene.add(this.raita);
     // night: a faint side-coloured ring under every man so he can be picked out from high up
@@ -234,9 +234,23 @@ export class SotilasPiirto {
       let aseX = 0.11, aseY = 0, aseZ = 0.3, aseRx = 0, aseRy = 0, aseRz = 0, aseKasissa = true, aseMaassa = false;
       let kadet = null;   // free hand targets [[x,y,z],[x,y,z]] (not on the weapon)
       const makaa = kuollut || kaatunut || s.asento === 'maassa';
+      if (s.tila === 'ok') s._tapa = undefined;
       if (makaa && !(s.asento === 'maassa' && s.tila === 'ok')) {
         // ---- down: wounded on his back, or dead in one of three slack poses; the fall tips the whole body over
-        const tapa = kaatunut ? 1 : s.id % 3;
+        // how he falls is decided once, when he goes down: away from whoever hit him (shot from the front -> on his
+        // back, from behind -> on his face, from the side -> on the side away from it); wounded men lie on the back
+        if (s._tapa === undefined) {
+          s._tapa = s.id % 3; s._sivu = s.id % 2 ? 1 : -1;
+          const u = s.uhka;
+          if (kaatunut) s._tapa = 1;
+          else if (u && aika - u.t < 3) {
+            const dx = u.x - s.x, dz = u.z - s.z, c = Math.cos(s.suunta), sn = Math.sin(s.suunta);
+            const eteen = dx * sn + dz * c, sivulle = dx * c - dz * sn;   // threat in the man's frame (+z forward, +x side)
+            if (Math.abs(sivulle) > Math.abs(eteen) * 1.4) { s._tapa = 2; s._sivu = sivulle > 0 ? -1 : 1; }
+            else s._tapa = eteen > 0 ? 1 : 0;
+          }
+        }
+        const tapa = s._tapa;
         const putoaa = aika - (s._maahan ?? -9);
         let k = 1;
         if (putoaa >= 0 && putoaa < 0.55 && !s.lento) k = Math.min(1, (putoaa / 0.55) ** 2);
@@ -259,8 +273,8 @@ export class SotilasPiirto {
         // tip over, pivoting at the feet and sliding back so the body ends up centred on (x, z)
         const lentaa = s.lento ? s.lento.y : 0, pyorii = s.lento ? (aika - s.kuoli) * 9 : 0;
         if (tapa === 2) {
-          const sv = s.id % 2 ? 1 : -1;
-          J.multiply(this._T.makeTranslation(0.88 * k * sv, 0.17 * k + lentaa, 0)).multiply(K.makeRotationZ(-sv * k * PI / 2 + pyorii));
+          const sv = s._sivu;
+          J.multiply(this._T.makeTranslation(-0.88 * k * sv, 0.17 * k + lentaa, 0)).multiply(K.makeRotationZ(-sv * k * PI / 2 + pyorii));
         } else {
           const sv = tapa === 0 ? 1 : -1;
           J.multiply(this._T.makeTranslation(0, (tapa === 0 ? 0.13 : 0.25) * k + lentaa, -0.86 * k * sv)).multiply(K.makeRotationX(sv * k * PI / 2 + pyorii));
@@ -306,15 +320,17 @@ export class SotilasPiirto {
         if (!liikkuu && kyykky) hipY = REISI * Math.cos(jalka[0][0]) + 0.06;
         if (juoksee) hipY += 0.04 * Math.max(0, Math.sin(2 * ph));
         nojaa -= rekyyli * 0.05;
+        const nyrkki = Math.max(0, 1 - (aika - (s._osumaAika ?? -9)) / 0.3);   // hit: the torso and head snap back
+        nojaa -= 0.32 * nyrkki * nyrkki; paaX -= 0.4 * nyrkki; kalt += 0.12 * nyrkki * (s.id % 2 ? 1 : -1);
         // the weapon: shoulder pocket from the torso, then aim / low ready / port arms
         if (tahtaa) {
           aseX = 0.1; aseY = hipY + 0.52; aseZ = 0.3 + Math.sin(nojaa) * 0.5 - rekyyli * 0.07; aseRx = -rekyyli * 0.14;
-          paaX = 0.22; paaZ = -0.12; kierto += 0.12;
+          paaX += 0.22; paaZ = -0.12; kierto += 0.12;
           if (putki) { aseX = 0.14; aseY = hipY + 0.6; aseZ = 0.12 + Math.sin(nojaa) * 0.5; }
         } else if (juoksee) {
           const h = Math.sin(ph);
           aseX = 0.06; aseY = hipY + 0.42 + 0.02 * Math.cos(2 * ph); aseZ = 0.26 + Math.sin(nojaa) * 0.4; aseRx = -0.4 + 0.05 * h; aseRy = -0.85; aseRz = 0.5;
-          paaX = -0.1;
+          paaX -= 0.1;
         } else {
           const h = liikkuu ? Math.sin(ph) : 0;
           aseX = 0.13; aseY = hipY + 0.36 + 0.015 * h; aseZ = 0.22 + Math.sin(nojaa) * 0.4; aseRx = 0.55 + 0.04 * h; aseRy = -0.32;
@@ -407,4 +423,32 @@ export class SotilasPiirto {
     for (const g of this.haamut) { g.h.count = g.kaksi ? 2 * n : n; g.h.instanceColor.needsUpdate = true; }
     this.keilat.paivita(sotilaat, nakyvissa, aika);
   }
+}
+
+/** Box with rounded edges (radius r) and smooth normals; w/h/d as BoxGeometry. Used by the vehicles. */
+export function pyoreaLaatikko(w, h, d, r = 0.15, s = 5) {
+  const f = 1 / s, g = new V.BoxGeometry(w, h, d, s, s, s), p = g.attributes.position, nn = g.attributes.normal;
+  const pu = [w / 2, h / 2, d / 2], rr = Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3), sis = pu.map((q) => q - rr);
+  const v = [0, 0, 0], c = [0, 0, 0];
+  for (let i = 0; i < p.count; i++) {
+    v[0] = p.getX(i); v[1] = p.getY(i); v[2] = p.getZ(i);
+    for (let a = 0; a < 3; a++) {   // put the segment lines into the rounding zone: the middle segment flat, beyond it the arc
+      const t = v[a] / pu[a], at = Math.abs(t);
+      v[a] = Math.sign(t) * (at <= f + 1e-4 ? at / f * sis[a] : sis[a] + (at - f) / (1 - f) * rr);
+      c[a] = Math.max(-sis[a], Math.min(sis[a], v[a]));
+    }
+    const dx = v[0] - c[0], dy = v[1] - c[1], dz = v[2] - c[2], l = Math.hypot(dx, dy, dz);
+    if (l > 1e-6) { p.setXYZ(i, c[0] + dx / l * rr, c[1] + dy / l * rr, c[2] + dz / l * rr); nn.setXYZ(i, dx / l, dy / l, dz / l); }
+  }
+  return g;
+}
+/** Narrows a (translated) geometry upwards between heights y0..y1: x by kx, z by kz around zc (cabins, turrets). */
+export function kavenna(g, y0, y1, kx, kz = 0, zc = 0) {
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i); if (y <= y0) continue;
+    const t = Math.min(1, (y - y0) / (y1 - y0));
+    p.setX(i, p.getX(i) * (1 - kx * t)); p.setZ(i, zc + (p.getZ(i) - zc) * (1 - kz * t));
+  }
+  return g;   // the smooth normals of the rounded box are kept (a 10–20 % taper barely bends them)
 }

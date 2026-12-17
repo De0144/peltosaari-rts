@@ -1,9 +1,10 @@
 // The whole mix in a real battle, without ears (muted headless): the bot plays the player side, the camera follows the
 // front, and the pre-limiter output is analysed second by second (RMS, loudest 50 ms, spectral centroid, share above
 // 4 kHz); every started voice is counted per key. The limiter starts at -9 dBFS.
-// Usage (game server on :8770): node rts/aanet/mittaa_taistelu.mjs [sekunnit=60] [lammitys_s=50] [yo=0]
+// Usage (game server on :8770): node rts/aanet/mittaa_taistelu.mjs [sekunnit=60] [lammitys_s=50] [yo=0] [rauha=0]
+// rauha=1: no bot and no camera following, the camera stays at home: the quiet suburb between the fights.
 import { avaa, sleep } from '../tyokalut/cdp_lib.mjs';
-const S = Number(process.argv[2] || 60), L = Number(process.argv[3] || 50), YO = process.argv[4] === '1';
+const S = Number(process.argv[2] || 60), L = Number(process.argv[3] || 50), YO = process.argv[4] === '1', RAUHA = process.argv[5] === '1';
 const KOHDE = `(() => { const P = window.PELTOSAARI, el = P.peli.sotilaat.filter((s) => s.hp > 0), a = el.filter((s) => s.puoli === 0), e = el.filter((s) => s.puoli === 1);
   if (!a.length || !e.length) return 0; let best = null, bd = 1e9;
   for (const s of a) for (const t of e) { const d = Math.hypot(s.x - t.x, s.z - t.z); if (d < bd) { bd = d; best = [s, t]; } }
@@ -15,8 +16,10 @@ try {
   await b.arvo(`document.querySelector('#aloitus [data-vaikeus="1"]')?.click()`); await sleep(2000);
   await b.arvo(`document.getElementById('opastus-ohita')?.click()`);
   if (YO) await b.arvo(`window.PELTOSAARI.vaihdaYo?.()`);
-  await b.arvo(`(async () => { const { Komentaja } = await import('/rts/src/komentaja.js'); const { SIM_ASKEL } = await import('/rts/src/saannot.js'); const bot = new Komentaja(window.PELTOSAARI.peli, 0); setInterval(() => { try { bot.paivita(SIM_ASKEL); } catch (e) { console.error('bot', e); } }, 33); document.querySelector('button[data-nopeus="3"]')?.click(); return 1; })()`);
-  for (let t = 0; t < L; t += 5) { await sleep(5000); await b.arvo(KOHDE); }
+  // peace: the world stands still (no AI, no fire), game time runs: only the suburb's own sounds are heard
+  if (RAUHA) await b.arvo(`(() => { const P = window.PELTOSAARI; P.peli.askel = function (dt) { this.aika += dt; }; P.komentaja.paivita = () => {}; return 1; })()`);
+  if (!RAUHA) await b.arvo(`(async () => { const { Komentaja } = await import('/rts/src/komentaja.js'); const { SIM_ASKEL } = await import('/rts/src/saannot.js'); const bot = new Komentaja(window.PELTOSAARI.peli, 0); setInterval(() => { try { bot.paivita(SIM_ASKEL); } catch (e) { console.error('bot', e); } }, 33); document.querySelector('button[data-nopeus="3"]')?.click(); return 1; })()`);
+  for (let t = 0; t < (RAUHA ? 0 : L); t += 5) { await sleep(5000); await b.arvo(KOHDE); }
   await b.arvo(`document.querySelector('button[data-nopeus="1"]')?.click()`);
   await b.arvo(`(() => { const a = window.PELTOSAARI.peli.aani, ctx = a.ctx; a.herata?.(); ctx.resume?.();
     window.__lask = {}; const o = a.soita.bind(a); a.soita = (n, ...r) => { const v = o(n, ...r); if (v) window.__lask[n] = (window.__lask[n] || 0) + 1; if (v && window.__sek) window.__sek.add(n); return v; };
@@ -31,11 +34,12 @@ try {
       if (sek.n >= sr) { window.__sekunnit.push({ rms: 10 * Math.log10(sek.e / sek.n + 1e-12), pk: 10 * Math.log10(sek.pk + 1e-12), c: sek.s ? sek.sf / sek.s : 0, y: sek.s ? 10 * Math.log10(sek.y / sek.s + 1e-9) : -99, aanet: [...window.__sek] }); window.__sek = new Set(); sek = { e: 0, n: 0, pk: 0, s: 0, sf: 0, y: 0 }; } };
     return 1; })()`);
   const etaisyydet = [];
-  for (let t = 0; t < S; t += 3) { await sleep(3000); etaisyydet.push(await b.arvo(KOHDE)); }
-  const r = JSON.parse(await b.arvo(`JSON.stringify({ s: window.__sekunnit, l: window.__lask })`));
+  for (let t = 0; t < S; t += 3) { await sleep(3000); etaisyydet.push(RAUHA ? '-' : await b.arvo(KOHDE)); }
+  const r = JSON.parse(await b.arvo(`JSON.stringify({ s: window.__sekunnit || [], l: window.__lask || {} })`));
+  if (!r.s.length) { console.log('ei mittausta', b.virheet); process.exit(1); }
   const s = r.s.filter((q) => q.rms > -90), q = (a, p) => { const v = [...a].sort((x, y) => x - y); return v[Math.min(v.length - 1, Math.floor(p * v.length))]; };
   const f = (x) => x.toFixed(1);
-  console.log(`taistelu ${YO ? 'yö' : 'päivä'}, ${s.length} s, etäisyys rintamaan ${etaisyydet.join(',')} m`);
+  console.log(`${RAUHA ? 'rauha' : 'taistelu'} ${YO ? 'yö' : 'päivä'}, ${s.length} s, etäisyys rintamaan ${etaisyydet.join(',')} m`);
   console.log(`RMS mediaani ${f(q(s.map((x) => x.rms), 0.5))}  95 % ${f(q(s.map((x) => x.rms), 0.95))} dBFS | 50 ms huippu mediaani ${f(q(s.map((x) => x.pk), 0.5))}  max ${f(Math.max(...s.map((x) => x.pk)))} | sekunteja huippu > -9 (limitteri): ${s.filter((x) => x.pk > -9).length}`);
   console.log(`painopiste mediaani ${q(s.map((x) => x.c), 0.5).toFixed(0)} Hz  95 % ${q(s.map((x) => x.c), 0.95).toFixed(0)} | >4 kHz mediaani ${f(q(s.map((x) => x.y), 0.5))} dB  95 % ${f(q(s.map((x) => x.y), 0.95))}`);
   console.log('eniten soineet:', Object.entries(r.l).sort((a, b) => b[1] - a[1]).slice(0, 18).map(([k, v]) => `${k} ${v}`).join(', '));

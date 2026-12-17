@@ -20,7 +20,8 @@ const KAUPAT = [{ x: -12.1, z: -5.0 }, { x: -12.6, z: 5.0 }];   // K-Market and 
 const v3 = (hex) => new THREE.Color(hex).offsetHSL(0, 0, 0.055);   // lifted a little: black clothes read as holes
 const VARIT = {
   takki: [0x2d3a52, 0x6b2f2a, 0x42503a, 0x8a8478, 0x26272c, 0xb0853c, 0x4d6a7a, 0x7a4a63, 0xc9c2b2, 0xa82a2e, 0x2257a0, 0x3d3d42, 0x55744a, 0xd06a24].map(v3),
-  tumma: [0x17181c, 0x24252a, 0x2b2b2f, 0x1c2433, 0x33241f, 0x232a22].map(v3),
+  // dark but not uniform black (hahmot 17.12.: all-black civilians read as rebel soldiers): navy, wine, forest, charcoal
+  tumma: [0x17181c, 0x2a2d36, 0x1f2c48, 0x4a2226, 0x2c3d2b, 0x4c4c52, 0x3b2a22].map(v3),
   verkkari: [0x1f3f8f, 0x16161a, 0x7d1c22, 0x2c2f36, 0x1d5c3a].map(v3),
   housu: [0x20242c, 0x33302b, 0x2a3547, 0x46464a, 0x3d5270, 0x1a1a1d].map(v3),
   iho: [0xd9a98c, 0xc69272, 0x9c6b4f, 0xe3b9a0, 0xcf9d86, 0x7a5038].map(v3),
@@ -45,7 +46,7 @@ export function ulkonako(tyyppi) {
   if (tyyppi === 'verkkari') { u.takki = valitse(VARIT.verkkari); u.housu = u.takki; u.raidat = true; u.hattu = valitse(['lippis', 'lippis', 'lyhyet', null]); u.hattuVari = valitse(u.hattu === 'lippis' ? VARIT.asu : VARIT.hius); u.reppu = false; }
   if (tyyppi === 'huppari') { u.takki = valitse(VARIT.tumma); u.hattu = 'huppu'; u.hattuVari = u.takki; u.leveys *= 1.08; u.raidat = R() < 0.3; }
   if (tyyppi === 'mummo') { u.koko *= 0.91; u.hattu = valitse(['pipo', 'lyhyet', 'pitkat']); u.hattuVari = valitse(u.hattu === 'pipo' ? VARIT.takki : VARIT.harmaa); u.nopeus = 0.65 + R() * 0.25; u.reppu = false; }
-  if (tyyppi === 'pappa') { u.hattu = valitse(['lippis', 'lyhyet', null]); u.hattuVari = valitse(VARIT.harmaa); u.takki = valitse(VARIT.tumma); u.nopeus = 0.75 + R() * 0.25; u.reppu = false; }
+  if (tyyppi === 'pappa') { u.hattu = valitse(['lippis', 'lyhyet', null]); u.hattuVari = valitse(VARIT.harmaa); u.takki = valitse(u.leveys > 1.02 ? VARIT.takki : VARIT.tumma); /* no extra R() call */ u.nopeus = 0.75 + R() * 0.25; u.reppu = false; }
   if (tyyppi === 'nuori') { u.koko *= 0.95; u.leveys *= 0.92; u.hattu = valitse(['pipo', 'lippis', 'pitkat', 'lyhyet']); u.hattuVari = valitse(u.hattu === 'pipo' || u.hattu === 'lippis' ? VARIT.asu : VARIT.hius); u.nopeus = 1.25 + R() * 0.4; }
   if (tyyppi === 'lapsi') { u.koko = 0.56 + R() * 0.17; u.leveys = 0.98; u.takki = valitse([VARIT.takki[9], VARIT.takki[10], VARIT.takki[13], VARIT.takki[5]]); u.reppu = R() < 0.6; u.reppuVari = valitse(VARIT.kassi); u.nopeus = 1.2 + R() * 0.7; }
   return u;

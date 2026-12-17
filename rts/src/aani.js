@@ -99,6 +99,10 @@ export const AANET = {
   // taking a building: the door, the stairwell
   ovi_potku: { bussi: 'tuho', max: 2, prio: 2, valimatka: 0.6, kaiku: 0.3, heij: 0.6, kerrokset: [{ t: v2('ovi_potku'), db: -9 }] },
   ovi_rappu: { bussi: 'tuho', max: 2, prio: 1, valimatka: 0.8, kaiku: 0.3, heij: 0.6, kerrokset: [{ t: v2('ovi_rappu'), db: -13 }] },
+  // footsteps (hahmot.js step cycle): only close to the camera, quiet; gear rattles now and then on a run
+  askel_asfaltti: { bussi: 'ihmiset', max: 6, prio: 1, kaiku: 0.05, heij: 0.25, kerrokset: [{ t: v2s('askel_asfaltti', 2, 3, 4), db: -21, nop: [0.85, 1.1], pituus: 0.18 }] },
+  askel_nurmi: { bussi: 'ihmiset', max: 6, prio: 1, kaiku: 0.04, heij: 0.15, fc: 3000, kerrokset: [{ t: v2s('askel_nurmi', 1, 3, 4), db: -22, nop: [0.85, 1.05], pituus: 0.2 }] },
+  varuste_kolina: { bussi: 'ihmiset', max: 2, prio: 1, valimatka: 0.25, kaiku: 0.05, heij: 0.2, fc: 4000, kerrokset: [{ t: v2s('varuste_kolina', 1, 3, 4), db: -27, nop: [0.9, 1.1], pituus: 0.35 }] },
   porras: { bussi: 'ihmiset', max: 1, prio: 1, valimatka: 1.5, kaiku: 0.15, heij: 0.4, kerrokset: [{ t: v2('ihminen_porras'), db: -15 }] },
   tykki_lataus: { bussi: 'ase', max: 2, prio: 1, valimatka: 0.5, kaiku: 0.15, heij: 0.4, kerrokset: [{ t: v2('tykki_lataus'), db: -15 }] },
   vihellys: { bussi: 'rajahdys', max: 4, prio: 4, kaiku: 0.15, heij: 0.2, kerrokset: [{ t: v1('vihellys', 3), db: -5 }] },
@@ -169,7 +173,9 @@ export const AANET = {
   betoni_pala_iso: { bussi: 'tuho', max: 3, prio: 2, valimatka: 0.1, kaiku: 0.35, heij: 0.6, kerrokset: [{ t: v2('betoni_pala_iso'), db: -6 }] },
   lasi: { bussi: 'tuho', max: 3, prio: 2, valimatka: 0.15, kaiku: 0.35, heij: 0.8, kerrokset: [{ t: v2('lasi'), db: -7.5 }] },
   lasi_paineaalto: { bussi: 'tuho', max: 2, prio: 3, valimatka: 0.4, kaiku: 0.35, heij: 0.8, kerrokset: [{ t: v2('lasi_paineaalto'), db: -15.5 }] },
-  lasi_kilina: { bussi: 'tuho', max: 2, prio: 1, valimatka: 0.3, kaiku: 0.2, heij: 0.4, fc: 7000, kerrokset: [{ t: v2('lasi_kilina'), db: -27 }] },
+  // glass tinkle: 92 / min at night was too much even though quiet (17.12. ilta) -> sparser and less regular: at most one
+  // per 0.9 s, and only 55 % of the calls get through
+  lasi_kilina: { bussi: 'tuho', max: 2, prio: 1, valimatka: 0.9, kaiku: 0.2, heij: 0.4, fc: 7000, kerrokset: [{ t: v2('lasi_kilina'), db: -27, tod: 0.55, nop: [0.88, 1.14] }] },
   ikkunat_helisee: { bussi: 'tuho', max: 2, prio: 2, valimatka: 0.5, kaiku: 0.1, heij: 0.2, kerrokset: [{ t: v2('ikkunat_helisee'), db: -10 }] },
   sirpaleet: { bussi: 'rajahdys', max: 2, prio: 3, valimatka: 0.2, kaiku: 0.1, heij: 0.3, fc: 4200, kerrokset: [{ t: v2('sirpaleet'), db: -4 }] },   // near the ear: no hiss on top (17.12. ilta)
   romu: { bussi: 'tuho', max: 3, prio: 2, valimatka: 0.12, kaiku: 0.35, heij: 0.6, kerrokset: [{ t: v2('romu'), db: -6 }] },
@@ -622,6 +628,7 @@ export class Aani {
     if (this.ctx.state !== 'running') return;
     if (this._hidasLoppu && this.ctx.currentTime >= this._hidasLoppu) this.normaali();
     this._puraJono();
+    this._askeleet();
     const el = this._musa && this._musa.el;
     if (el && Math.abs(el.playbackRate - this._r) > 0.004) el.playbackRate = Math.abs(el.playbackRate - this._r) < 0.02 ? this._r : el.playbackRate + (this._r - el.playbackRate) * Math.min(1, dt * 8);
     const f = Math.exp(-dt / 4);
@@ -633,7 +640,7 @@ export class Aani {
     }
     this._aj = (this._aj || 0) - dt;
     if (this._aj <= 0 && this.valmis) {
-      this._aj = 0.2;
+      this._aj = 0.2; this._aj0 = (this._aj0 || 0) + 1;   // update counter (per-update caches)
       const tauko = this.hud && this.hud.nopeus === 0;
       if (tauko !== this._tauko) { this._tauko = tauko; this._asetaTauko(tauko); }
       this._paivitaSilmukat();
@@ -660,12 +667,57 @@ export class Aani {
     o._lep = clamp((o._lep ?? 1) + (R() - 0.5) * L.lepatus, 1 - L.lepatus, 1 + L.lepatus);
     return (o.voima ?? 1) * o._lep * (1 + 0.8 * (o.leimu || 0));
   }
+  /** How much the burning windows around a house fire add to its size (each window +0.22 within 16 m, at most +1.2),
+   *  so the roar grows as the fire spreads window to window. Counted once per update. */
+  _ikkunatLahella(o) {
+    if (this._ikkLaskettu !== this._aj0) { this._ikkLaskettu = this._aj0; this._ikkunat = this.ef.lahteet.filter((q) => q.laji === 'ikkunapalo' && !q.poistettu); }
+    let n = 0; for (const q of this._ikkunat) if (Math.abs(q.x - o.x) < 16 && Math.abs(q.z - o.z) < 16) n += q.kasvu ?? 1;
+    return Math.min(1.2, 0.22 * n);
+  }
+  /** One burning window (efektit 'ikkunapalo'): its own gusting (o.voima) drives it. Sooty smoke (savy 0) sounds low and
+   *  thick, a dry-wood blaze (savy 1) higher and brighter; a strong gust blows a puff of flame out of the hole. */
+  _ikkunaAani(o) {
+    const v = o.voima ?? 0, q = o.savy ?? 0.5;
+    if (v > 1.05 && !(o._puuska > 0)) { o._puuska = 2.5; this.soita('palo_leimahdus', o.x, o.z, { voima: 0.4, nopeus: 0.8 + 0.25 * q, fc: 2500 + 2000 * q }); }
+    o._puuska = (o._puuska || 0) - 0.2;
+    if (R() > 0.12 * v) return;
+    if (R() < 0.6) this.soita('palo_poksahdus', o.x, o.z, { voima: 0.55 + 0.3 * v, nopeus: 0.75 + 0.3 * q, fc: 2400 + 2200 * q });
+    else this._ratina(o.x, o.z, 0.6 + 0.6 * v, q < 0.4);
+  }
+  /** Footsteps: soldiers walking within 32 m of the ear, only when zoomed in (E < 140). The step follows hahmot.js's own
+   *  cycle (phase aika * f + vaihe, a foot lands every half turn), so it lands with the picture; a runner's gear
+   *  rattles every few steps. Cheap: a box test per soldier, at most 8 per frame. */
+  _askeleet() {
+    const P = this.peli, e = this.korva;
+    if (!P || this._tauko) return;
+    for (const s of P.sotilaat) {                        // thrown bodies: the thud when the flight ends (peli.js)
+      if (s.lento) { s._lensi = true; continue; }
+      if (s._lensi) { s._lensi = false; this.soita(R() < 0.5 ? 'ruumis_lentaa' : 'lennatys', s.x, s.z, { voima: vali(0.85, 1.05) }); }
+    }
+    if (e.E > 140) return;
+    let n = 0;
+    for (const s of P.sotilaat) {
+      if (!s.liikkuu || s.talo || s.tila === 'kuollut') { s._askel = undefined; continue; }
+      const dx = s.x - e.x, dz = s.z - e.z;
+      if (dx > 32 || dx < -32 || dz > 32 || dz < -32) { s._askel = undefined; continue; }
+      const juoksee = s.juoksee, f = juoksee ? 9.5 : s.asento === 'kyykky' ? 7 : 7.5;
+      const i = Math.floor((P.aika * f + (s.vaihe || 0) - Math.PI / 2) / Math.PI);
+      if (s._askel === i) continue;
+      const uusi = s._askel !== undefined;
+      s._askel = i;
+      if (!uusi || ++n > 8) continue;
+      const pinta = this.kartta?.pinta?.(s.x, s.z), voima = juoksee ? 1 : s.asento === 'kyykky' ? 0.5 : 0.7;
+      this.soita(pinta === 'nurmi' || pinta === 'sora' ? 'askel_nurmi' : 'askel_asfaltti', s.x, s.z, { voima });
+      if (juoksee && (i & 3) === 0) this.soita('varuste_kolina', s.x, s.z, { voima: 0.8 });
+    }
+  }
   /** A burst of wood and plaster crackle: the thunder's tearing snaps sped up into a fire's spitting. */
   _ratina(x, z, k, tumma = false) {
     if (!this._ukkoset) this._ukkoset = [0, 1, 2].map(() => this._ukkosPuskuri());
-    const b = this._ukkoset.rasahdys || (this._ukkoset.rasahdys = this._rasahdysPuskuri()), p = this._paikka(x, z);
+    // four different crackle buffers in a round robin, each entered at a random point (one buffer was the same 96 % in a row)
+    const bs = (this._ukkoset.rasahdykset ||= [0, 1, 2, 3].map(() => this._rasahdysPuskuri())), b = bs[this._pussista(this._ratinaPussi ||= {}, [0, 1, 2, 3])], p = this._paikka(x, z);
     if (p.g < 0.005) return;
-    this._aani(b, p, { avain: '_ratina', bussi: 'tuho', gain: p.g * dB(tumma ? -15 : -17) * clamp(0.6 + 0.25 * k, 0.6, 1.3), nopeus: tumma ? vali(0.9, 1.25) : vali(1.35, 1.95) - 0.12 * k, fc: Math.min(p.fc, tumma ? 2600 : 4500), viive: 0, heij: 0.5, kaiku: 0.3, prio: 1 });
+    this._aani(b, p, { avain: '_ratina', bussi: 'tuho', alkukohta: vali(0, 0.18), gain: p.g * dB(tumma ? -15 : -17) * clamp(0.6 + 0.25 * k, 0.6, 1.3), nopeus: tumma ? vali(0.9, 1.25) : vali(1.35, 1.95) - 0.12 * k, fc: Math.min(p.fc, tumma ? 2600 : 4500), viive: 0, heij: 0.5, kaiku: 0.3, prio: 1 });
   }
 
   /** Courtyard around the ear: delay, level and direction of each tap, flutter period. */
@@ -715,6 +767,18 @@ export class Aani {
   }
 
   // ------------------------------------------------------------------------------------------------ voices
+  /** Round robin for a layer's files (no machine-gun effect, 17.12. ilta): a shuffled bag, every file once before any
+   *  repeats, and never the same file twice in a row across a refill. */
+  _pussista(k, lista) {
+    if (lista.length < 2) return lista[0];
+    if (!k._pussi?.length || k._pussiN !== lista.length) {
+      const p = lista.slice();
+      for (let i = p.length - 1; i > 0; i--) { const j = (R() * (i + 1)) | 0; [p[i], p[j]] = [p[j], p[i]]; }
+      if (p[p.length - 1] === k._edellinen) [p[0], p[p.length - 1]] = [p[p.length - 1], p[0]];   // pop() takes from the end
+      k._pussi = p; k._pussiN = lista.length;
+    }
+    return (k._edellinen = k._pussi.pop());
+  }
   /** Play key at world (x, z); x = null -> non-positional (UI, radio). o: {voima, nopeus, viive, sisalla, pinta, k}. */
   soita(avain, x = null, z = null, o = {}) {
     if (typeof o === 'number') o = { voima: o };
@@ -756,7 +820,7 @@ export class Aani {
       let w = w0;
       if (valittu && k.et && !k.lisa) { if (k !== valittu) continue; w = 1; }
       const lista = k.t.filter((t) => this.puskurit.has(t));
-      const buf = this.puskurit.get(lista[(R() * lista.length) | 0]);
+      const buf = this.puskurit.get(this._pussista(k, lista));
       const nop = (o.nopeus || 1) * (k.nop ? k.nop[0] + R() * (k.nop[1] - k.nop[0]) : 0.96 + R() * 0.08);
       // baked perspectives already sound far: a lighter air filter, and 'behind a block' files skip the occlusion loss
       const g = p ? (k.peittoLeivottu ? p.g0 * 0.85 : p.g) : 1;
@@ -1590,7 +1654,7 @@ export class Aani {
   }
   /** Emergency vehicles and the helicopter (aani_ajoneuvot.js): call every frame while they are around. */
   ajoneuvo(olio, avain) { (this._ajot || (this._ajot = new Ajoneuvoaanet(this))).nahty(olio, avain ?? olio); }
-  kopteri(x, z) { this.ajoneuvo({ x, z, tyyppi: 'kopteri' }, 'kopteri'); }
+  kopteri(x, z) { const o = (this._kopteri ||= { tyyppi: 'kopteri' }); o.x = x; o.z = z; this.ajoneuvo(o, 'kopteri'); }   // called every frame: no new object
   /** A neon sign shorts out (neonit.js): spitting sparks over a stuttering mains buzz. */
   neon(x, z, voima = 0.7) {
     if (this.ctx.state !== 'running' || this.ctx.currentTime - (this._viimNeon ?? -9) < 0.25) return;
@@ -1735,7 +1799,7 @@ export class Aani {
    * scream), kuolema = killed (a short death cry, many die silently), lento = thrown by a blast (shriek), vuoto = bled out
    * (a last rattle). The enemy sounds a little lower and farther. Wounded men keep moaning: see the 'tuska' loops.
    */
-  huuto(x, z, puoli = 0, laji = 'haava', id = null) {
+  huuto(x, z, puoli = 0, laji = 'haava', id = null, kaatuu = true) {
     if (Math.hypot(x - this.korva.x, z - this.korva.z) > 150 + this.korva.h * 0.4) return;
     // the same man keeps the same voice (fixed pitch from his id, suunnitelma A 6.1); the enemy sounds lower and rougher
     const oma = id === null ? R() : ((id * 2654435761) >>> 0) / 4294967296;
@@ -1746,8 +1810,9 @@ export class Aani {
     else if (laji === 'vuoto') this.soita('korina', x, z, { ...o, voima: o.voima * 0.8 });
     else if (R() < 0.6) this.soita('kuolema' + V, x, z, o) || this.soita('kuolema', x, z, o);
     // the body hits the ground (gear and rifle clatter); thrown bodies land later and harder
-    if (laji === 'lento') this.soita(R() < 0.5 ? 'ruumis_lentaa' : 'lennatys', x, z, { viive: 0.6 + R() * 0.5 });
-    else if (laji !== 'vuoto') this.soita('ruumis', x, z, { viive: 0.25 + R() * 0.3 });
+    // (hahmot.js 17.12.: a man tips over in 0.55 s of game time; a thrown body lands when peli.js ends its flight, which
+    // _askeleet() notices frame by frame) -> the thud is timed in game time to the picture, at any game speed
+    if (laji !== 'lento' && laji !== 'vuoto' && kaatuu) this._myohemmin(0.52, () => this.soita('ruumis', x, z, { voima: vali(0.8, 1), nopeus: vali(0.9, 1.1) }));
   }
   /** A squad is ordered to assault: a ragged roar from the group (not for tanks). */
   rynnakko(x, z, puoli, n = 3) { if (n >= 2) this.soita(puoli === 0 ? 'rynnakko' : 'rynnakko_vihu', x, z, { voima: clamp(n / 5, 0.5, 1) * (puoli === 0 ? 1 : 0.85), nopeus: puoli === 0 ? 1 : 0.93 }); }
@@ -1815,7 +1880,7 @@ export class Aani {
       // fires by size (_palonKoko): a small one crackles high and thin, a big one roars low (its roar is heard close by
       // too), a flickering one surges; the far roar takes over with distance (suunnitelma B 3.9)
       palo: this.ef.lahteet.filter((o) => o.laji === 'palo' && !o.poistettu)
-        .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 1.6, 0.25, 1.6) * clamp(this._lepatus(o), 0.05, 2) * (o.auto ? 1.3 : 1), nopeus: o.auto ? 0.84 + 0.04 * R() : clamp(1.18 - 0.13 * k + (LUONNE[o.luonne]?.nopeus ?? 0), 0.78, 1.25), fc: o.auto ? 2400 : undefined, et: [0, 0, 90, 220] }; }),   // a burning car (autopalo.js): a low roar, not a spit (käyttäjä 17.12.: "liian terävä")
+        .map((o) => { const k = this._palonKoko(o) + this._ikkunatLahella(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 1.6, 0.25, 1.9) * clamp(this._lepatus(o), 0.05, 2) * (o.auto ? 1.3 : 1), nopeus: o.auto ? 0.84 + 0.04 * R() : clamp(1.18 - 0.13 * k + (LUONNE[o.luonne]?.nopeus ?? 0), 0.78, 1.25), fc: o.auto ? 2400 : undefined, et: [0, 0, 90, 220] }; }),   // a burning car (autopalo.js): a low roar, not a spit (käyttäjä 17.12.: "liian terävä")
       palo_kauko: this.ef.lahteet.filter((o) => o.laji === 'palo' && !o.poistettu && this._palonKoko(o) > 0.8)
         .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 2, 0.3, 1.8) * clamp(this._lepatus(o), 0.05, 2), nopeus: clamp(1.08 - 0.06 * k, 0.86, 1.05), et: k > (LUONNE[o.luonne]?.roihu ?? 1.8) ? [0, 0, 1e9, 1e9] : [70, 180, 99999, 99999] }; }),
       kytee: this.ef.lahteet.filter((o) => o.laji === 'kytee' && !o.poistettu)
@@ -1878,14 +1943,15 @@ export class Aani {
     const kova = clamp(this.akt.kauko / 8 + this.akt.lahi / 30, 0, 1);
     const huudot = clamp(this.akt.lahi / 14 + this.akt.kauko / 30, 0, 1);
     const hil = this._tausta('sota_hiljainen'), huu = this._tausta('huudot_kaukaa');
-    if (hil) hil.g.gain.setTargetAtTime(dB(-17) * (1 - 0.65 * kova), t, 2);
+    // the suburb gets its quiet back (17.12. ilta): the far-war bed sits lower, at night lower still
+    if (hil) hil.g.gain.setTargetAtTime(dB(this.ef?.yo ? -22 : -20) * (1 - 0.65 * kova), t, 2);
     // sota_kova is gone (judge 2): its baked battle never matched the game; the matto_* beds below follow real fire
     if (huu) huu.g.gain.setTargetAtTime(dB(-19) * huudot, t, 1.5);
     const sade = this._tausta('sade'), tuuli = this._tausta('tuuli'), kort = this._tausta('kortteli');
     const sataa = !!(this.ef && this.ef.sade), yo = !!(this.ef && this.ef.yo);
     if (sade) sade.g.gain.setTargetAtTime(sataa ? dB(-13) : 0, t, 2);
     if (tuuli) tuuli.g.gain.setTargetAtTime(dB(sataa ? -30 : -25) * (1 - 0.5 * kova), t, 2);
-    if (kort) kort.g.gain.setTargetAtTime(dB(yo ? -20 : -22) * (this._pimea ? 0.35 : 1), t, 2);
+    if (kort) kort.g.gain.setTargetAtTime(dB(yo ? -26 : -22) * (this._pimea ? 0.35 : 1), t, 2);   // the town sleeps: its hum drops at night
     // the distant battle by what is being fired: rifles, machine guns, heavy blasts (suunnitelma B, tuomari 2)
     const mk = this._tausta('matto_kivaari'), mkk = this._tausta('matto_kk'), mr = this._tausta('matto_raskas'), lin = this._tausta('linnut');
     const kevyt = clamp(this.akt.kevyt / 6, 0, 1), raskas = clamp(this.akt.raskas / 10, 0, 1), zk = 0.5 + 0.5 * zoom;
@@ -1997,10 +2063,21 @@ export class Aani {
   _paivitaAmmukset() {
     if (!this.peli) return;
     this.halytykset = this.halytykset.filter((h) => h.e.tila === 0 && h.loppu > this.peli.aika);
-    if (this.ef) for (const o of this.ef.lahteet) if (o.laji === 'palo' && !o._aaniNahty) { o._aaniNahty = true; if (this.peli.aika > 3) this.soita('palo_leimahdus', o.x, o.z, { voima: clamp((o.sade || 1.5) / 2, 0.5, 1.2) }); }
+    if (this.ef) for (const o of this.ef.lahteet) {
+      if (o._aaniNahty || (o.laji !== 'palo' && o.laji !== 'ikkunapalo')) continue;
+      o._aaniNahty = true;
+      if (this.peli.aika <= 3) continue;
+      if (o.laji === 'palo') { this.soita('palo_leimahdus', o.x, o.z, { voima: clamp((o.sade || 1.5) / 2, 0.5, 1.2) }); continue; }
+      // a window catches (tuho._ikkunaPalot): the heat bursts the pane, then the flame puffs out of the hole
+      const v = clamp(o.teho ?? 0.8, 0.5, 1.2);
+      this.soita('lasi', o.x, o.z, { voima: 0.75 * v, nopeus: vali(0.85, 1), viive: vali(0, 0.15) });
+      this.soita('lasi_kilina', o.x + (o.nx || 0) * 2, o.z + (o.nz || 0) * 2, { voima: 0.6, viive: vali(0.5, 1.1) });
+      this.soita('palo_leimahdus', o.x, o.z, { voima: 0.7 * v, nopeus: vali(0.85, 1.05), viive: vali(0.2, 0.45) });
+    }
     // fires: each on its own random clock (never in step with the others), bigger ones more often: a pop, a burst of
     // crackle, or a pane cracking from the heat when the fire is at a wall
     if (this.ef) for (const o of this.ef.lahteet) {
+      if (o.laji === 'ikkunapalo' && !o.poistettu && Math.hypot(o.x - this.korva.x, o.z - this.korva.z) < 110) { this._ikkunaAani(o); continue; }
       if (o.laji !== 'palo' || o.poistettu || Math.hypot(o.x - this.korva.x, o.z - this.korva.z) > 110) continue;
       const k = this._palonKoko(o);
       const L = LUONNE[o.luonne] || LUONNE.pieni;

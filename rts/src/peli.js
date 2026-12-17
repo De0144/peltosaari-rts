@@ -664,9 +664,10 @@ export class Peli {
   }
   _kuole(u, ex, ez, lennata) {
     if (u.talo) { u.talo.sisalla = u.talo.sisalla.filter((q) => q !== u); const p = this.ikkuna(u, ex, ez); u.x = p.x; u.z = p.z; u.talo = null; }
-    if (u.tila === 'ok' && u.asento !== 'maassa') u._maahan = this.aika;   // renderer: falling
+    const kaatuu = u.tila === 'ok' && u.asento !== 'maassa', vuoti = u.tila === 'kaatunut' && u.vuoto <= 0;   // (vuoto is 0 on everyone until wounded)
+    if (kaatuu) u._maahan = this.aika;   // renderer: falling
     u.tila = 'kuollut'; u.kuoli = this.aika; u.polku = null; u.kasky = null;
-    if (this.aani) this.aani.huuto(u.x, u.z, u.puoli, lennata ? 'lento' : u.vuoto !== undefined && u.vuoto <= 0 ? 'vuoto' : 'kuolema', u.id);
+    if (this.aani) this.aani.huuto(u.x, u.z, u.puoli, lennata ? 'lento' : vuoti ? 'vuoto' : 'kuolema', u.id, kaatuu);
     if (u.raahaaja) { u.raahaaja.raahattava = null; u.raahaaja = null; }
     if (u.raahattava) { u.raahattava.raahaaja = null; u.raahattava = null; }
     if (lennata) {

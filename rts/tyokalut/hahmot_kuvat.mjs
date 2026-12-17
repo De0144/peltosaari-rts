@@ -1,7 +1,7 @@
 // Hahmojen lähikuvat (mykistetty headless): node rts/tyokalut/hahmot_kuvat.mjs <tag> [nakymat pilkuilla]
 // Pysäyttää pelin, asettaa testiryhmät avoimelle paikalle (seisoo tiheänä, juoksee, ampuu, kuolee) ja kuvaa ne läheltä
 // ja RTS-etäisyydeltä; lisäksi siviilijoukko. -> renders/palaute/hahmot_<tag>_<nakyma>.jpg
-// URL=http://localhost:8791/rts/ kuvaa toisen kopion (esim. HEAD ennen-kuviin). AIKA=0.4 = animaation hetki (s).
+// DX=/DZ= siirtävät testipaikan hakualuetta (esim. aurinkoon). URL=http://localhost:8791/rts/ kuvaa toisen kopion (esim. HEAD ennen-kuviin). AIKA=0.4 = animaation hetki (s).
 import { avaa, sleep } from './cdp_lib.mjs';
 const TAG = process.argv[2] || 'ennen';
 const VAIN = process.argv[3] ? process.argv[3].split(',') : null;
@@ -13,16 +13,15 @@ await sleep(3000);
 await b.arvo(`document.querySelector('#aloitus [data-vaikeus="1"]')?.click()`); await sleep(1200);
 await b.arvo(`document.getElementById('opastus-ohita')?.click()`);
 await b.arvo(`window.PELTOSAARI.laatu.valitse('taysi')`);
-if (process.env.YO) await b.arvo(`window.PELTOSAARI.asetaAika('${process.env.YO}')`);
 await sleep(500);
-const paikka = JSON.parse(await b.arvo(`(async () => {
+const paikka = JSON.parse(await b.arvo(`(async () => { try {
   const P = window.PELTOSAARI, peli = P.peli; const { RYHMAT } = await import('/rts/src/saannot.js');
   P.hud.nopeus = 0;
   peli.nakyvissa = () => true;
   const k = peli.puolet[0].kokoon;
   // an open spot: the navigable point farthest from obstacles near the rally point
   let best = null, bd = -1;
-  for (let i = 0; i < 400; i++) { const x = k.x + (Math.random() - 0.5) * 120, z = k.z + (Math.random() - 0.5) * 120; if (!P.navi.kulkee(x, z)) continue; const e = P.navi.esteelle(x, z); if (e > bd) { bd = e; best = { x, z }; } }
+  for (let i = 0; i < 400; i++) { const x = k.x + ${+(process.env.DX || 0)} + (Math.random() - 0.5) * 120, z = k.z + ${+(process.env.DZ || 0)} + (Math.random() - 0.5) * 120; if (!P.navi.kulkee(x, z)) continue; const e = P.navi.esteelle(x, z); if (e > bd) { bd = e; best = { x, z }; } }
   const X = best.x, Z = best.z, y = 0;
   const hae = (id) => RYHMAT.find((r) => r.id === id);
   const uudet = (puoli, id) => { const r = peli.synny(puoli, hae(id)); for (const s of r.jasenet) { peli.pysayta(s); s.kasky = null; } return r.jasenet; };
@@ -39,15 +38,21 @@ const paikka = JSON.parse(await b.arvo(`(async () => {
   // C: shooting squad at (-7, 0), aiming at the enemies; one prone, two kneeling
   uudet(0, 'kivaari').forEach((s, i) => aseta(s, -8 + (i % 3) * 1.2, -1 + Math.floor(i / 3) * 1.2, 0.2 - i * 0.1, { kohde: vihu[i % vihu.length], kohdeNakyy: true, _ampui: i % 2 ? aika - 0.03 : -9, asento: i === 0 ? 'maassa' : i < 3 ? 'kyykky' : 'seiso' }));
   // D: dead and dying at (0, -6)
-  uudet(0, 'kivaari').forEach((s, i) => aseta(s, -2 + i * 1.3, -6 + (i % 2) * 1.1, i * 1.3, { tila: i < 3 ? 'kuollut' : 'kaatunut', kuoli: aika - 5, asento: 'maassa', _maahan: i === 4 ? aika - 0.22 : -9 }));
+  uudet(0, 'kivaari').forEach((s, i) => aseta(s, -2 + i * 1.3, -6 + (i % 2) * 1.1, i * 1.3, { tila: i < 3 ? 'kuollut' : 'kaatunut', kuoli: aika - 5, asento: 'maassa', _maahan: i === 4 ? aika - 0.22 : -9, _tapa: undefined,
+    uhka: { t: aika, x: X - 2 + i * 1.3 + 10 * Math.sin(i * 1.3 + [0, Math.PI, Math.PI / 2][i % 3]), z: -6 + Z + 10 * Math.cos(i * 1.3 + [0, Math.PI, Math.PI / 2][i % 3]) } }));
   uudet(1, 'kivaari').forEach((s, i) => aseta(s, 3 + i * 1.3, -7 + (i % 2) * 1.2, 2 - i * 1.1, { tila: 'kuollut', kuoli: aika - 5, asento: 'maassa' }));
+  // E: specialists at (0, +6): AT launchers (aiming / carrying), medics, mortar men
+  const erik = [...uudet(0, 'sinko'), ...uudet(0, 'laakari'), ...uudet(0, 'heitin')].filter((s) => s.rooli !== 'kivaari' && s.rooli !== 'johtaja');
+  erik.forEach((s, i) => aseta(s, -3 + (i % 4) * 1.5, 5 + Math.floor(i / 4) * 1.6, 0.4, i % 2 ? { kohde: vihu[0], kohdeNakyy: true } : { liikkuu: i % 4 === 2, vaihe: i }));
   window._HX = X; window._HZ = Z;
   // the densest civilian crowd
   const ih = P.siviilit.ihmiset; let c = null, cn = -1;
   for (const h of ih.slice(0, 600)) { const n = ih.filter((q) => Math.hypot(q.x - h.x, q.z - h.z) < 8).length; if (n > cn) { cn = n; c = { x: h.x, z: h.z }; } }
   return JSON.stringify({ X, Z, este: bd, siviilit: c, cn });
-})()`));
+} catch (e) { return JSON.stringify({ virhe: String(e && e.stack || e) }); } })()`));
+if (paikka.virhe) { console.log('VIRHE', paikka.virhe); process.exit(1); }
 console.log(JSON.stringify(paikka));
+if (process.env.YO) { await b.arvo(`window.PELTOSAARI.asetaAika('${process.env.YO}')`); await sleep(1500); }
 const { X, Z } = paikka;
 const N = [
   ['lahi', { x: X, z: Z - 1, et: 13, ka: 0.42, ki: 0.5 }],
@@ -56,6 +61,7 @@ const N = [
   ['tiheä', { x: X, z: Z, et: 6, ka: 0.6, ki: 0.3 }],
   ['kuolleet', { x: X + 1, z: Z - 6.5, et: 9, ka: 0.6, ki: 0.2 }],
   ['maassa', { x: X - 8, z: Z - 0.5, et: 5, ka: 1.1, ki: 1.9 }],
+  ['erik', { x: X - 0.8, z: Z + 6, et: 8, ka: 0.4, ki: 0.4 }],
   ['rts', { x: X, z: Z + 1, et: 38, ka: 0.85, ki: 0.5 }],
 ];
 if (paikka.siviilit) N.push(['siviilit', { x: paikka.siviilit.x, z: paikka.siviilit.z, et: 14, ka: 0.45, ki: 0.9 }]);

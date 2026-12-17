@@ -68,6 +68,7 @@ export class Vaunu {
 // --------------------------------------------------------------------------------------------- rendering
 // the soldiers are drawn by hahmot.js (articulated instanced figures)
 export { SotilasPiirto } from './hahmot.js';
+import { pyoreaLaatikko, kavenna } from './hahmot.js';
 
 const VAUNU_VARI = [0x66704c, 0x6e5848];
 const VAUNU_VALO = [[0.04, 0.5, 1.25], [1.5, 0.1, 0.04]];   // same team lights as the soldiers' visors
@@ -105,25 +106,30 @@ export class VaunuPiirto {
     const tumma = new THREE.MeshStandardMaterial({ color: 0x2c2c27, roughness: 0.92, metalness: 0.1, flatShading: true });
     const valoV = VAUNU_VALO[v.puoli];
     const valo = new THREE.MeshBasicMaterial({ color: new THREE.Color(valoV[0], valoV[1], valoV[2]) });
-    const laatikko = (w, h, d, m, x, y, z, rx = 0, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); return o; };
+    // r > 0: rounded edges (hahmosessio 17.12.); kap = [y0, y1, kx, kz] narrows the part upwards in its own frame
+    const laatikko = (w, h, d, m, x, y, z, rx = 0, ry = 0, r = 0, kap = null, seg = 5) => {
+      let g = r ? pyoreaLaatikko(w, h, d, r, seg) : new THREE.BoxGeometry(w, h, d);
+      if (kap) g = kavenna(g, ...kap);
+      const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, 0); return o;
+    };
     const sylinteri = (r0, r1, h, m, x, y, z, rx = 0, rz = 0, seg = 10) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), m); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); return o; };
     // hull: lower box, sloped glacis, rear deck, side skirts
     const runko = new THREE.Group();
-    runko.add(laatikko(2.6, 0.9, 6.2, mat, 0, 0.95, -0.1));
-    runko.add(laatikko(2.6, 0.5, 1.5, mat, 0, 1.25, 2.85, -0.55));
-    runko.add(laatikko(3.3, 0.35, 5.6, mat, 0, 1.45, -0.3));
-    runko.add(laatikko(2.2, 0.3, 1.4, tumma, 0, 1.72, -2.4));            // engine deck grille
+    runko.add(laatikko(2.6, 0.9, 6.2, mat, 0, 0.95, -0.1, 0, 0, 0.16));
+    runko.add(laatikko(2.6, 0.5, 1.5, mat, 0, 1.25, 2.85, -0.55, 0, 0.12));
+    runko.add(laatikko(3.3, 0.35, 5.6, mat, 0, 1.45, -0.3, 0, 0, 0.1));
+    runko.add(laatikko(2.2, 0.3, 1.4, tumma, 0, 1.72, -2.4, 0, 0, 0.08));            // engine deck grille
     runko.add(laatikko(0.5, 0.22, 0.4, tumma, 1.1, 1.85, -2.9));          // exhaust
     for (const sx of [-1, 1]) {
-      runko.add(laatikko(0.72, 0.9, 6.6, tumma, sx * 1.58, 0.5, 0));        // track
+      runko.add(laatikko(0.72, 0.9, 6.6, tumma, sx * 1.58, 0.5, 0, 0, 0, 0.42, null, 9));   // track, round at the ends
       runko.add(laatikko(0.08, 0.55, 5.4, mat, sx * 1.96, 1.05, -0.1));     // skirt
       for (let i = 0; i < 6; i++) runko.add(sylinteri(0.34, 0.34, 0.3, tumma, sx * 1.62, 0.42, -2.45 + i * 0.98, 0, Math.PI / 2, 8));
     }
     // turret: body, angled cheeks, mantlet, gun with muzzle brake, cupola, antenna, team light
     const torni = new THREE.Group(); torni.position.y = 1.65;
-    torni.add(laatikko(2.2, 0.75, 2.4, mat, 0, 0.35, -0.45));
-    for (const sx of [-1, 1]) torni.add(laatikko(0.9, 0.7, 1.1, mat, sx * 0.72, 0.33, 0.95, 0, sx * -0.45));
-    torni.add(laatikko(0.9, 0.5, 0.45, tumma, 0, 0.38, 1.25));
+    torni.add(laatikko(2.2, 0.75, 2.4, mat, 0, 0.35, -0.45, 0, 0, 0.22, [-0.1, 0.375, 0.16, 0.12]));
+    for (const sx of [-1, 1]) torni.add(laatikko(0.9, 0.7, 1.1, mat, sx * 0.72, 0.33, 0.95, 0, sx * -0.45, 0.14, [-0.1, 0.35, 0.18, 0.1]));
+    torni.add(laatikko(0.9, 0.5, 0.45, tumma, 0, 0.38, 1.25, 0, 0, 0.1));
     const putki = new THREE.Group();
     putki.add(sylinteri(0.09, 0.11, 4.2, tumma, 0, 0, 2.1, Math.PI / 2));
     putki.add(sylinteri(0.15, 0.15, 0.45, tumma, 0, 0, 4.15, Math.PI / 2));

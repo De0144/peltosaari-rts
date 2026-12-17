@@ -259,7 +259,7 @@ export class Ymparisto {
    */
   _kaukosota(nyt, kova, yo) {
     if (nyt > this.seur.sota) {
-      this.seur.sota = nyt + vali(2.5, 9) * (yo ? 0.75 : 1) * (1 - 0.35 * kova);
+      this.seur.sota = nyt + vali(2.5, 9) * (yo ? 0.75 : 1) * (1 - 0.35 * kova) * (1 + 1.2 * clamp(1 - kova * 2.5, 0, 1));   // peace: sparser, the suburb's own quiet between
       // [bank key or file, weight, level dB, lowpass Hz, repeats]
       const valinta = [
         ['rk_sarja_kauko', 4, -17, 2600, 3], ['kk_sarja_kauko', 2.5, -17, 2400, 2], ['rk_keski_takana', 2, -19, 2000, 5],

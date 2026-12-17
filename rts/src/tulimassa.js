@@ -12,7 +12,7 @@ void main(){
   vec3 v = (modelViewMatrix * vec4(aNopeus, 0.0)).xyz;
   float l = length(v.xy);
   vec2 a = l > 0.01 ? v.xy / l : vec2(0.0, 1.0), b = vec2(-a.y, a.x);
-  float venytys = 1.0 + clamp(l * 0.055, 0.0, 1.1) + aMuoto.x * 0.9;
+  float venytys = 1.0 + clamp(l * 0.055, 0.0, 1.1) + aMuoto.x * 0.6;
   vec2 q = position.xy * 2.0;
   mv.xy += (a * q.x * venytys + b * q.y) * aTiedot.x * 0.5;
   vQ = q; vIka = aTiedot.y; vSiemen = aTiedot.z; vKuumuus = aTiedot.w; vMuoto = aMuoto;
@@ -26,15 +26,18 @@ float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float fbm(vec2 p){ return n(p) * 0.55 + n(p * 2.1 + 3.7) * 0.3 + n(p * 4.3 + 9.1) * 0.15; }
 void main(){
   float L = vMuoto.x;
+  // tongue outline first: the narrow tip leaves most of a stretched quad empty, skip the noise there
+  float lev = 1.0 - L * 0.78 * smoothstep(-0.55, 1.0, vQ.x);
+  vec2 qq = vec2(vQ.x * (1.0 - 0.12 * L), vQ.y / max(lev, 0.18));
+  float r0 = length(qq);
+  if (r0 > 1.75 + 0.25 * L) discard;   // even the strongest noise cannot reach out here
   vec2 p = vQ * 1.7 + vSiemen;
   // the noise is dragged through itself so the edge curls and keeps changing; a flame tongue drags it towards its tip
   vec2 virta = mix(vec2(0.0, 1.0), vec2(1.0, 0.0), L);
   vec2 w = vec2(fbm(p - virta * uAika * 1.7), fbm(p + vec2(5.2, 0.0) - virta * uAika * 1.3));
   float k = fbm(p * 1.25 + w * 2.2 - virta * uAika * (2.1 + L * 1.4));
   // flame tongue (käyttäjä 17.12.: no two fires alike, not glowing balls): wide hot base, tapering torn tip
-  float lev = 1.0 - L * 0.78 * smoothstep(-0.55, 1.0, vQ.x);
-  vec2 qq = vec2(vQ.x * (1.0 - 0.12 * L), vQ.y / max(lev, 0.18));
-  float d = 1.0 - length(qq) + (k - 0.5) * (1.5 + L * 0.5) - vIka * 0.25;
+  float d = 1.0 - r0 + (k - 0.5) * (1.5 + L * 0.5) - vIka * 0.25;
   if (d <= 0.0) discard;
   float t = clamp(d * 1.35 + (k - 0.5) * 0.9 - vIka * vIka * 0.95 - L * vQ.x * 0.22, 0.0, 1.0) * vKuumuus * (1.0 - 0.14 * L);   // tongues rarely reach white: orange body, yellow heart
   vec3 noki = vec3(0.028, 0.02, 0.016);

@@ -3,7 +3,7 @@
 // with trains, street lights and the chimney. Visual only: no collision, no game rules, uses only Math.random().
 // (c) OpenStreetMap contributors, ODbL.
 import * as THREE from 'three';
-import { paivitaKasvit, metsaPuut } from './kasvit.js';
+import { paivitaKasvit, metsaPuut, KASVI } from './kasvit.js';
 import { HEHKU } from './yovalot.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -518,7 +518,8 @@ export class Ymparisto {
     const ruudut = new Map();
     const paikat = puidenPaikat(d);
     for (const p of paikat) {
-      const a = `${Math.floor(p.x / RUUTU)},${Math.floor(p.z / RUUTU)},${p.laji}`;
+      const laji = p.laji === 0 && !p.pensas && arvo(p.x * 7.3 + p.z * 3.1) < 0.36 ? 2 : p.laji;   // a third of the conifers are pines
+      const a = `${Math.floor(p.x / RUUTU)},${Math.floor(p.z / RUUTU)},${laji}`;
       if (!ruudut.has(a)) ruudut.set(a, []);
       ruudut.get(a).push(p);
     }
@@ -616,6 +617,7 @@ export class Ymparisto {
   /** ikkunat = how brightly the lit windows outside glow (dusk has some, night all). */
   asetaYo(yo, ikkunat = yo ? 1 : 0) {
     this.uYo.value = ikkunat;
+    KASVI.uYo.value = yo ? 1 : 0;   // trees: no light through the leaves at night
     this.lamput.visible = yo; this.lammet.visible = yo;
     this.liikenne.asetaYo(yo || ikkunat > 0.4);
     for (const s of this.savut) s.material.color.setHex(yo ? 0x39414f : 0xb9bbbe);

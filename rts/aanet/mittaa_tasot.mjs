@@ -64,7 +64,7 @@ try {
   })()`);
   const mittaa = async (avain, d, ms = 1500) => {
     const v = [];
-    for (let i = 0; i < TOISTOT; i++) v.push(await b.arvo(`window.__mittaa('${avain}', ${d}, ${ms})`));
+    for (let i = 0; i < TOISTOT; i++) v.push(await b.arvo(`window.__mittaa('${avain}', ${d}, ${ms}).catch((e) => String(e.stack).slice(0, 300))`));
     v.sort((x, y) => x - y);
     return { med: v[v.length >> 1], min: v[0], max: v[v.length - 1] };
   };

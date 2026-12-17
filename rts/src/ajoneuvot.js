@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HEHKU } from './yovalot.js';
+import { pyoreaLaatikko, kavenna } from './hahmot.js';
 
 const R = Math.random, PI = Math.PI;
 /** Each street runs from where one drives in from the city (first point) to its far end. */
@@ -42,6 +43,9 @@ const osa = (g, x, y, z, hex, rx = 0, ry = 0, rz = 0) => {
   u.setAttribute('color', new THREE.BufferAttribute(a, 3)); return u;
 };
 const L = (w, h, d, x, y, z, hex, rx) => osa(new THREE.BoxGeometry(w, h, d), x, y, z, hex, rx);
+// rounded boxes (hahmosessio 17.12.: "vähemmän laatikkomaisiksi"); K = rounded + narrowing upwards (cabins, glass)
+const RL = (w, h, d, x, y, z, hex, r = 0.15, rx = 0) => osa(pyoreaLaatikko(w, h, d, r), x, y, z, hex, rx);
+const K = (w, h, d, x, y, z, hex, r, kap) => kavenna(RL(w, h, d, x, y, z, hex, r), ...kap);
 const rengas = (x, z, r = 0.38) => [osa(new THREE.CylinderGeometry(r, r, 0.28, 14), x, r, z, 0x101012, 0, 0, PI / 2), osa(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.3, 10), x, r, z, 0x8d9094, 0, 0, PI / 2)];
 const LASI = 0x17222c;
 
@@ -49,21 +53,24 @@ const LASI = 0x17222c;
 export function malli(tyyppi) {
   const o = [];
   if (tyyppi === 'poliisi') {
-    o.push(L(1.95, 0.7, 5.0, 0, 0.75, 0, 0xf1f3f4), L(1.9, 0.85, 3.3, 0, 1.5, -0.45, 0xf1f3f4), L(1.93, 0.5, 2.9, 0, 1.6, -0.4, LASI), L(1.8, 0.6, 0.08, 0, 1.52, 1.22, LASI, -0.5),
-      L(1.97, 0.22, 4.4, 0, 0.92, -0.1, 0x123f9e), L(1.98, 0.1, 4.4, 0, 0.75, -0.1, 0xf2d21b), L(1.9, 0.2, 0.5, 0, 0.5, 2.45, 0x222427), L(1.9, 0.2, 0.3, 0, 0.5, -2.5, 0x222427), L(1.2, 0.1, 0.3, 0, 1.98, -0.3, 0x25272b));
+    const kap = [1.2, 1.95, 0.13, 0.22, -0.45];   // the greenhouse narrows towards the roof
+    o.push(RL(1.95, 0.7, 5.0, 0, 0.75, 0, 0xf1f3f4, 0.24), K(1.9, 0.85, 3.3, 0, 1.5, -0.45, 0xf1f3f4, 0.28, kap), K(1.93, 0.5, 2.9, 0, 1.6, -0.4, LASI, 0.2, kap), L(1.6, 0.55, 0.08, 0, 1.55, 1.05, LASI, -0.75),
+      RL(1.97, 0.22, 4.4, 0, 0.92, -0.1, 0x123f9e, 0.08), RL(1.98, 0.1, 4.4, 0, 0.75, -0.1, 0xf2d21b, 0.04), RL(1.9, 0.2, 0.5, 0, 0.5, 2.45, 0x222427, 0.08), RL(1.9, 0.2, 0.3, 0, 0.5, -2.5, 0x222427, 0.08), RL(1.0, 0.1, 0.3, 0, 1.92, -0.3, 0x25272b, 0.04));
     for (const z of [1.65, -1.65]) o.push(...rengas(0.9, z), ...rengas(-0.9, z));
     return { geo: mergeGeometries(o), leveys: 2, pituus: 5, korkeus: 2.1, vilkut: [[-0.38, 2.1, -0.3], [0.38, 2.1, -0.3]] };
   }
   if (tyyppi === 'ambulanssi') {
-    o.push(L(2.15, 2.0, 3.6, 0, 1.6, -0.9, 0xe8d21a), L(2.05, 0.9, 1.9, 0, 1.05, 1.85, 0xf3f4f2), L(2.0, 0.75, 1.2, 0, 1.85, 1.45, 0xf3f4f2), L(2.03, 0.55, 0.9, 0, 1.85, 1.5, LASI), L(1.9, 0.7, 0.08, 0, 1.86, 2.08, LASI, -0.42),
-      L(2.17, 0.3, 3.62, 0, 1.45, -0.9, 0xc21f26), L(2.17, 0.14, 3.62, 0, 1.12, -0.9, 0x2a7d46), L(2.19, 0.55, 0.14, 0, 2.05, -1.2, 0xc21f26), L(2.19, 0.14, 0.55, 0, 2.05, -1.2, 0xc21f26), L(2.0, 0.22, 0.4, 0, 0.55, 2.82, 0x222427));
+    const kap = [1.5, 2.25, 0.08, 0.3, 1.45];
+    o.push(RL(2.15, 2.0, 3.6, 0, 1.6, -0.9, 0xe8d21a, 0.2), RL(2.05, 0.9, 1.9, 0, 1.05, 1.85, 0xf3f4f2, 0.22), K(2.0, 0.75, 1.2, 0, 1.85, 1.45, 0xf3f4f2, 0.2, kap), K(2.03, 0.55, 0.9, 0, 1.85, 1.5, LASI, 0.16, kap), L(1.75, 0.6, 0.08, 0, 1.84, 1.95, LASI, -0.6),
+      RL(2.17, 0.3, 3.62, 0, 1.45, -0.9, 0xc21f26, 0.06), RL(2.17, 0.14, 3.62, 0, 1.12, -0.9, 0x2a7d46, 0.05), L(2.19, 0.55, 0.14, 0, 2.05, -1.2, 0xc21f26), L(2.19, 0.14, 0.55, 0, 2.05, -1.2, 0xc21f26), RL(2.0, 0.22, 0.4, 0, 0.55, 2.82, 0x222427, 0.08));
     for (const z of [1.9, -1.9]) o.push(...rengas(0.98, z, 0.4), ...rengas(-0.98, z, 0.4));
     return { geo: mergeGeometries(o), leveys: 2.2, pituus: 5.7, korkeus: 2.7, vilkut: [[-0.75, 2.72, 0.75], [0.75, 2.72, 0.75], [0, 2.68, -2.6]] };
   }
   if (tyyppi === 'paloauto') {
     const P = 0xb3141a;
-    o.push(L(2.45, 1.9, 2.2, 0, 1.75, 2.9, P), L(2.48, 0.75, 1.5, 0, 2.2, 3.2, LASI), L(2.35, 0.85, 0.08, 0, 2.2, 4.02, LASI), L(2.45, 1.75, 5.4, 0, 1.68, -1.05, P), L(2.47, 0.18, 7.7, 0, 1.05, 0.15, 0xf0f0ea),
-      L(2.3, 0.3, 0.4, 0, 0.65, 4.15, 0xc9ccd0), L(2.4, 0.3, 7.8, 0, 0.72, 0.1, 0x25272b));
+    const kap = [1.6, 2.7, 0.05, 0.12, 2.9];
+    o.push(K(2.45, 1.9, 2.2, 0, 1.75, 2.9, P, 0.25, kap), K(2.48, 0.75, 1.5, 0, 2.2, 3.2, LASI, 0.16, kap), L(1.95, 0.68, 0.06, 0, 2.2, 3.92, LASI, -0.12), RL(2.45, 1.75, 5.4, 0, 1.68, -1.05, P, 0.14), RL(2.47, 0.18, 7.7, 0, 1.05, 0.15, 0xf0f0ea, 0.06),
+      RL(2.3, 0.3, 0.4, 0, 0.65, 4.15, 0xc9ccd0, 0.1), RL(2.4, 0.3, 7.8, 0, 0.72, 0.1, 0x25272b, 0.1));
     for (let z = -3.2; z <= 1.0; z += 1.4) o.push(L(2.5, 1.15, 0.05, 0, 1.75, z, 0x8a0f14), L(2.52, 0.08, 1.1, 0, 2.05, z + 0.7, 0xc9ccd0));   // shutters
     for (const x of [-0.5, 0.5]) o.push(L(0.08, 0.1, 5.6, x, 2.82, -1.0, 0xc9ccd0));
     for (let z = -3.7; z < 1.7; z += 0.36) o.push(L(1.0, 0.05, 0.07, 0, 2.82, z, 0xc9ccd0));

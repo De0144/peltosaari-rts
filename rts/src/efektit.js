@@ -151,7 +151,7 @@ void main(){
   float l = clamp(dot(n, uAurinko) * 0.58 + 0.5 + t * 0.08 - smoothstep(0.5, 1.0, t) * 0.08, 0.0, 1.15);
   vec3 col = vVari.rgb * mix(uVarjo, uValo, l);
   float f = 1.0 - exp(-uSumuTiheys * uSumuTiheys * vSyv * vSyv);
-  col = mix(col, uSumu, f * 0.85);
+  col = mix(col, uSumu, f * 0.6);   // a dark column must still stand out from the haze far away
   gl_FragColor = vec4(col, a);
 }`;
 const FS_TULI = /* glsl */`
@@ -175,7 +175,7 @@ class Hiukkaset {
     this.geo = geo;
     const F = (n = 1) => new Float32Array(max * n);
     this.p = F(3); this.v = F(3); this.ika = F(); this.elin = F(); this.k0 = F(); this.k1 = F(); this.a0 = F(); this.hav = F();
-    this.vastus = F(); this.nousu = F(); this.c0 = F(3); this.c1 = F(3); this.kierto = F(); this.kv = F(); this.maa = new Uint8Array(max); this.tuuli = F();
+    this.vastus = F(); this.nousu = F(); this.c0 = F(3); this.c1 = F(3); this.kierto = F(); this.kv = F(); this.maa = new Uint8Array(max); this.tuuli = F(); this.katto = F();
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VS, fragmentShader: lisaava ? FS_TULI : FS_SAVU,
       uniforms: {
@@ -204,13 +204,13 @@ class Hiukkaset {
     const c0 = o.c0 || [1, 1, 1], c1 = o.c1 || c0;
     this.c0[i3] = c0[0]; this.c0[i3 + 1] = c0[1]; this.c0[i3 + 2] = c0[2];
     this.c1[i3] = c1[0]; this.c1[i3 + 1] = c1[1]; this.c1[i3 + 2] = c1[2];
-    this.kierto[i] = o.kierto ?? R() * 6.283; this.kv[i] = o.kv ?? (R() - 0.5) * 0.6; this.maa[i] = o.maa ? 1 : 0; this.tuuli[i] = o.tuuli ?? 1;
+    this.kierto[i] = o.kierto ?? R() * 6.283; this.kv[i] = o.kv ?? (R() - 0.5) * 0.6; this.maa[i] = o.maa ? 1 : 0; this.tuuli[i] = o.tuuli ?? 1; this.katto[i] = o.katto || 0;
   }
   _siirra(a, b) {   // copy particle b into slot a
     const a3 = a * 3, b3 = b * 3;
     for (let k = 0; k < 3; k++) { this.p[a3 + k] = this.p[b3 + k]; this.v[a3 + k] = this.v[b3 + k]; this.c0[a3 + k] = this.c0[b3 + k]; this.c1[a3 + k] = this.c1[b3 + k]; }
     this.ika[a] = this.ika[b]; this.elin[a] = this.elin[b]; this.k0[a] = this.k0[b]; this.k1[a] = this.k1[b]; this.a0[a] = this.a0[b]; this.hav[a] = this.hav[b];
-    this.vastus[a] = this.vastus[b]; this.nousu[a] = this.nousu[b]; this.kierto[a] = this.kierto[b]; this.kv[a] = this.kv[b]; this.maa[a] = this.maa[b]; this.tuuli[a] = this.tuuli[b];
+    this.vastus[a] = this.vastus[b]; this.nousu[a] = this.nousu[b]; this.kierto[a] = this.kierto[b]; this.kv[a] = this.kv[b]; this.maa[a] = this.maa[b]; this.tuuli[a] = this.tuuli[b]; this.katto[a] = this.katto[b];
   }
   paivita(dt) {
     const P = this.aPos.array, K = this.aKoko.array, V = this.aVari.array, Q = this.aKierto.array;
@@ -223,7 +223,12 @@ class Hiukkaset {
       const d = Math.exp(-this.vastus[i] * dt);
       this.v[i3] *= d; this.v[i3 + 1] *= d; this.v[i3 + 2] *= d;
       this.v[i3 + 1] += this.nousu[i] * dt;
-      const tu = this.tuuli[i];
+      let tu = this.tuuli[i];
+      const kt = this.katto[i];
+      if (kt) {   // a smoke column: the wind grows with height and bends it, and at its ceiling it stops rising and spreads
+        tu *= 1 + this.p[i3 + 1] / 35;
+        if (this.p[i3 + 1] > kt) { this.v[i3 + 1] *= Math.exp(-1.8 * dt); this.k1[i] += dt * 1.6; }
+      }
       this.p[i3] += (this.v[i3] + TUULI.x * tu) * dt;
       this.p[i3 + 1] += this.v[i3 + 1] * dt;
       this.p[i3 + 2] += (this.v[i3 + 2] + TUULI.z * tu) * dt;
@@ -459,8 +464,23 @@ export class Efektit {
     // debris chunks
     // shards, not pebbles (käyttäjä 17.12.: "lisää työstöä ... sirpaleisiin"): one jagged lump, but every piece gets its own
     // proportions (lump, flat plate, long splinter) and its own shade
+    // Materials too: bare concrete, charred lumps, rusty rebar (metallic), and pieces thrown out of a fireball glow
+    // red-hot and cool down in a few seconds (they read best at night)
     const g = lohkareGeo();
-    this.romu = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 1500);
+    this.aRomuHehku = new THREE.InstancedBufferAttribute(new Float32Array(1500), 1).setUsage(THREE.DynamicDrawUsage);
+    this.aRomuMetalli = new THREE.InstancedBufferAttribute(new Float32Array(1500), 1).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aHehku', this.aRomuHehku); g.setAttribute('aMetalli', this.aRomuMetalli);
+    const romuMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true });
+    romuMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aHehku; attribute float aMetalli; varying float vHehku; varying float vMetalli;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vHehku = aHehku; vMetalli = aMetalli;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHehku; varying float vMetalli;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.42, vMetalli);')
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = vMetalli * 0.75;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vec3(2.4, 0.62, 0.1) * vHehku * vHehku + vec3(0.55, 0.07, 0.0) * vHehku;');
+    };
+    romuMat.customProgramCacheKey = () => 'romu-materiaalit';
+    this.romu = new THREE.InstancedMesh(g, romuMat, 1500);
     this.romu.count = 0; this.romu.castShadow = true; this.romu.receiveShadow = true; this.romu.frustumCulled = false;
     scene.add(this.romu);
     this.romut = [];
@@ -474,12 +494,53 @@ export class Efektit {
     this.jaljet = [];
     // flash lights (fixed count -> no shader recompiles)
     this.valot = [];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 2; i++) {   // 2 + the 2 steady fire lights below = the 4 lights there always were (every light costs on every lit pixel)
       const l = new THREE.PointLight(0xffa860, 0, 45, 2);
       l.position.set(0, -100, 0);
       scene.add(l); this.valot.push({ l, t: 0, max: 0 });
     }
+    // steady fire lights: the two strongest fires near the camera keep a light of their own that breathes with that
+    // fire (the four flash lights above are shared by every blast and spark, so a fire alone could only flicker)
+    this.paloValot = [];
+    for (let i = 0; i < 2; i++) {
+      const l = new THREE.PointLight(0xff7a30, 0, 34, 2);
+      l.position.set(0, -100, 0); scene.add(l);
+      this.paloValot.push({ l, s: null, uusi: null, nyt: 0 });
+    }
+    this._paloValoAj = 0;
     this._v = new THREE.Vector3(); this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._e = new THREE.Euler();
+  }
+
+  _paivitaPaloValot(dt, kamera) {
+    this._paloValoAj -= dt;
+    if (this._paloValoAj <= 0) {   // pick the fires twice a second
+      this._paloValoAj = 0.5;
+      const c = kamera.position, ehd = [];
+      for (const s of this.lahteet) {
+        if ((s.laji !== 'palo' && s.laji !== 'ikkunapalo') || s.poistettu) continue;
+        const arvo = (s.teho ?? 1) * (s.laji === 'palo' ? (s.sade || 1) : 0.8) / (1 + Math.hypot(s.x - c.x, s.y - c.y, s.z - c.z) / 45);
+        ehd.push([arvo, s]);
+      }
+      ehd.sort((a, b) => b[0] - a[0]);
+      const valitut = ehd.slice(0, 2).map((q) => q[1]);
+      for (const v of this.paloValot) v.uusi = valitut.includes(v.s) ? v.s : null;   // a light keeps its fire while it stays chosen
+      for (const s of valitut) if (!this.paloValot.some((v) => v.uusi === s)) { const v = this.paloValot.find((q) => !q.uusi); if (v) v.uusi = s; }
+    }
+    for (const v of this.paloValot) {
+      if (v.s !== v.uusi) {   // fade out, move, fade back in: a light never slides across the street
+        v.nyt = Math.max(0, v.nyt - dt * 4);
+        if (v.nyt <= 0) v.s = v.uusi;
+      }
+      const s = v.s;
+      if (!s || s.poistettu) { v.s = null; v.l.intensity = 0; v.l.position.y = -100; continue; }
+      if (v.s === v.uusi) v.nyt = Math.min(1, v.nyt + dt * 2);
+      const ulos = s.laji === 'ikkunapalo' ? 1.6 : 0;
+      v.l.position.set(s.x + (s.nx || 0) * ulos, s.y + (s.laji === 'palo' ? 1.6 + (s.sade || 1) * 0.5 : 0.6), s.z + (s.nz || 0) * ulos);
+      const q = s.savy ?? 0.5;
+      v.l.color.setRGB(1, 0.36 + 0.2 * q, 0.1 + 0.08 * q);
+      const L = s.luonne, t = s.ika, varina = L === 'lepatus' ? 0.3 : L === 'roihu' ? 0.12 : L === 'kytee' ? 0.08 : 0.18;   // fast flicker on top of the fire's own breathing
+      v.l.intensity = (1 - varina + varina * Math.sin(t * (s.f3 || 9)) * Math.sin(t * (s.f2 || 3) * 1.7 + 0.6)) * v.nyt * (this.yo ? 1 : 0.3) * 820 * Math.min(1.3, s.teho ?? 1) * Math.min(1.4, s.voima ?? 1) * (s.laji === 'palo' ? Math.min(1.5, 0.6 + (s.sade || 1) * 0.35) : 0.7);
+    }
   }
 
   /** Flash lights fade in real time (also while the game is paused, so a paused frame is not lit white). */
@@ -513,6 +574,9 @@ export class Efektit {
     const multa = [m0[0] * tumma * 1.1 + 0.015, m0[1] * tumma * 0.98 + 0.012, m0[2] * tumma * 0.84 + 0.008];
     // every blast its own flash: some white and sharp, some dull orange, some barely more than a thud
     const kirk = 0.6 + R() * 0.5, lammin = R();
+    // and its own character: a fiery one (big fireball, little dirt), an ordinary one, a dirty one (a small flash in a
+    // big fountain of earth); now and then a sooty black burst
+    const tyyli = R(), tuliK = tyyli < 0.3 ? 1.45 : tyyli < 0.72 ? 1 : 0.6, polyK = tyyli < 0.3 ? 0.7 : tyyli < 0.72 ? 1 : 1.4, musta = R() < 0.2;
     // sparks: asphalt, paving and sheet metal throw bright sparks
     const nKip = Math.round((pr ? pr.kipinat : tp.kipinat) * (10 + 10 * k));
     for (let i = 0; i < nKip; i++) {
@@ -543,17 +607,17 @@ export class Efektit {
     }
     // 1) the fireball
     // the fireball: a hot core bursting outwards and upwards, then rolling into soot
-    const nTuli = Math.round(9 + 9 * k);
+    const nTuli = Math.round((9 + 9 * k) * tuliK);
     for (let i = 0; i < nTuli; i++) {
       const a = R() * 6.283, u = R(), v = (3 + R() * 9) * sk, w = Math.sqrt(1 - u * u);
       let vx = Math.cos(a) * w * v, vy = u * v * 1.15 + 1, vz = Math.sin(a) * w * v;
       if (normaali && pinta === 'talo') { vx += normaali.x * 7 * sk; vz += normaali.z * 7 * sk; vy *= 0.7; }
       this.tulimassa.lisaa({ x: x + (R() - 0.5) * sk, y: y + 0.5 * sk, z: z + (R() - 0.5) * sk, vx, vy, vz, vastus: 4.2, nousu: 3.2,
-        elin: (0.45 + R() * 0.75) * (0.75 + 0.25 * sk), k0: (1.1 + R()) * sk, k1: (3 + R() * 2.4) * sk, kuumuus: 0.9 + R() * 0.25 });
+        elin: (0.45 + R() * 0.75) * (0.75 + 0.25 * sk) * (tuliK > 1 ? 1.2 : 1), k0: (1.1 + R()) * sk, k1: (3 + R() * 2.4) * sk * Math.sqrt(tuliK), kuumuus: (musta ? 0.72 : 0.9) + R() * 0.25, savy: lammin * 2 - 1 });
     }
     this.valo(x, y, z, 3800 * Math.sqrt(k) * kirk, 0.22 + 0.12 * R(), lammin > 0.5 ? 0xff9a50 : 0xffb070);   // big bombs light the block, not burn it white
     // 2) the yellowish dust ball that swallows the fireball (3D lumps)
-    for (let i = 0; i < 2 + Math.round(1.5 * k); i++) {
+    for (let i = 0; i < Math.round((2 + 1.5 * k) * polyK); i++) {
       const a = R() * 6.283, d = R() * 1.6 * sk;
       this.pilvet.lisaa({
         x: x + Math.cos(a) * d, y: y + (0.7 + R()) * sk, z: z + Math.sin(a) * d, vx: Math.cos(a) * 4.5 * sk, vy: 1.5 + R() * 2, vz: Math.sin(a) * 4.5 * sk, vastus: 3, nousu: 0.25,
@@ -562,7 +626,7 @@ export class Efektit {
       });
     }
     // 3) ejecta: emitters that leave puff trails (radial bright streaks that grow into puff-tipped spikes)
-    const nLento = Math.round((14 + 11 * k) * (pr ? pr.lennot : 1));
+    const nLento = Math.round((14 + 11 * k) * (pr ? pr.lennot : 1) * polyK);
     for (let i = 0; i < nLento; i++) {
       let dx, dy, dz;
       if (normaali && pinta === 'talo') {
@@ -580,9 +644,9 @@ export class Efektit {
       });
     }
     // 4) the lingering column: lit 3D lumps + a few soft billboards around them
-    for (let i = 0; i < 3 + Math.round(3 * k); i++) {
+    for (let i = 0; i < Math.round((3 + 3 * k) * polyK); i++) {
       const a = R() * 6.283, d = R() * 1.2 * sk;
-      const tum = 0.7 + R() * 0.35;
+      const tum = (0.7 + R() * 0.35) * (musta ? 0.35 : 1);
       this.pilvet.lisaa({
         x: x + Math.cos(a) * d, y: y + 0.8 + R() * 2 * sk, z: z + Math.sin(a) * d, vx: Math.cos(a) * 0.8, vy: (2.5 + R() * 5.5) * sk, vz: Math.sin(a) * 0.8, vastus: 0.9, nousu: 0.18,
         elin: 8 + R() * 6, k0: 1.3 * sk, k1: (3 + R() * 1.4) * sk, a: 0.35 + R() * 0.55, hav: 0.45, litea: 1,
@@ -628,7 +692,7 @@ export class Efektit {
       const a = R() * 6.283, el = (10 + R() * 60) * Math.PI / 180, nop = (8 + R() * 16) * sk;
       let vx = Math.cos(a) * Math.sin(el) * nop, vy = Math.cos(el) * nop, vz = Math.sin(a) * Math.sin(el) * nop;
       if (normaali && pinta === 'talo') { vx += normaali.x * nop * 0.6; vz += normaali.z * nop * 0.6; }
-      this.romuKappale(x, y + 0.4, z, vx, vy, vz, (0.12 + R() * 0.3) * (pinta === 'talo' ? 1.6 : 1), romuVari);
+      this.romuKappale(x, y + 0.4, z, vx, vy, vz, (0.12 + R() * 0.3) * (pinta === 'talo' ? 1.6 : 1), romuVari, 18, null, 0.35);
     }
     // 6) crater
     if (pr && y < 1.2) {
@@ -660,13 +724,22 @@ export class Efektit {
     if (this.aani) this.aani.rajahdys(x, z, k, 'vesi');
   }
 
-  /** muoto: 0 lump, 1 flat plate, 2 long splinter (random when not given). */
-  romuKappale(x, y, z, vx, vy, vz, koko, vari, elin = 18, muoto = null) {
+  /** muoto: 0 lump, 1 flat plate, 2 long splinter (random when not given; then the material varies too: bare concrete,
+   *  charred, rusty rebar). kuuma: chance 0..1 that the piece flies out glowing red-hot. */
+  romuKappale(x, y, z, vx, vy, vz, koko, vari, elin = 18, muoto = null, kuuma = 0) {
     if (this.romut.length >= 1500) this.romut.shift();
     const k = R(), m = muoto ?? (k < 0.45 ? 0 : k < 0.78 ? 1 : 2), tm = 0.72 + R() * 0.5;
-    const sx = m === 2 ? 1.5 + R() * 1.4 : m === 1 ? 1.1 + R() * 0.9 : 0.7 + R() * 0.6, sy = m === 0 ? 0.5 + R() * 0.5 : 0.1 + R() * 0.12, sz = m === 2 ? 0.14 + R() * 0.16 : 0.6 + R() * 0.7;
+    let sx = m === 2 ? 1.5 + R() * 1.4 : m === 1 ? 1.1 + R() * 0.9 : 0.7 + R() * 0.6, sy = m === 0 ? 0.5 + R() * 0.5 : 0.1 + R() * 0.12, sz = m === 2 ? 0.14 + R() * 0.16 : 0.6 + R() * 0.7;
+    let c = vari, metalli = 0;
+    if (muoto === null) {
+      const u = R();
+      if (m === 2 && u < 0.3) { c = [0.2, 0.12, 0.08]; metalli = 1; sx *= 1.6; sy *= 0.45; sz *= 0.45; }   // a bent rebar
+      else if (u < 0.12) c = [0.36, 0.355, 0.34];                                                           // bare concrete core
+      else if (u < 0.2) c = [vari[0] * 0.28, vari[1] * 0.26, vari[2] * 0.25];                               // charred
+    }
+    const hehku = kuuma && R() < kuuma ? 0.7 + R() * 0.3 : 0;
     this.romut.push({ x, y, z, vx, vy, vz, rx: R() * 6, ry: R() * 6, wx: (R() - 0.5) * (m ? 9 : 14), wz: (R() - 0.5) * (m ? 9 : 14), koko, sx, sy, sz,
-      vari: [vari[0] * tm, vari[1] * tm, vari[2] * tm], ika: 0, elin, lepo: false });
+      vari: [c[0] * tm, c[1] * tm, c[2] * tm], ika: 0, elin, lepo: false, hehku, metalli, jaahtyy: 0.6 + R() * 0.9 });
   }
 
   suuliekki(x, y, z, suunta, iso = false) {
@@ -874,7 +947,7 @@ export class Efektit {
           if (L === 'kytee') this.tuli.lisaa({ x: px, y: s.y + 0.15 + R() * 0.3, z: pz, vy: 0.05, vastus: 2, nousu: 0, elin: 1.2 + R() * 1.6, k0: 0.16 + R() * 0.2, k1: 0.1, a: 0.5 + 0.5 * R(), hav: 0.4, c0: [1, 0.36, 0.08], c1: [0.7, 0.1, 0.02], tuuli: 0 });
           // smoke: sooty fires pour it out black, clean ones burn it off, a smouldering one is all grey smoke
           const savua = L === 'kytee' ? 0.8 : 0.5 - 0.3 * q, harmaa = L === 'kytee' ? 0.2 : 0.06 + 0.1 * q;
-          if (R() < savua) this.savu.lisaa({ x: px, y: s.y + 1.4 + kk * 0.5, z: pz, vy: 2.4 + R() * 1.6, vastus: 0.15, nousu: 0.3, elin: 11 + R() * 8, k0: 1.3 + te, k1: 6 + te * 6, a: 0.45 + R() * 0.3, hav: 0.45, c0: [harmaa, harmaa * 0.93, harmaa * 0.85], c1: [0.3, 0.29, 0.28], tuuli: 1.7 });
+          if (R() < savua) this.savu.lisaa({ x: px, y: s.y + 1.4 + kk * 0.5, z: pz, vy: 2.4 + R() * 1.6, vastus: 0.15, nousu: 0.3, elin: 11 + R() * 8, k0: 1.3 + te, k1: 6 + te * 6, a: 0.45 + R() * 0.3, hav: 0.45, c0: [harmaa, harmaa * 0.93, harmaa * 0.85], c1: [0.3, 0.29, 0.28], tuuli: 1.4, katto: (s.katto ??= 50 + R() * 25) * 0.8 });
           if (R() < 0.025 * te) this.pilvet.lisaa({ x: px, y: s.y + 2.5, z: pz, vy: 2.6 + R(), vastus: 0.15, nousu: 0.25, elin: 9 + R() * 5, k0: 1 + te, k1: 3.5 + te * 3, a: 0.55 + R() * 0.3, hav: 0.5, c0: [0.06, 0.055, 0.05], c1: [0.22, 0.21, 0.2] });
         }
         if (L === 'kytee') {   // now and then a tongue finds air
@@ -896,18 +969,19 @@ export class Efektit {
         s.pylvas = (s.pylvas ?? R()) - dt;
         if (s.pylvas <= 0 && te > 0.45 && L !== 'pieni') {   // a tall dark column that can be seen from across the map
           s.pylvas = L === 'roihu' ? 0.8 : 1.1 + R() * 0.6;
-          this.savu.lisaa({ x: s.x, y: s.y + 4, z: s.z, vx: (R() - 0.5) * 0.6, vy: 4.2 + R(), vz: (R() - 0.5) * 0.6, vastus: 0.07, nousu: 0.12, elin: 24 + R() * 8, k0: 2.5, k1: 13 + te * 6, a: 0.3, hav: 0.55, c0: [0.07, 0.065, 0.06], c1: [0.33, 0.32, 0.31], tuuli: 1.6 });
+          this.savu.lisaa({ x: s.x, y: s.y + 4, z: s.z, vx: (R() - 0.5) * 0.6, vy: 4.2 + R(), vz: (R() - 0.5) * 0.6, vastus: 0.07, nousu: 0.12, elin: 24 + R() * 8, k0: 2.5, k1: 13 + te * 6, a: 0.3, hav: 0.55, c0: [0.07, 0.065, 0.06], c1: [0.33, 0.32, 0.31], tuuli: 1.3, katto: s.katto ??= 50 + R() * 25 });
         }
-        // its own light, in its own rhythm: fires stay the main light at night
-        s.valoAj = (s.valoAj ?? R() * 0.3) - dt;
-        if (s.valoAj <= 0 && teho > 0.3) {
-          const [vali, kesto, kirkkaus, vari] = L === 'roihu' ? [0.16 + R() * 0.14, 0.4 + R() * 0.15, 1100, q > 0.5 ? 0xff9a45 : 0xff7a2a]
-            : L === 'lepatus' ? [0.05 + R() * 0.1, 0.08 + R() * 0.09, 800, 0xff7424]
-              : L === 'pieni' ? [0.25 + R() * 0.25, 0.3, 320, 0xff8a3a]
-                : L === 'kytee' ? [0.6 + R() * 0.6, 0.8, 190, 0xd23a10] : [0.2 + R() * 0.2, 0.2, 520, 0xff8030];
-          s.valoAj = vali;
-          this.valo(s.x, s.y + 1, s.z, kirkkaus * teho * v * (0.8 + R() * 0.4), kesto, vari, false);
+        // at night the fire lights its own smoke from below: a dim warm glow hanging over it, pulsing with the fire
+        if (this.yo && L !== 'kytee') {
+          s.hehkuAj = (s.hehkuAj ?? R() * 0.2) - dt;
+          if (s.hehkuAj <= 0) {
+            s.hehkuAj = 0.16 / kuorma;
+            const kk = (2.6 + (s.sade || 1) * 2.2) * (0.8 + R() * 0.5) * s.koko;
+            this.tuli.lisaa({ x: s.x + (R() - 0.5) * s.sade, y: s.y + 1.5 + R() * 2.5 + kk * 0.3, z: s.z + (R() - 0.5) * s.sade, vy: 1.2, vastus: 0.5, elin: 0.7 + R() * 0.4, k0: kk, k1: kk * 1.4,
+              a: 0.04 * Math.min(1.2, te), hav: 0.3, c0: [0.95, 0.32 + 0.14 * q, 0.07], c1: [0.6, 0.14, 0.03], tuuli: 0.8 });
+          }
         }
+        // its own light: the steady fire lights (_paivitaPaloValot) follow s.voima, so every fire breathes in its own rhythm
       } else if (s.laji === 'ikkunapalo') {
         // a window: tongues pour out over the sill and curl up the facade, soot streams up the wall above it.
         // It grows in over a few seconds and gusts in its own rhythm (one window roars while the next only licks)
@@ -925,7 +999,8 @@ export class Efektit {
             vx: s.nx * ulos + TUULI.x * 0.5, vy: nuolee ? 3 + R() * 2.5 : 1.2 + R() * 1.6 * te, vz: s.nz * ulos + TUULI.z * 0.5,
             vastus: 1.5, nousu: 4.6, elin: 0.5 + R() * 0.5, k0: k, k1: k * 1.45, kuumuus: 0.52 + 0.25 * q + R() * 0.15, liekki: 0.9, savy: q * 2 - 1 });
           if (R() < 0.55) this.savu.lisaa({ x: s.x + s.nx * (0.6 + R() * 0.6) + sx * sv, y: s.y + 0.8 + R() * 0.6, z: s.z + s.nz * (0.6 + R() * 0.6) + sz * sv, vx: s.nx * 0.7, vy: 2.6 + R() * 1.4, vz: s.nz * 0.7, vastus: 0.3, nousu: 0.35,
-            elin: 6 + R() * 5, k0: 0.9, k1: 4.5 + te * 3, a: 0.5 + R() * 0.25, hav: 0.4, c0: [0.045, 0.04, 0.035], c1: [0.2, 0.19, 0.18], tuuli: 1.3 });
+            elin: 6 + R() * 5, k0: 0.9, k1: 4.5 + te * 3, a: 0.5 + R() * 0.25, hav: 0.4, c0: [0.045, 0.04, 0.035], c1: [0.2, 0.19, 0.18], tuuli: 1.1, katto: 40 });
+          if (this.yo && R() < 0.3) this.tuli.lisaa({ x: s.x + s.nx * 1.5, y: s.y + 2 + R() * 2, z: s.z + s.nz * 1.5, vy: 1, vastus: 0.5, elin: 0.8, k0: 3 + te * 2, k1: 5 + te * 2, a: 0.035 * te, hav: 0.3, c0: [0.95, 0.34, 0.08], c1: [0.6, 0.14, 0.03], tuuli: 0.8 });   // the window lights the smoke above it
           if (R() < (this.yo ? 0.35 : 0.15)) this.tuli.lisaa({ x: s.x + s.nx * 0.6, y: s.y + 0.3, z: s.z + s.nz * 0.6, vx: s.nx * 1.5 + (R() - 0.5), vy: 2.5 + R() * 3, vz: s.nz * 1.5 + (R() - 0.5), vastus: 0.35, nousu: 0.4,
             elin: 1.4 + R() * 1.8, k0: 0.1, k1: 0.04, a: 1, hav: 0.5, c0: [1, 0.75, 0.35], c1: [1, 0.28, 0.05], tuuli: 1.6 });
         }
@@ -954,7 +1029,7 @@ export class Efektit {
       k.t += dt;
       const u = Math.min(1, k.t / k.kesto), e = 1 - Math.pow(1 - u, 3);
       k.m.scale.setScalar(0.6 + k.R * e); k.m.scale.y *= k.litea ?? 0.7;
-      k.m.material.uniforms.uA.value = 1.6 * (1 - u) * (1 - u);
+      k.m.material.uniforms.uA.value = (this.yo ? 0.7 : 1.6) * (1 - u) * (1 - u);   // against a night sky the additive shell read as a glass dome
     }
     for (const r of this.renkaat) {
       if (r.t >= r.kesto) { r.m.visible = false; continue; }
@@ -990,11 +1065,13 @@ export class Efektit {
       M.compose(v, q, sv);
       this.romu.setMatrixAt(n, M);
       this.romu.setColorAt(n, col.setRGB(r.vari[0], r.vari[1], r.vari[2]));
+      this.aRomuHehku.array[n] = r.hehku ? r.hehku * Math.exp(-r.ika * r.jaahtyy) : 0; this.aRomuMetalli.array[n] = r.metalli || 0;
       n++;
     }
     this.romu.count = n;
     this.romu.instanceMatrix.needsUpdate = true;
     if (this.romu.instanceColor) this.romu.instanceColor.needsUpdate = true;
+    for (const a of [this.aRomuHehku, this.aRomuMetalli]) { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; }
     // tracers
     for (let i = this.jaljet.length - 1; i >= 0; i--) {
       const t = this.jaljet[i];
@@ -1021,6 +1098,7 @@ export class Efektit {
     if (this.jViivat.instanceColor) this.jViivat.instanceColor.needsUpdate = true;
     // lights
     this.valotHiipuvat(dt);
+    this._paivitaPaloValot(dt, kamera);
     this.tarisee = Math.max(0, this.tarisee - dt * 2.2);
   }
 }

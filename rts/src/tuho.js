@@ -21,6 +21,8 @@ import { SisusElama } from './sisuselama.js';
 import { Rontgen, RONTGEN, RONTGEN_YLA, RONTGEN_VARI, RONTGEN_HEHKU } from './rontgen.js';
 
 const MAX = TALO.max_reiat;
+const KERROS = 2.9;   // storey height for the floor-by-floor collapse
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const AIKA = { value: 0 };   // shared time uniform for the ember flicker
 
 const PALETTI = [
@@ -427,6 +429,22 @@ export class Tuho {
     this.ef.noki.lisaa(x, z, 5 + R() * 4);
   }
 
+  /** One more floor of a sinking building gives way: dust jets out all round at the crush line, chunks spill out. */
+  _kerrosPettaa(t, s) {
+    const b = t.bbox, rx = (b.x1 - b.x0) / 2, rz = (b.z1 - b.z0) / 2, y = t.leikkaus + 0.6, n = Math.round(clamp((rx + rz) * 1.5, 20, 80));
+    const c = [t.vari[0] * 0.5 + 0.05, t.vari[1] * 0.49 + 0.05, t.vari[2] * 0.47 + 0.045];
+    for (let i = 0; i < n; i++) {
+      const a = R() * 6.283, px = t.x + Math.cos(a) * rx * 1.02, pz = t.z + Math.sin(a) * rz * 1.02, nop = 9 + R() * 9;
+      if (!this._sisalla(t, px - Math.cos(a) * 1.5, pz - Math.sin(a) * 1.5)) continue;
+      this.ef.savu.lisaa({ x: px, y: y + R() * 1.4, z: pz, vx: Math.cos(a) * nop, vy: 0.3 + R(), vz: Math.sin(a) * nop, vastus: 1.6, nousu: 0.15,
+        elin: 6 + R() * 6, k0: 1.6, k1: 6.5 + R() * 4.5, a: 0.55, hav: 0.35, c0: c, c1: [c[0] * 1.08, c[1] * 1.08, c[2] * 1.08], maa: true, tuuli: 0.6 });
+      if (i % 6 === 0) this.ef.pilvet.lisaa({ x: px, y: y + 0.5, z: pz, vx: Math.cos(a) * nop * 0.7, vy: 0.6 + R(), vz: Math.sin(a) * nop * 0.7, vastus: 1.4, nousu: 0.08,
+        elin: 5 + R() * 4, k0: 1.4, k1: 3.5 + R() * 2, a: 0.6, hav: 0.4, litea: 0.7, c0: c, c1: [c[0] * 1.1, c[1] * 1.1, c[2] * 1.1], maa: true });
+      if (i % 4 === 0) this.ef.romuKappale(px, y + R(), pz, Math.cos(a) * (3 + R() * 6), 1 + R() * 3, Math.sin(a) * (3 + R() * 6), 0.18 + R() * 0.4, t.vari, 22);
+    }
+    this.ef.tarisee = Math.min(3, this.ef.tarisee + 0.45 * (1 - s * 0.5));
+  }
+
   /** Fire spreads window to window from the fires inside (käyttäjä 17.12.: "tuleen varsinkin"): flames lash out of
    *  the windows nearest the fires, one more every few seconds, and die with the fires or the wall they are in. */
   _ikkunaPalot(t, dt) {
@@ -447,6 +465,7 @@ export class Tuho {
       const d = Math.min(...palot.map((p) => Math.hypot(p.x - w.x, (p.y - w.y) * 1.6, p.z - w.z)));
       if (d > 13 || lista.some((q) => Math.hypot(q.x - w.x, q.y - w.y, q.z - w.z) < 2.5) || this.k.poissa(t, w.x, w.y, w.z)) continue;
       lista.push(this.ef.lahde({ laji: 'ikkunapalo', x: w.x, y: w.y, z: w.z, nx: w.nx, nz: w.nz, teho: clamp(0.5 + vaurio, 0.5, 1.2) }));
+      if (R() < 0.7) this._lasisade(w, w.nx, w.nz);   // the heat bursts the pane
       return;
     }
   }
@@ -716,7 +735,7 @@ export class Tuho {
     t.raunio = clamp(korkeus * 0.3, 2.2, 6.5);
     // the cut cap on top of the ground floor would look like a roof: hide it
     for (const m of [...t.ala, ...t.koko]) for (const mat of (Array.isArray(m.material) ? m.material : [m.material])) if (/Leikkaus/.test(mat.name)) mat.visible = false;
-    const c = { t, tapa, ika: 0, kesto: 3.2 + korkeus * 0.06, kallistus: new THREE.Vector3(R() - 0.5, 0, R() - 0.5).normalize(), kulma: 0.04 + R() * 0.1, raunioTehty: false };
+    const c = { t, tapa, ika: 0, kesto: 3.6 + korkeus * 0.08, kallistus: new THREE.Vector3(R() - 0.5, 0, R() - 0.5).normalize(), kulma: 0.04 + R() * 0.1, raunioTehty: false };
     this.romahtavat.push(c);
     const vaalea = [t.vari[0] * 0.6 + 0.32, t.vari[1] * 0.6 + 0.3, t.vari[2] * 0.6 + 0.28];
     if (tapa === 'vajoaa') this.ef.romahdus(t, vaalea, t.vari);
@@ -950,7 +969,11 @@ export class Tuho {
       c.ika += dt;
       const t = c.t;
       const s = clamp(c.ika / c.kesto, 0, 1);
-      const pudotus = s * s * (t.korkeus - t.leikkaus + 3);
+      // floor by floor (BRIEF: "kerroksittainen lysähdys"): the upper part hangs a moment on each floor, then that floor
+      // gives way and it drops one storey in a jolt; every floor that goes blows dust and debris out at the crush line
+      const H = t.korkeus - t.leikkaus + 3, tasainen = s * s * H, kerrokset = tasainen / KERROS, nK = Math.floor(kerrokset);
+      const pudotus = Math.min(H, (nK + smoothstep(0.3, 1, kerrokset - nK)) * KERROS * 0.75 + tasainen * 0.25);
+      if (nK > (c.kerros ?? 0) && s < 0.97) { c.kerros = nK; this._kerrosPettaa(t, s); }
       const kulma = s * c.kulma;
       t.u.uLasku.value = pudotus;
       if (!t.yla.length) t.u.uPalaN.value = 0;
