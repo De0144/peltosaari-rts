@@ -31,7 +31,7 @@ const FS = /* glsl */`
 uniform sampler2D tKuva; uniform sampler2D tHehku; uniform vec2 uKoko; uniform float uTilt; uniform float uAika;
 uniform float uFilmi; uniform vec2 uPyyhkaisy;
 uniform sampler2D tSyvyys; uniform float uAukko; uniform float uFokus; uniform float uValotus; uniform int uSavy;   // photo mode
-uniform sampler2D tZ; uniform vec3 uZ; uniform float uKolo;   // scene depth, (1/near, 1/near - 1/far, radians per pixel), crease strength
+uniform sampler2D tZ; uniform vec3 uZ; uniform float uKolo; uniform float uPienet;   // scene depth, (1/near, 1/near - 1/far, radians per pixel), crease strength
 float kaanteisZ(vec2 p){ return uZ.x - texture2D(tZ, p).r * uZ.y; }   // 1 / view distance: linear across the screen on any flat surface
 /** Change of slope across the pixel along one screen axis (0 on flat surfaces): > 0 a ridge towards the camera, < 0 a valley. */
 float taite(vec2 p, vec2 askel, float keski, float pikselit){
@@ -39,6 +39,13 @@ float taite(vec2 p, vec2 askel, float keski, float pikselit){
   float ero = max(abs(a - keski), abs(b - keski)) / keski;                      // relative depth step to a neighbour
   float pinta = 1.0 - smoothstep(0.004 * pikselit, 0.012 * pikselit, ero);      // 0 at a silhouette: no outlines
   return -(a + b - 2.0 * keski) / (keski * uZ.z * pikselit) * pinta;
+}
+/** 1 when the surface stops being one flat face (a crease or a silhouette) within matka pixels of p along s. */
+float katko(vec2 p, vec2 s, float keski, float matka){
+  float m = kaanteisZ(p + s * 0.5), e = kaanteisZ(p + s);
+  float reuna = smoothstep(0.004 * matka, 0.012 * matka, max(abs(m - keski), abs(e - keski)) / keski);
+  float mutka = abs(keski + e - 2.0 * m) / (keski * uZ.z * matka * 0.5);
+  return max(reuna, smoothstep(0.3, 0.7, mutka));
 }
 uniform vec4 uAallot[8]; uniform float uAaltoSiemen[8]; uniform int uAaltoja; uniform float uSalama; uniform float uHehku;
 varying vec2 vUv;
@@ -100,6 +107,14 @@ void main(){
       float t1 = taite(uv, vec2(px.x, 0.0), keski, 1.0) + taite(uv, vec2(0.0, px.y), keski, 1.0);
       float t3 = taite(uv, vec2(3.0 * px.x, 0.0), keski, 3.0) + taite(uv, vec2(0.0, 3.0 * px.y), keski, 3.0);
       float t = t1 * t3 > 0.0 ? sign(t1) * min(abs(t1), abs(t3) * 1.6) : 0.0;
+      // only things of building size get lines: where the surface breaks on both sides within 1.6 m (flying debris,
+      // rubble chunks, poles, people, crown facets) the line fades, or close-ups look drawn
+      if (abs(t) > 0.4 && uPienet > 0.0) {
+        float L = 2.0 * floor(clamp(1.6 * keski / uZ.z, 4.0, 40.0) * 0.5 + 0.5);   // 1.6 m in whole, even pixels
+        vec2 sx = vec2(L * px.x, 0.0), sy = vec2(0.0, L * px.y);
+        float pieni = max(katko(uv, -sx, keski, L) * katko(uv, sx, keski, L), katko(uv, -sy, keski, L) * katko(uv, sy, keski, L));
+        t *= 1.0 - pieni * uPienet;
+      }
       float haipyy = 1.0 - smoothstep(0.0012, 0.0004, keski);   // fades out beyond about 1.5 km
       c *= 1.0 + (smoothstep(0.4, 1.6, t) * 0.34 - smoothstep(0.4, 1.6, -t) * 0.42) * uKolo * haipyy;
     }
@@ -157,11 +172,12 @@ export class Jalki {
       uAallot: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uAaltoSiemen: { value: new Array(8).fill(0) }, uAaltoja: { value: 0 }, uSalama: { value: 0 }, uHehku: { value: 0.65 },
       uFilmi: { value: 0 }, uPyyhkaisy: { value: new THREE.Vector2() },
       tSyvyys: { value: null }, uAukko: { value: 0 }, uFokus: { value: 50 }, uValotus: { value: 1 }, uSavy: { value: 0 },
-      tZ: { value: null }, uZ: { value: new THREE.Vector3(1, 1, 0.001) }, uKolo: { value: 0 },
+      tZ: { value: null }, uZ: { value: new THREE.Vector3(1, 1, 0.001) }, uKolo: { value: 0 }, uPienet: { value: 1 },
     });
     this.mat.toneMapped = true;
     this.filmi = false;                              // cinema grain + vignette
     this.kolo = 1;                                   // crease lines (0 = off)
+    this.pienet = 1;                                 // 1 = no lines on small things (debris, rubble, poles)
     this.pyyhkaisy = this.mat.uniforms.uPyyhkaisy.value;
     this.kuva = null;                                // photo mode: {aukko, fokus, valotus, savy}
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
@@ -259,7 +275,7 @@ export class Jalki {
     if (!this.aoPaalla || !this.ao) { this.r.setRenderTarget(this.rt); this.r.render(scene, kamera); }
     // creases need the scene depth, which only the ambient occlusion path keeps
     const z = this.aoPaalla && this.ao ? this.ao.beautyRenderTarget?.depthTexture : null;
-    u.tZ.value = z || null; u.uKolo.value = z ? this.kolo : 0;
+    u.tZ.value = z || null; u.uKolo.value = z ? this.kolo : 0; u.uPienet.value = this.pienet;
     if (z) u.uZ.value.set(1 / kamera.near, 1 / kamera.near - 1 / kamera.far, 2 * Math.tan(kamera.fov * Math.PI / 360) / u.uKoko.value.y);
     // bloom: bright pass at 1/4 resolution, two blur iterations
     this._ajaa(this.kirkas, this.hA);
