@@ -123,13 +123,15 @@ export class Ohjus {
     const puoli = R() < 0.5 ? 1 : -1;
     const kulmat = (seina ? [0.65, -0.65, 0.95, -0.95, 0.35, -0.35, 0] : [0, 0.5, -0.5, 1, -1, 1.7, -1.7, 3.14]).map((a) => perus + a * puoli);
     let paras = null, lahin = Infinity;   // if every approach is blocked: the one that gets closest to the target
-    for (const h2 of seina ? [34, 55, 90] : [55, 80, 110]) {
+    // low skimming runs first; if cars, trees or a neighbour block every one, steep terminal dives (top attack) that
+    // come down over the obstacles onto the wall or roof
+    for (const [h2, et2] of seina ? [[34, 70], [55, 70], [90, 70], [125, 34], [175, 22]] : [[55, 70], [80, 70], [110, 70], [165, 26]]) {
       for (const a of kulmat) {
         const ax = Math.cos(a), az = Math.sin(a);
         const rata = new THREE.CubicBezierCurve3(
           new THREE.Vector3(T.x + ax * 470, Math.max(80, h2 + 25), T.z + az * 470),
           new THREE.Vector3(T.x + ax * 250, h2 + 18, T.z + az * 250),
-          new THREE.Vector3(T.x + ax * 70, T.y + h2 * 0.85, T.z + az * 70),
+          new THREE.Vector3(T.x + ax * et2, T.y + h2 * (et2 < 50 ? 0.7 : 0.85), T.z + az * et2),
           T.clone());
         // the last stretch (where the flight tests for obstacles) must not clip anything else
         let ohi = 0, e = rata.getPoint(0.45);

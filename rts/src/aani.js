@@ -198,6 +198,7 @@ export const AANET = {
   a10_lahestyminen: { bussi: 'rajahdys', max: 1, prio: 5, valimatka: 3, kaiku: 0.15, heij: 0.2, kerrokset: [{ t: v2('a10_lahestyminen', 2), db: -4 }] },
   a10_tykki: { bussi: 'ase', max: 2, prio: 6, valimatka: 0.8, kaiku: 0.3, heij: 0.8, kerrokset: [{ t: v2s('a10_tykki', 2, 4), db: 6 }] },
   a10_ylilento: { bussi: 'ase', max: 1, prio: 5, valimatka: 3, kaiku: 0.2, heij: 0.3, kerrokset: [{ t: v2('a10_ylilento', 2), db: -1, huipusta: 0.6 }] },
+  a10_kaarto: { bussi: 'ase', max: 1, prio: 4, valimatka: 3, kaiku: 0.25, heij: 0.3, kerrokset: [{ t: v2('a10_kaarto'), db: -1, nop: [0.95, 1.05] }] },   // breaking away, flares out
   pommi_vihellys: { bussi: 'rajahdys', max: 3, prio: 6, valimatka: 0.3, kaiku: 0.1, heij: 0.2, kerrokset: [{ t: liput(v2('pommi_vihellys', 3), 'r'), db: -6 }] },
   isopommi: { bussi: 'rajahdys', max: 3, prio: 6, valimatka: 0.15, kaiku: 0.25, heij: 0.35, kerrokset: [
     { t: v2('isopommi', 3), db: 2.5 },
@@ -231,7 +232,7 @@ export const AANET = {
     { t: v2('ruumis_lentaa'), db: -9, et: [0, 0, 40, 80], nop: [0.8, 1] },
   ] },
   ruumis_putoaa: { bussi: 'ihmiset', max: 3, prio: 2, valimatka: 0.08, kaiku: 0.2, heij: 0.4, kerrokset: [{ t: v2('ruumis_putoaa'), db: -6, nop: [0.85, 1.1], pituus: 0.7 }] },
-  pako: { bussi: 'ihmiset', max: 2, prio: 2, valimatka: 1.2, kaiku: 0.5, heij: 0.7, kerrokset: [{ t: v2('pako'), db: -1, nop: [0.95, 1.06], verho: [0.25, 3.2, 1.4] }] },
+  pako: { bussi: 'ihmiset', max: 2, prio: 2, valimatka: 3, kaiku: 0.5, heij: 0.7, kerrokset: [{ t: v2('pako'), db: -1, nop: [0.95, 1.06], verho: [0.25, 3.2, 1.4] }] },
   // emergency services (aani_ajoneuvot.js)
   sireeni_poliisi: { silmukka: true, kerrokset: [{ t: v2s('sireeni_poliisi', 1) }] },
   sireeni_ambulanssi: { silmukka: true, kerrokset: [{ t: v2s('sireeni_ambulanssi', 2) }] },
@@ -267,7 +268,6 @@ export const AANET = {
   tuuli: { silmukka: true, stereo: true, kerrokset: [{ t: v2('ymparisto_tuuli', 2) }] },
   kortteli: { silmukka: true, stereo: true, kerrokset: [{ t: v2('ymparisto_kortteli', 2) }] },
   huudot_kaukaa: { silmukka: true, stereo: true, kerrokset: [{ t: v2a('huudot_kaukaa', 2, 3) }] },
-  sota_kova: { silmukka: true, stereo: true, kerrokset: [{ t: v2a('sota_kova', 1, 3) }] },
   sota_hiljainen: { silmukka: true, stereo: true, kerrokset: [{ t: v2a('sota_hiljainen', 1, 3) }] },
   radio: { bussi: 'ui', max: 1, prio: 3, kerrokset: [{ t: v2('radio'), db: -14 }] },
   radio_hairio: { bussi: 'ui', max: 1, prio: 3, kerrokset: [{ t: v2('radio_hairio'), db: -16 }] },
@@ -292,6 +292,7 @@ const ILMA = {
   a10_lahestyminen: { vahint: 0.5, viive: 0, fc: 6000 },
   a10_tykki: { vahint: 0.9, viive: 0, fc: 6000, katko: 1.32 },        // loud wherever you are, at once (käyttäjä 17.12.)      // iskut.js fires for 46 x 0.028 s
   a10_ylilento: { vahint: 0.6, viive: 0, fc: 7000 },
+  a10_kaarto: { vahint: 0.45, viive: 0, fc: 6000 },
   pommi_vihellys: { vahint: 0.5, viive: 0, fc: 8000, loppuun: 1.6 },   // seconds to the impact unless o.kesto says
   isopommi: { vahint: 0.3, viive: 1.25, fc: 1200 },
   ohjus_laukaisu: { vahint: 0.3, viive: 0.3, fc: 3000 },
@@ -973,6 +974,8 @@ export class Aani {
   isku(nimi, x = null, z = null, o = {}) {
     if (typeof o === 'number') o = { voima: o };
     if (nimi === 'drooni_hurina') return this._drooni(x, z, o);
+    if (nimi === 'uav_lukko') return this._uavLukko(o);
+    if (nimi === 'hellfire_laukaisu') return this._hellfire(o);
     const s = ILMA[nimi];
     if (!s || this.ctx.state !== 'running') return 0;
     if (o.viive > 0.4 && this.peli) { this._myohemmin(o.viive, () => this.isku(nimi, x, z, { ...o, viive: 0 })); return 1; }
@@ -990,6 +993,7 @@ export class Aani {
       r.t = t; r.n = 0;
     }
     if (nimi === 'pako') o = { ...o, voima: clamp(0.35 + 0.05 * (o.n || 1), 0.35, 1.1) };
+    else if (nimi === 'ruumis_repeaa') o = { ...o, voima: clamp(0.6 + 0.3 * (o.voima ?? 1), 0.7, 1.2) };   // 0.8..2 from the blast
     else if (nimi === 'veri_suihku' || nimi === 'ruumis_putoaa') o = { ...o, voima: clamp(0.45 + 0.55 * (o.voima ?? 1), 0.45, 1) };
     if (nimi === 'muuntamo') { const v = clamp(o.voima ?? 0.7, 0.2, 1); o = { ...o, voima: 0.6 + 0.5 * v, verho: [0.005, 0.7 + 1.7 * v, 0.4], hurina: 0.9 + 1.7 * v }; }
     let p = null;
@@ -1107,12 +1111,20 @@ export class Aani {
     return ok ? 1 : 0;
   }
   /** One 30 mm shell bursting: a sharp crack and spray, the walls nearby answering; cheap, there are dozens. */
-  _tykki30(x, z, pinta) {
+  _tykki30(x, z, pinta, taloPinta = 'betoni') {
     const p = this._paikka(x, z), nyt = this.ctx.currentTime;
     if (p.g < 0.004) return;
-    this._aani(this.puskurit.get('_pamaus_' + ((R() * 4) | 0)), p, { avain: '_t30', bussi: 'rajahdys', gain: p.g * dB(-7), nopeus: vali(0.55, 0.75), viive: 0, heij: 0.8, kaiku: 0.4, prio: 3 });
-    this.soita('rajahdys_pieni', x, z, { voima: 0.75, nopeus: vali(1.2, 1.4), pinta, p });
-    if (R() < 0.45) this.soita(pinta === 'talo' ? 'seina_betoni' : 'pinta_asfaltti', x, z, { voima: 0.8, viive: 0.12 });
+    // a wall answers sharp and hard (higher crack, the wall's own material, glass, slabs); open ground thuds deeper and
+    // throws its own surface: dirt and turf, gravel, asphalt chips; water just splashes
+    const talo = pinta === 'talo', vesi = pinta === 'vesi', pehmea = pinta === 'nurmi' || pinta === 'sora';
+    this._aani(this.puskurit.get('_pamaus_' + ((R() * 4) | 0)), p, { avain: '_t30', bussi: 'rajahdys', gain: p.g * dB(talo ? -6 : pehmea ? -9 : -7), nopeus: talo ? vali(0.75, 0.95) : pehmea ? vali(0.45, 0.6) : vali(0.55, 0.75), viive: 0, heij: talo ? 1 : 0.8, kaiku: 0.4, prio: 3 });
+    if (vesi) { this.soita('vesi', x, z, { voima: 0.6, nopeus: 1.3, p }); this._aktiivisuus(x, z, 0.5); return; }
+    this.soita('rajahdys_pieni', x, z, { voima: talo ? 0.65 : 0.75, nopeus: talo ? vali(1.35, 1.55) : vali(1.1, 1.3), pinta, p });
+    if (talo) {
+      this.soita(taloPinta === 'puu' ? 'puu_isku' : 'seina_' + ({ tiili: 'tiili', pelti: 'pelti' }[taloPinta] || 'betoni'), x, z, { voima: 0.95, viive: 0.04 });   // wooden sheds splinter
+      if (R() < 0.3) this.soita('lasi', x, z, { voima: 0.7, viive: 0.03 + R() * 0.08 });
+      if (R() < 0.25) this.soita('betoni_pala', x, z, { voima: 0.8, viive: 0.25 + R() * 0.3 });
+    } else if (R() < 0.6) this.soita({ nurmi: 'pinta_nurmi', sora: 'pinta_sora' }[pinta] || 'pinta_asfaltti', x, z, { voima: 0.85, viive: 0.1 });
     if (nyt - (this._t30Kaiku ?? -9) > 0.8) { this._t30Kaiku = nyt; this._valikaiku('tykki', x, z, true); }   // once per burst
     if (p.deff < 120 && nyt - (this._t30Isku ?? -9) > 0.25) { this._t30Isku = nyt; this._subIsku(0.35 * (1 - p.deff / 120) + 0.1, 0.25, p.viive); }
     this._aktiivisuus(x, z, 0.5);
@@ -1134,6 +1146,30 @@ export class Aani {
     B.am.gain.setTargetAtTime(0.65 + 0.35 * R(), t, 0.08);                       // the hiss breathes
     if (uav && R() < 0.06) this._squelch();
     if (!uav && B.g.gain.value < 0.0005) { B.s.stop(); for (const n of [B.s, B.g, B.am]) n.disconnect(); this._kohinaBed = null; }
+  }
+  /** The operator's console: two rising beeps when a target locks (three on a person), one low one when it lets go. */
+  _uavLukko(o) {
+    if (this.ctx.state !== 'running') return 0;
+    const paalla = o.paalla !== false, f = paalla ? [1180, 1580, 1580] : [760], n = paalla ? (o.mies ? 3 : 2) : 1;
+    for (let i = 0; i < n; i++) this._piippaus(f[i], 0.055, i * 0.085, dB(paalla ? -27 : -30));
+    return 1;
+  }
+  _piippaus(taaj, kesto, viive, taso) {
+    const ctx = this.ctx, t = ctx.currentTime + viive, os = ctx.createOscillator(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    os.type = 'square'; os.frequency.value = taaj; bp.type = 'bandpass'; bp.frequency.value = taaj; bp.Q.value = 3;   // a small console speaker
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(taso, t + 0.004); g.gain.setValueAtTime(taso, t + kesto); g.gain.linearRampToValueAtTime(0, t + kesto + 0.012);
+    os.connect(bp); bp.connect(g); g.connect(this.bussit.ui); os.start(t); os.stop(t + kesto + 0.03);
+    os.onended = () => { for (const q of [os, bp, g]) q.disconnect(); };
+  }
+  /** A Hellfire leaves the drone (UAV view only; elsewhere the caller falls back to ohjus_laukaisu at the target): the
+   *  operator hears a release tone, a key-up, and the motor far up and away; then nothing until the impact (o.lento s). */
+  _hellfire(o) {
+    if (!document.body.classList.contains('droonissa') || this.ctx.state !== 'running') return 0;
+    this._piippaus(980, 0.16, 0, dB(-28));
+    if (o.laser) this._piippaus(1980, 0.04, 0.22, dB(-33));            // laser designation confirmed
+    this._squelch();
+    this.soita('ohjus_laukaisu', null, null, { voima: 0.22, nopeus: 0.8, viive: 0.12 });
+    return 1;
   }
   /** A radio key-up: a click and a burst of hiss, now and then. */
   _squelch() {
@@ -1185,7 +1221,7 @@ export class Aani {
 
   /** Explosion. k = size (RAJAHTEET.voima), pinta = surface, laji = explosive (efektit.rajahdys). */
   rajahdys(x, z, k, pinta = 'nurmi', laji = null, taloPinta = 'betoni') {
-    if (laji === 'tykki30') return this._tykki30(x, z, pinta);
+    if (laji === 'tykki30') return this._tykki30(x, z, pinta, taloPinta);
     let avain = k < 0.6 ? 'rajahdys_pieni' : k < 1.4 ? 'rajahdys' : 'rajahdys_iso';
     if (laji === 'romu') avain = 'auto_rajahdys';
     if (pinta === 'vesi') avain = 'vesi';
@@ -1215,7 +1251,7 @@ export class Aani {
     // what the blast throws: the surface rains back down a moment later, walls shed their material (suunnitelma B 3.7)
     if (p.deff < 170) {
       const sade = { asfaltti: 'pinta_asfaltti', kiveys: 'pinta_asfaltti', nurmi: 'pinta_nurmi', sora: 'pinta_sora' }[pinta]
-        || (pinta === 'talo' ? 'seina_' + ({ tiili: 'tiili', pelti: 'pelti' }[taloPinta] || 'betoni') : null);
+        || (pinta === 'talo' ? (taloPinta === 'puu' ? 'puu_isku' : 'seina_' + ({ tiili: 'tiili', pelti: 'pelti' }[taloPinta] || 'betoni')) : null);
       if (sade) this.soita(sade, x, z, { voima: clamp(0.5 + k * 0.4, 0.5, 1.3), viive: 0.1 + R() * 0.2 });
       let lasia = false;
       if (pinta === 'talo' && R() < 0.6) { this.soita('lasi', x, z, { viive: 0.04 + R() * 0.12 }); lasia = true; }
@@ -1365,6 +1401,11 @@ export class Aani {
       this.soita('romahdus_isku', lx, lz, { voima: 0.6, viive: kesto, nopeus: 1.15 });
       this.soita('betoni_pala', lx, lz, { voima: 1.2, viive: kesto + 0.15 });
       this.soita('romusade', lx, lz, { voima: 0.8, viive: kesto + 0.25 });
+      for (const [d, k] of [[0.13, 0.75], [0.33, 0.95]]) {   // the top and middle that snapped off come down just after
+        const qx = x + dx * h * k, qz = z + dz * h * k;
+        this.soita('seina_tiili', qx, qz, { voima: 0.9, viive: kesto + d, nopeus: 1.1 });
+        this.soita('betoni_pala', qx, qz, { voima: 0.9, viive: kesto + d + 0.05 });
+      }
       const p = this._paikka(lx, lz);
       if (p.deff < 150) this._subIsku(0.45 * (1 - p.deff / 150) + 0.1, 0.5, p.viive + kesto);
       return 1;
@@ -1799,9 +1840,9 @@ export class Aani {
     const t = this.ctx.currentTime, zoom = clamp((this.korva.E - 100) / 400, 0, 1);
     const kova = clamp(this.akt.kauko / 8 + this.akt.lahi / 30, 0, 1);
     const huudot = clamp(this.akt.lahi / 14 + this.akt.kauko / 30, 0, 1);
-    const hil = this._tausta('sota_hiljainen'), kov = this._tausta('sota_kova'), huu = this._tausta('huudot_kaukaa');
+    const hil = this._tausta('sota_hiljainen'), huu = this._tausta('huudot_kaukaa');
     if (hil) hil.g.gain.setTargetAtTime(dB(-17) * (1 - 0.65 * kova), t, 2);
-    if (kov) kov.g.gain.setTargetAtTime(dB(-17) * kova * (0.35 + 0.65 * zoom), t, 1.5);
+    // sota_kova is gone (judge 2): its baked battle never matched the game; the matto_* beds below follow real fire
     if (huu) huu.g.gain.setTargetAtTime(dB(-19) * huudot, t, 1.5);
     const sade = this._tausta('sade'), tuuli = this._tausta('tuuli'), kort = this._tausta('kortteli');
     const sataa = !!(this.ef && this.ef.sade), yo = !!(this.ef && this.ef.yo);

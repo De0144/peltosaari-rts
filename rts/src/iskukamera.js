@@ -62,6 +62,7 @@ export function iskutehoste(X, laji, p, d, talo, vaihe) {
           const q = P.kartta.osuma(p.x + m.x * 45, y2, p.z + m.z * 45, p.x, y2, p.z, null, true);
           if (!q || q.talo !== talo) continue;
           P.tuho.lisaaReika(talo, q.piste, 2.4);
+          ohjus._vaiheet(talo, q.piste, m);   // and both facades go on breaking up in steps, like a missile hit (panels, fire, falling rubble)
           S.kartio({ keskus: q.piste, akseli: _v.set(m.x, 0.22, m.z), leveys: 0.5, n: 70, v0: 8, v1: 27, koko0: 0.1, koko1: 0.95, vari: talo.vari, vana: 0.14, kuuma: 0.1, hajakeskus: 2.5 });
           for (let i = 0; i < 12; i++) {
             const v = 6 + R() * 14;
@@ -122,7 +123,7 @@ export class Iskukamera {
       katse.copy(kone).addScaledVector(eteen, 26); katse.y -= 9;
     };
     if (c.laji === 'a10') {
-      if (k.s < -196) jahti(lerp(60, 38, clamp((k.s + 430) / 234, 0, 1)), 15);
+      if (k.s < -222) jahti(lerp(60, 38, clamp((k.s + 430) / 208, 0, 1)), 15);
       else {
         // the strafe walks towards the camera and the plane comes over it
         c.paikka ||= this._paikka(suunta, [0.7, -0.7, 0.45, -0.45, 1.05, -1.05, 1.5], [46, 60, 36, 80], [11, 16, 24, 40, 55]);

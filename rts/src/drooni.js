@@ -196,7 +196,7 @@ export class Drooni {
 
   /** Tracking gate: locks the sensor on what is under the reticle (a man or a vehicle within a few metres, else the spot). */
   _lukitse() {
-    if (this.lukko) { this.lukko = null; return; }
+    if (this.lukko) { this.lukko = null; this.X.P.peli.aani?.isku?.('uav_lukko', null, null, { paalla: false }); return; }
     const a = this.tahtays;
     if (!a) return;
     let paras = null, pd = 5;
@@ -205,6 +205,7 @@ export class Drooni {
       const d = Math.hypot(u.x - a.x, u.z - a.z);
       if (d < pd) { pd = d; paras = u; }
     }
+    this.X.P.peli.aani?.isku?.('uav_lukko', null, null, { paalla: true, mies: !!paras });   // operator's console: a soft telemetry tone
     this.lukko = { x: paras ? paras.x : a.x, y: paras ? (paras.y || 0) + 1 : a.y, z: paras ? paras.z : a.z, u: paras, talo: paras ? null : a.talo, normaali: paras ? null : a.normaali, t: 0, vx: 0, vz: 0 };
   }
 
@@ -333,7 +334,8 @@ export class Drooni {
     const rata = new THREE.QuadraticBezierCurve3(alku, keski, loppu);
     malli.position.copy(alku);
     this.ammukset.push({ hellfire: true, rata, t: 0, T: LENTOH, malli, p: alku.clone(), matka: 0, lukko: this.lukko });
-    P.peli.aani?.isku?.('ohjus_laukaisu', loppu.x, loppu.z);
+    // heard in the operator's room, not at the target (the old launch sound until the sound module has this one)
+    if (!P.peli.aani?.isku?.('hellfire_laukaisu', null, null, { lento: LENTOH, laser: !!this.lukko })) P.peli.aani?.isku?.('ohjus_laukaisu', loppu.x, loppu.z);
   }
 
   _ammu30() {
@@ -440,11 +442,11 @@ export class Drooni {
     const p = q.p, talo = q.talo && !q.talo.romahtanut ? q.talo : null;
     if (q.eka) this.viimeisinViive = peli.aika - q.alku;   // shot to first impact, game seconds (for tests)
     // a light blast (the game's own effect skipped): damage, civilians and gore go through peli's blast listeners as usual
-    this._pamahdus(p.x, p.y, p.z, talo ? 'talo' : P.kartta.pinta(p.x, p.z), talo ? q.n : null, talo?.vari, q.d);
+    this._pamahdus(p.x, p.y, p.z, talo ? 'talo' : P.kartta.pinta(p.x, p.z), talo ? q.n : null, talo?.vari, q.d, talo?.pinta);
     peli._rajahda('tykki30', p.x, p.y, p.z, 0, talo, talo ? q.n : null, null, null, true);
   }
 
-  _pamahdus(x, y, z, pinta, n, vari, d) {
+  _pamahdus(x, y, z, pinta, n, vari, d, seina) {
     const { P, sirpaleet } = this.X, ef = P.ef;
     const talossa = pinta === 'talo' && n;
     const nx = talossa ? n.x : 0, ny = talossa ? n.y : 1, nz = talossa ? n.z : 0;
@@ -473,7 +475,7 @@ export class Drooni {
     ef.salamat.push({ x, y: y + 0.5, z, t: 0, kesto: 0.06, voima: 0.07 });
     ef.tarisee = Math.min(2.5, ef.tarisee + 0.1);
     if ((this._pamahdukset = (this._pamahdukset || 0) + 1) % 2) ef.valo(x, y, z, 1400, 0.12);
-    ef.aani?.rajahdys?.(x, z, 0.32, talossa ? 'talo' : pinta, 'tykki30');
+    ef.aani?.rajahdys?.(x, z, 0.32, talossa ? 'talo' : pinta, 'tykki30', talossa ? seina : undefined);   // the wall's material: 'tiili' | 'pelti' | 'betoni'
   }
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();

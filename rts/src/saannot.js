@@ -173,7 +173,7 @@ export const PIIPPU = {
   kanto: 4.5,             // m of stump left standing
   sysays: 0.12,           // rad/s the blast gives it to start with
   katkeaa: [0.45, 0.8],   // hinge angles (rad) at which the top third and the middle snap off
-  kesto: 4.3,             // s from the start to the first length landing (for the sound)
+  kesto: 4.6,             // s from the start to the first length landing (for the sound; measured 4.6, the snapped pieces 4.73 and 4.93)
 };
 
 // Burning cars (autopalo.js): the fire jumps to the cars parked beside it, so a row goes up one by one.

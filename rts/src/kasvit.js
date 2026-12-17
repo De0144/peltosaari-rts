@@ -88,6 +88,15 @@ class Rakentaja {
       this.idx.push(a, c, b, b, c, d);
     }
   }
+  /** A dark leafy core (smooth ellipsoid): fills the gaps between the cards and keeps the crown solid far away. */
+  pallo(c, r, vari) {
+    const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, i0 = this.pos.length / 3;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.85 + 0.3 * Math.abs(Math.sin(x * 5.1 + y * 3.7 + z * 4.3)), v = 0.75 + 0.5 * (y * 0.5 + 0.5);
+      this.pos.push(c[0] + x * r[0] * k, c[1] + y * r[1] * k, c[2] + z * r[2] * k); this.nor.push(x, y, z); this.col.push(vari[0] * v, vari[1] * v, vari[2] * v);
+      this.idx.push(i0 + i);
+    }
+  }
   geo() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -106,7 +115,8 @@ const norm = (v) => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] 
 const risti = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 /** Crown of leaf cards on a set of ellipsoid lobes [{c, r, paino}]. */
-function latvus(L, r, lohkot, lkm, koko, savy, laatta = 0) {
+function latvus(L, r, lohkot, lkm, koko, savy, laatta = 0, T = null) {
+  if (T) for (const o of lohkot.slice(0, 4)) T.pallo(o.c, [o.r[0] * 0.56, o.r[1] * 0.56, o.r[2] * 0.56], kerro(savy, 0.36), 0, T);
   let y0 = 1e9, y1 = -1e9, summa = 0;
   const kc = [0, 0, 0];
   for (const o of lohkot) { y0 = Math.min(y0, o.c[1] - o.r[1]); y1 = Math.max(y1, o.c[1] + o.r[1]); summa += o.paino ?? 1; for (let k = 0; k < 3; k++) kc[k] += o.c[k] * (o.paino ?? 1); }
@@ -165,7 +175,7 @@ function rakenna(nimi) {
     T.putki(runko, 0.17, 0.035, (t, k) => (k === 0 ? KUORI : r() < 0.3 ? kerro(tumma, 1 + r()) : kerro(valk, 0.8 + r() * 0.25)), 7);
     const lohkot = [{ c: [0, 7.0, 0], r: [1.9, 3.2, 1.9], paino: 2.2 }, { c: [0.5, 5.0, 0.3], r: [1.7, 1.5, 1.6] }, { c: [-0.4, 5.6, -0.5], r: [1.5, 1.4, 1.5] }, { c: [-0.1, 9.4, 0], r: [1.1, 1.3, 1.1], paino: 0.7 }];
     for (const o of lohkot.slice(1, 3)) oksa([0, o.c[1] - 1.6, 0], [o.c[0] * 1.5, o.c[1], o.c[2] * 1.5], 0.06, tumma);
-    latvus(L, r, lohkot, 80, 1.7, vari('#a9c765'));
+    latvus(L, r, lohkot, 80, 1.7, vari('#a9c765'), 0, T);
   } else if (nimi === 'SM_lehtipuu') {
     const runko = [[0, 0, 0], [0.05, 1.6, 0.03], [-0.04, 3.4, 0.06], [0.06, 5.2, -0.03], [0, 7.2, 0]];
     T.putki(runko, 0.3, 0.1, (t) => kerro(KUORI, 0.85 + 0.3 * t), 8);
@@ -174,22 +184,23 @@ function rakenna(nimi) {
       const a = k * 1.571 + 0.5 + r() * 0.5, o = { c: [Math.cos(a) * 2.5, 5.3 + r() * 1.3, Math.sin(a) * 2.4], r: [2.1, 1.75, 2.1] };
       lohkot.push(o); oksa([0, 3.2 + k * 0.45, 0], [o.c[0] * 0.8, o.c[1] - 0.3, o.c[2] * 0.8], 0.11);
     }
-    latvus(L, r, lohkot, 130, 2.3, vari('#86a850'));
+    latvus(L, r, lohkot, 130, 2.3, vari('#86a850'), 0, T);
   } else if (nimi === 'SM_pikkupuu') {
     T.putki([[0, 0, 0], [0.03, 1.1, 0.02], [0, 2.4, 0]], 0.075, 0.03, () => KUORI_VAALEA, 6);
-    latvus(L, r, [{ c: [0, 2.9, 0], r: [1.15, 1.2, 1.15] }, { c: [0.3, 2.3, 0.2], r: [0.9, 0.8, 0.9] }], 26, 1.05, vari('#9dbb58'));
+    latvus(L, r, [{ c: [0, 2.9, 0], r: [1.15, 1.2, 1.15] }, { c: [0.3, 2.3, 0.2], r: [0.9, 0.8, 0.9] }], 26, 1.05, vari('#9dbb58'), 0, T);
   } else if (nimi === 'SM_kuusi' || nimi === 'SM_kuusi_kapea') {
     const H = nimi === 'SM_kuusi' ? 10.4 : 12.2, R = nimi === 'SM_kuusi' ? 2.45 : 1.7;
     T.putki([[0, 0, 0], [0, H * 0.5, 0], [0, H - 0.6, 0]], 0.2, 0.03, () => KUORI, 6);
     kuusenOksat(L, r, H, R, vari('#6f9468'));
+    T.putki([[0, 1.0, 0], [0, H * 0.55, 0], [0, H - 1.2, 0]], R * 0.42, 0.08, () => kerro(vari('#6f9468'), 0.16), 7);   // dark core behind the sprays
   } else if (nimi === 'SM_manty') {
-    const ala = vari('#5b4a3c'), yla = vari('#b86f3c');
+    const ala = vari('#5b4a3c'), yla = vari('#7d5a45');
     const runko = [[0, 0, 0], [0.06, 2.6, 0.02], [0.02, 5.4, -0.05], [0.12, 8.2, 0.03], [0.2, 10.6, 0.1], [0.1, 12.2, 0.05]];
     T.putki(runko, 0.22, 0.06, (t) => (t < 0.35 ? ala : kerro(yla, 0.8 + r() * 0.3)), 7);
     const lohkot = [{ c: [0.1, 11.3, 0], r: [2.2, 1.5, 2.1], paino: 2 }, { c: [1.3, 9.7, 0.5], r: [1.5, 1.0, 1.4] }, { c: [-1.1, 10.2, -0.8], r: [1.4, 0.95, 1.4] }];
     for (const o of lohkot.slice(1)) oksa([0.12, o.c[1] - 1.2, 0], [o.c[0], o.c[1], o.c[2]], 0.06, yla);
     oksa([0.05, 6.5, 0], [0.9, 7.0, -0.5], 0.03, ala);   // a dead lower branch
-    latvus(L, r, lohkot, 60, 1.85, vari('#7d9662'));
+    latvus(L, r, lohkot, 60, 1.85, vari('#7d9662'), 0, T);
   } else {
     const pensas = { SM_paju: [1.2, 3.0, 22, 1.25, '#a3b07c'], SM_pensas: [1.1, 1.6, 16, 0.95, '#84a54c'], SM_pensas_iso: [1.35, 2.5, 22, 1.25, '#7b9c48'] }[nimi];
     if (!pensas) return null;
@@ -226,7 +237,7 @@ function materiaalit() {
   lehva.onBeforeCompile = (sh) => {
     heilunta(sh);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vKasvi;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= vKasvi;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= vKasvi;\n  diffuseColor.a *= 1.0 + clamp(fwidth(vMapUv.x) * 512.0 - 1.0, 0.0, 8.0) * 0.5;   // far away the mipmapped leaves thin out: keep the coverage')
       // cards are two-sided, but the crown shades as one volume: undo the back-face normal flip
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  #ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n  #endif');
   };

@@ -2,7 +2,7 @@
  "_kuvaus": "Peltosaari-RTS V2-äänet (16.12.2026 yöllä, sessio rts-aanet-v2). Promptit ja miksausohjeet: PROMPTIT_V2.json, perustelut: AANISUUNNITTELU.md. Tiedostot rts/aanet/v2/<avain>_<n>.mp3.",
  "flow_id": "S3sQkIryJyT2vgkgc3zj",
  "malli": "eleven_text_to_sound_v3",
- "krediitit": 9603,
+ "krediitit": 9703,
  "aanet": {
   "klikki": {
    "kerros": "ui",
@@ -4492,6 +4492,20 @@
    "krediitit": 100,
    "sessio": "rts-aanet-4 17.12.",
    "huom": "sanattomuus tarkistettu puheentunnistuksella (scribe_v1, 4 x tyhjä, 167 krediittiä)"
+  },
+  "a10_kaarto": {
+   "kerros": "ase",
+   "prompti": "Ground attack jet breaking hard away after a strafing run: twin turbofan roar banking and climbing away, fading, a quick string of flare dispenser pops and fizzing flares, outdoors, no voice",
+   "duration_seconds": 5,
+   "node_id": "id4yLCAt3bR90WKbR22d",
+   "tiedostot": [
+    "v2/a10_kaarto_1",
+    "v2/a10_kaarto_2",
+    "v2/a10_kaarto_3",
+    "v2/a10_kaarto_4"
+   ],
+   "krediitit": 100,
+   "sessio": "rts-aanet-4 17.12."
   }
  },
  "erat": {

@@ -120,7 +120,7 @@ try {
     await sleep(4500); await b.kuva(1);                                                                      // marker smoke and the approach line
     await odota('!!window.__i()'); await sleep(1600); await b.kuva(2);
     await sarja([]);
-    const ehdot = tila === 'a10' ? ['window.__i()?.k.s > -150', 'window.__i()?.k.s > -95', 'window.__i()?.k.s > -30', 'window.__i()?.k.s > 75', 'window.__i()?.osui > 1.2', 'window.__i()?.osui > 3.5']
+    const ehdot = tila === 'a10' ? ['window.__i()?.k.s > -200', 'window.__i()?.k.s > -150', 'window.__i()?.k.s > -90', 'window.__i()?.k.s > -20', 'window.__i()?.osui > 1.2', 'window.__i()?.osui > 3.5']
       : tila === 'palopommi' ? ['!!window.__i()?.pommi', 'window.__i()?.osui > 0.2', 'window.__i()?.osui > 1.2', 'window.__i()?.osui > 2.4', 'window.__i()?.osui > 4', 'window.__i()?.osui > 5']
         : ['!!window.__i()?.pommi', 'window.__i()?.pommi?.t / window.__i()?.pommi?.kesto > 0.4', 'window.__i()?.osui > 0.12', 'window.__i()?.osui > 0.7', 'window.__i()?.osui > 2', 'window.__i()?.osui > 4'];
     let n = 3;

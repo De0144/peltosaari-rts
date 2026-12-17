@@ -49,13 +49,13 @@ export class Iskut {
   _aani(nimi, x, z, o) { this.peli.aani?.isku?.(nimi, x, z, o); }
   _myohemmin(s, f) { this.ajat.push({ t: this.aika + s, f }); }
 
-  _kone(x, z, { korkeus = 45, nopeus = 95, koko = 1.3, alku = 450, vari = 0x6d726c, suunta = null } = {}) {
+  _kone(x, z, { korkeus = 45, nopeus = 95, koko = 1.3, alku = 450, vari = 0x6d726c, suunta = null, syoksy = null } = {}) {
     this._koneG ??= koneGeo();
     const mesh = new THREE.Mesh(this._koneG, new THREE.MeshStandardMaterial({ color: vari, roughness: 0.65, metalness: 0.2, flatShading: true }));
     mesh.scale.setScalar(koko); mesh.castShadow = true; mesh.frustumCulled = false;
     // across the usual view (north or south), with some spread
     const a = suunta ?? (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 0.8;
-    const k = { mesh, x, z, dx: Math.sin(a), dz: Math.cos(a), suunta: a, s: -alku, korkeus, nopeus, tehtavat: [] };
+    const k = { mesh, x, z, dx: Math.sin(a), dz: Math.cos(a), suunta: a, s: -alku, korkeus, nopeus, tehtavat: [], syoksy, kaarto: R() < 0.5 ? 1 : -1 };
     this.scene.add(mesh); this.koneet.push(k);
     this._aseta(k);
     return k;
@@ -63,9 +63,28 @@ export class Iskut {
   /** Run f once when the plane is at distance s (metres before the target are negative). */
   _kohdalla(k, s, f) { k.tehtavat.push({ s, f }); }
   _aseta(k) {
+    if (k.syoksy) return this._asetaSyoksy(k);
     const y = k.korkeus + Math.max(0, k.s) * 0.12;   // pulls up and away after the pass
     k.mesh.position.set(k.x + k.dx * k.s, y, k.z + k.dz * k.s);
     k.mesh.rotation.set(k.s > 0 ? -0.12 : 0.03, k.suunta, Math.sin(this.aika * 1.7) * 0.05 + (k.s > 60 ? 0.35 : 0), 'YXZ');
+  }
+  /**
+   * A gun or bomb run as flown: a straight dive from altitude onto the target, the pull-out bottoming over it, and a
+   * climbing break turn away to one side with the wings rolled hard over.
+   * syoksy = {h0: height at s0, s0, h: lowest point (at s = 0)}; the dive slope is kept through the pull-out.
+   */
+  _asetaSyoksy(k) {
+    const { h0, s0, h } = k.syoksy, s = k.s, V = 60;
+    const kulma = (h0 - h) / (-s0 - V / 2);                         // dive slope (m per m) that meets the pull-out arc at s = -V
+    const a = kulma / (2 * V), hV = h + a * V * V;                  // arc y = h + a s² from -V to V
+    let y, dy;
+    if (s < -V) { y = hV + (-V - s) * kulma; dy = -kulma; }
+    else if (s < V) { y = h + a * s * s; dy = 2 * a * s; }
+    else { const u = s - V; y = hV + kulma * u + 0.0016 * u * u; dy = kulma + 0.0032 * u; }
+    const u2 = Math.max(0, s - 30), sivu = 0.0024 * u2 * u2 * k.kaarto, dsivu = 0.0048 * u2 * k.kaarto;
+    k.mesh.position.set(k.x + k.dx * s + k.dz * sivu, y, k.z + k.dz * s - k.dx * sivu);
+    const rulla = s > 10 ? -k.kaarto * Math.min(1.15, (s - 10) * 0.014) : Math.sin(this.aika * 1.7) * 0.04;
+    k.mesh.rotation.set(-Math.atan(dy), k.suunta - Math.atan(dsivu), rulla, 'YXZ');
   }
 
   /** Release a bomb that lands on (x, z) after `kesto` seconds from height h, moving along the flight direction. */
@@ -181,7 +200,11 @@ export class Iskut {
       k.ampuu -= dt;
       v.set(0, -0.45, 9.8).applyMatrix4(M);
       ef.tuli.lisaa({ x: v.x, y: v.y, z: v.z, elin: 0.035, k0: 3.2 + R() * 2.4, a: 1, c0: [1, 0.8, 0.4] });
-      ef.savu.lisaa({ x: v.x, y: v.y, z: v.z, vx: k.dx * 20 + (R() - 0.5) * 3, vy: (R() - 0.5) * 2, vz: k.dz * 20 + (R() - 0.5) * 3, vastus: 2.2, elin: 1.6 + R(), k0: 0.8, k1: 3.4 + R() * 1.5, a: 0.5, hav: 0.25, c0: [0.62, 0.58, 0.52], tuuli: 0.5 });
+      // the gun gas the plane flies out of: a grey cloud left hanging along its path
+      for (let i = 0; i < 2; i++) ef.savu.lisaa({ x: v.x, y: v.y, z: v.z, vx: k.dx * 26 + (R() - 0.5) * 4, vy: (R() - 0.5) * 2 - 3, vz: k.dz * 26 + (R() - 0.5) * 4, vastus: 2.4, elin: 2.4 + R() * 1.4, k0: 1, k1: 4.2 + R() * 2, a: 0.55, hav: 0.25, c0: [0.66, 0.63, 0.58], c1: [0.55, 0.54, 0.52], tuuli: 0.6 });
+      // the stream itself: a dense line of tracer fire from the nose to where the rounds are landing
+      const o = k.osumaKohta;
+      if (o) for (let i = 0; i < 3; i++) ef.luoti(v.x, v.y, v.z, o.x + (R() - 0.5) * 3, o.y, o.z + (R() - 0.5) * 3, true, [1, 0.55 + R() * 0.2, 0.18]);
     }
     if (k.soihdut && k.s > 25 && k.s < 150) {
       k.soihtuAj = (k.soihtuAj || 0) - dt;
@@ -217,22 +240,25 @@ export class Iskut {
   }
 
   _a10(puoli, x, z, suunta = null) {
-    const k = this._kone(x, z, { korkeus: 42, nopeus: 85, alku: 430, suunta });
+    const k = this._kone(x, z, { korkeus: 42, nopeus: 85, alku: 430, suunta, syoksy: { h0: 125, s0: -430, h: 30 } });
     k.soihdut = true;
     this.onKone?.('a10', puoli, k, x, z);
     this._aani('a10_lahestyminen', x, z);
-    this._kohdalla(k, -190, () => {
+    this._kohdalla(k, -215, () => {
       this._aani('a10_tykki', x, z);
-      k.ampuu = 1.35;
-      const N = 46;
-      for (let i = 0; i < N; i++) this._myohemmin(i * 0.028, () => {
-        const u = -30 + 60 * i / (N - 1) + (R() - 0.5) * 3, v = (R() - 0.5) * 6;
+      k.ampuu = 1.45;
+      // a two-second-long stream: ~100 rounds, the line of hits walking 70 m through the target towards the plane's path
+      const N = 64;
+      for (let i = 0; i < N; i++) this._myohemmin(i * 0.022, () => {
+        const u = -38 + 72 * i / (N - 1) + (R() - 0.5) * 3, v = (R() - 0.5) * 5.5;
         const px = x + k.dx * u + k.dz * v, pz = z + k.dz * u - k.dx * v;
         const py = this.peli.k.korkeus(px, pz);
         const suu = this._v.set(0, -0.4, 9.5).applyMatrix4(k.mesh.matrixWorld);
-        const [ax, ay, az] = [suu.x, suu.y, suu.z];
-        this.peli.ef.luoti(ax, ay, az, px, py, pz, true, [1, 0.7, 0.3]);
-        this._myohemmin(0.18, () => this._tykinosuma(puoli, px, py, pz, { x: k.dx * 0.83, y: -0.55, z: k.dz * 0.83 }));
+        const [ax, ay, az] = [suu.x, suu.y, suu.z], d = Math.hypot(px - ax, py - ay, pz - az);
+        k.osumaKohta = { x: px, y: py, z: pz };
+        this.peli.ef.luoti(ax, ay, az, px, py, pz, true, [1, 0.62, 0.22]);
+        const sx = (px - ax) / d, sy = (py - ay) / d, sz = (pz - az) / d;
+        this._myohemmin(d / 1010, () => this._tykinosuma(puoli, px, py, pz, { x: sx, y: sy, z: sz }));   // 1 010 m/s
       });
     });
     for (const [s, e] of [[-75, -6], [-55, 9]]) this._kohdalla(k, s, () => {
@@ -241,23 +267,36 @@ export class Iskut {
       this._pommi(k, bx, bz, { kesto: 1.5, h: k.mesh.position.y - 1, koko: 0.9, osu: (px, py, pz) => this._rajahdys('raketti', px, py + 0.3, pz, puoli, false, { x: k.dx * 0.75, y: -0.66, z: k.dz * 0.75 }) });
     });
     this._kohdalla(k, -5, () => this._aani('a10_ylilento', x, z));
+    this._kohdalla(k, 40, () => this._aani('a10_kaarto', k.mesh.position.x, k.mesh.position.z));   // the break turn away, flares out
   }
 
-  /** One 30 mm shell: a sharp flash, a spurt of dirt or concrete, a few chips. Cheap: there are dozens. */
+  /**
+   * One 30 mm shell of the strafe: a small hard flash, a tall thin spout of dirt or concrete and a skirt of dust thrown
+   * along the line of fire, now and then an incendiary flare. Together they make the curtain of dust walking through
+   * the target. Cheap: there are dozens.
+   */
   _tykinosuma(puoli, x, y, z, suunta) {
     const ef = this.peli.ef, talo = this.peli.k.taloKohdassa(x, z);
-    ef.tuli.lisaa({ x, y: y + 1, z, elin: 0.12, k0: 8.5, k1: 11, a: 1, hav: 0.2, c0: [1, 0.84, 0.48] });
-    const c = talo ? talo.vari : [0.42, 0.36, 0.28];
-    for (let i = 0; i < 5; i++) ef.savu.lisaa({ x: x + (R() - 0.5), y: y + 0.4, z: z + (R() - 0.5), vx: (R() - 0.5) * 4 + suunta.x * 3, vy: 5 + R() * 12, vz: (R() - 0.5) * 4 + suunta.z * 3, vastus: 2, elin: 1.8 + R() * 2.2, k0: 0.8, k1: 3.8 + R() * 2, a: 0.78, hav: 0.3, c0: c, c1: [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8] });
-    ef.tuli.lisaa({ x, y: y + 1, z, elin: 0.45, k0: 3.2, k1: 5, a: 0.95, hav: 0.25, c0: [1, 0.55, 0.16], c1: [0.8, 0.2, 0.03] });
-    if (R() < 0.3) { ef.valo(x, y + 2, z, 2600, 0.14); ef.pilvet.lisaa({ x, y: y + 1.2, z, vx: suunta.x * 4, vy: 4 + R() * 6, vz: suunta.z * 4, vastus: 2, nousu: 0.3, elin: 1.4 + R() * 1.2, k0: 1.2, k1: 3.6 + R() * 2, a: 0.95, hav: 0.45, g0: 2.5, g1: 0, c0: [1, 0.46, 0.1], c1: [0.12, 0.1, 0.09] }); }
-    for (let i = 0; i < 7; i++) {   // sparks and hot metal skipping on along the line of fire
-      const v = 14 + R() * 30;
-      ef.tuli.lisaa({ x, y: y + 0.3, z, vx: (suunta.x + (R() - 0.5) * 0.7) * v, vy: (0.2 + R() * 0.6) * v, vz: (suunta.z + (R() - 0.5) * 0.7) * v, nousu: -9.8, vastus: 1, elin: 0.3 + R() * 0.6, k0: 0.2, k1: 0.05, a: 1, hav: 0.5, c0: [1, 0.86, 0.55], c1: [1, 0.4, 0.1], tuuli: 0 });
+    const c = talo ? talo.vari : [0.42, 0.36, 0.28], ex = suunta.x, ez = suunta.z;
+    ef.tuli.lisaa({ x, y: y + 0.6, z, elin: 0.06, k0: 2.2 + R() * 1.4, k1: 3.2, a: 1, hav: 0.2, c0: [1, 0.9, 0.62] });
+    if (R() < 0.22) ef.tuli.lisaa({ x, y: y + 0.6, z, elin: 0.3, k0: 1.6, k1: 2.6, a: 0.9, hav: 0.25, c0: [1, 0.55, 0.16], c1: [0.8, 0.2, 0.03] });
+    for (let i = 0; i < 5; i++) {   // the spout: narrow, fast, tall
+      const v = 9 + R() * 14;
+      ef.savu.lisaa({ x: x + (R() - 0.5) * 0.6, y: y + 0.3, z: z + (R() - 0.5) * 0.6, vx: (R() - 0.5) * 2 + ex * 2, vy: v, vz: (R() - 0.5) * 2 + ez * 2, vastus: 2.1, nousu: -1.2,
+        elin: 2.4 + R() * 2.4, k0: 0.5, k1: 2.6 + R() * 1.6, a: 0.8, hav: 0.3, c0: c, c1: [c[0] * 0.85, c[1] * 0.85, c[2] * 0.85], tuuli: 0.8 });
     }
-    for (let i = 0; i < 3; i++) ef.romuKappale(x, y + 0.3, z, (R() - 0.5) * 12, 4 + R() * 8, (R() - 0.5) * 12, 0.1 + R() * 0.22, c, 30);
-    if (!talo && R() < 0.5) ef.kraatterit.lisaa(x, z, 1.2 + R());
-    ef.tarisee = Math.min(2.5, ef.tarisee + 0.05);
+    for (let i = 0; i < 3; i++) {   // and the skirt thrown on along the line of fire
+      const v = 6 + R() * 8;
+      ef.savu.lisaa({ x, y: y + 0.3, z, vx: ex * v + (R() - 0.5) * 4, vy: 0.6 + R(), vz: ez * v + (R() - 0.5) * 4, vastus: 2.6, elin: 2 + R() * 2, k0: 0.6, k1: 3 + R() * 1.5, a: 0.55, hav: 0.3, c0: c, maa: true, tuuli: 0.6 });
+    }
+    if (R() < 0.06) { ef.valo(x, y + 2, z, 1800, 0.12); ef.pilvet.lisaa({ x, y: y + 1.2, z, vx: ex * 4, vy: 4 + R() * 4, vz: ez * 4, vastus: 2, nousu: 0.3, elin: 1.2 + R(), k0: 1, k1: 3 + R() * 1.5, a: 0.9, hav: 0.45, g0: 2.2, g1: 0, c0: [1, 0.46, 0.1], c1: [0.12, 0.1, 0.09] }); }
+    for (let i = 0; i < 6; i++) {   // sparks and hot metal skipping on along the line of fire
+      const v = 14 + R() * 30;
+      ef.tuli.lisaa({ x, y: y + 0.3, z, vx: (ex + (R() - 0.5) * 0.7) * v, vy: (0.2 + R() * 0.6) * v, vz: (ez + (R() - 0.5) * 0.7) * v, nousu: -9.8, vastus: 1, elin: 0.3 + R() * 0.6, k0: 0.2, k1: 0.05, a: 1, hav: 0.5, c0: [1, 0.86, 0.55], c1: [1, 0.4, 0.1], tuuli: 0 });
+    }
+    for (let i = 0; i < 2; i++) ef.romuKappale(x, y + 0.3, z, (R() - 0.5) * 10 + ex * 6, 4 + R() * 8, (R() - 0.5) * 10 + ez * 6, 0.1 + R() * 0.2, c, 30);
+    if (!talo && R() < 0.55) ef.kraatterit.lisaa(x, z, 0.9 + R() * 0.8);   // the strafe leaves a line of pits on the ground
+    ef.tarisee = Math.min(2.5, ef.tarisee + 0.04);
     this._rajahdys('a10', x, y + 0.2, z, puoli, true, suunta);
   }
 

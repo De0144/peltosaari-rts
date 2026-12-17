@@ -126,18 +126,21 @@ export class Lampo {
     this._keraa(aika);
     this.ryhma.visible = true;
     // smoke and dust are nearly transparent to a thermal sensor: they draw as a faint grey haze, not white clouds
-    const su = ef?.savu?.mat?.uniforms, valo = su?.uValo?.value, varjo = su?.uVarjo?.value;
-    const v0 = valo?.clone(), w0 = varjo?.clone();
-    if (valo) { valo.setRGB(0.3, 0.3, 0.3); varjo.setRGB(0.16, 0.16, 0.16); }
+    // (lit by about the ground's own level, and the distance haze too, else a smoke screen reads as a white snake)
+    const su = ef?.savu?.mat?.uniforms, varit = su ? [su.uValo.value, su.uVarjo.value, su.uSumu.value] : [], ennen = varit.map((c) => c.clone());
+    for (const [i, c] of varit.entries()) c.setScalar([0.13, 0.08, 0.12][i]);
+    // the command map's overlays are not in the world: front-line wash, route lines, order and target markers
+    const rintama = window.PELTOSAARI?.hud?.rintama?.mesh, piiloon = [];
+    for (const o of scene.children) if (o.visible && (o === rintama || [19, 30].includes(o.renderOrder) || [19, 30].includes(o.children[0]?.renderOrder))) { o.visible = false; piiloon.push(o); }
     r.setRenderTarget(this.rt);
-    try { r.render(scene, kamera); } finally { if (valo) { valo.copy(v0); varjo.copy(w0); } }
+    try { r.render(scene, kamera); } finally { varit.forEach((c, i) => c.copy(ennen[i])); for (const o of piiloon) o.visible = true; }
     this.ryhma.visible = false;
     const u = this.mat.uniforms;
     u.tKuva.value = this.rt.texture;
     u.uAika.value = aika % 100;
     const rdt = Math.min(0.1, Math.max(0, aika - (this._aika ?? aika))); this._aika = aika;
     this.haikaisy = Math.max(0, this.haikaisy - rdt * 0.85);
-    u.uVahvistus.value = (window.PELTOSAARI?.ef?.yo ? 3.0 : 1.55) * (1 - 0.5 * Math.min(1, this.haikaisy * 1.4));   // auto gain: up at night, down after a glare
+    u.uVahvistus.value = (window.PELTOSAARI?.ef?.yo ? 2.3 : 1.55) * (1 - 0.5 * Math.min(1, this.haikaisy * 1.4));   // auto gain: up at night, down after a glare
     u.uMusta.value = this.musta ? 1 : 0;
     let salama = 0;
     for (const f of ef?.salamat || []) salama += f.voima * (1 - f.t / f.kesto) * 0.35;

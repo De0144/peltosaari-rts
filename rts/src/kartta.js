@@ -294,14 +294,14 @@ float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
     float kuiva = smoothstep(0.42, 0.8, mkohina(q * 0.06 + 31.0) + (pieni - 0.5) * 0.2);
     diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.3, 1.13, 0.6), kuiva * 0.5);
     diffuseColor.rgb *= 1.0 - 0.2 * smoothstep(0.6, 0.7, mkohina(q * 0.7 + 19.0));
-    diffuseColor.rgb *= 1.0 + 0.1 * sin(dot(q, vec2(0.8, 0.6)) * 3.9) * (1.0 - kulunut) * smoothstep(0.3, 0.7, mkohina(q * 0.02 + 3.0));` : ''}
+    diffuseColor.rgb *= 1.0 + 0.045 * sin(dot(q, vec2(0.8, 0.6)) * 3.9) * (1.0 - kulunut) * smoothstep(0.3, 0.7, mkohina(q * 0.02 + 3.0));` : ''}
     ${asfaltti ? `diffuseColor.rgb *= 1.0 + (mkohina(q * 41.0) - 0.5) * 0.3 * lahella;
     float rako = abs(mkohina(q * 0.55 + 3.0) - 0.5) + abs(mkohina(q * 2.3 + 9.0) - 0.5) * 0.35;
     diffuseColor.rgb *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.014, rako)) * smoothstep(0.0, 0.5, lahella + 0.3);` : ''}
     ${asfaltti ? 'float oljy = smoothstep(0.78, 0.95, mkohina(q * 0.45 + 11.0)); diffuseColor.rgb *= 1.0 - oljy * 0.35; float paikka = step(0.86, mhash(floor(q / 3.0) + 0.5)); diffuseColor.rgb *= 1.0 - paikka * 0.12;' : ''}
   }`);
     };
-    m.customProgramCacheKey = () => 'maa2-' + nurmi + asfaltti + (mat.map ? 'k' : 'e');
+    m.customProgramCacheKey = () => 'maa3-' + nurmi + asfaltti + (mat.map ? 'k' : 'e');
     maaKorvatut.set(mat, m);
     return m;
   };
@@ -432,6 +432,81 @@ float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       for (let i = 0; i < n; i++) {
         const e = matsit[i].elements;
         tuhottavat.push({ laji, mesh: g.mesh, im, i, x: e[12], y: e[13], z: e[14], perus: matsit[i], rel: osat.map((o) => o.rel), tila: 0 });
+      }
+    }
+  }
+
+  // --- building trim: eaves and plinths from each building's own outline --------------------------------------------
+  // (käyttäjä 17.12.: "It still looks like Minecraft") The cut surface at 3.5 m is the footprint: its boundary edges
+  // give a sheet-metal eave that overhangs the wall top (a shadow line under it, a broken silhouette from above) and a
+  // dark plinth band along the ground with gaps at the doors. The trim joins the building's mesh lists before tuho.js
+  // patches them, so holes, fires and collapses treat it as part of the house.
+  {
+    const ovet = new Map();
+    const lisaaOvi = (id, x, z) => { if (!ovet.has(id)) ovet.set(id, []); ovet.get(id).push([x, z]); };
+    for (const o of navi.ovet || []) lisaaOvi(o.talo.split(' ')[0], o.p[0], -o.p[1]);
+    for (const v of pd.vallattavat_talot || []) for (const o of v.ovet || []) lisaaOvi(v.id, o.p[0], -o.p[1]);
+    const listaMat = new THREE.MeshStandardMaterial({ name: 'Kit_Hionta_lista', vertexColors: true, roughness: 0.7, metalness: 0.15 });
+    const PELTI = [0.13, 0.135, 0.14], ALA = [0.05, 0.05, 0.052], SOKKELI = [0.17, 0.165, 0.16];
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const t of talot.values()) {
+      if (t.korkeus > 20 || t.korkeus < 5 || /^R(38|49)$/.test(t.id)) continue;   // the towers and the shops have their own tops
+      const m = t.yla.find((q) => /Leikkaus/.test(q.material.name || ''));
+      if (!m) continue;
+      // boundary edges of the cut surface, with the outward direction
+      const p = m.geometry.attributes.position, idx = m.geometry.index, n = idx ? idx.count : p.count, reunat = new Map();
+      const av = (v) => Math.round(v.x * 50) + ',' + Math.round(v.z * 50);
+      for (let i = 0; i + 2 < n; i += 3) {
+        const k = [0, 1, 2].map((j) => new THREE.Vector3().fromBufferAttribute(p, idx ? idx.getX(i + j) : i + j).applyMatrix4(m.matrix));
+        for (let j = 0; j < 3; j++) {
+          const A = k[j], B = k[(j + 1) % 3], C = k[(j + 2) % 3], ka = av(A), kb = av(B);
+          if (ka === kb) continue;
+          const avain = ka < kb ? ka + '|' + kb : kb + '|' + ka, e = reunat.get(avain);
+          if (e) e.n++; else reunat.set(avain, { n: 1, A, B, C });
+        }
+      }
+      const ylaOsat = [], alaOsat = [];
+      const laatikko = (lista, L, h, d, cx, cy, cz, kulma, vari, alaVari = null) => {
+        const g = new THREE.BoxGeometry(L, h, d).toNonIndexed(); g.deleteAttribute('uv');
+        const nn = g.attributes.normal, col = new Float32Array(nn.count * 3);
+        for (let i = 0; i < nn.count; i++) col.set(alaVari && nn.getY(i) < -0.5 ? alaVari : vari, i * 3);
+        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+        g.rotateY(kulma); g.translate(cx, cy, cz); lista.push(g);
+      };
+      for (const e of reunat.values()) {
+        if (e.n !== 1) continue;
+        a.copy(e.A); b.copy(e.B); c.copy(e.C);
+        const dx = b.x - a.x, dz = b.z - a.z, L = Math.hypot(dx, dz);
+        if (L < 0.08) continue;
+        let nx = dz / L, nz = -dx / L;
+        if ((c.x - a.x) * nx + (c.z - a.z) * nz > 0) { nx = -nx; nz = -nz; }   // away from the triangle = outwards
+        const kulma = Math.atan2(-dz, dx), kx = (a.x + b.x) / 2, kz = (a.z + b.z) / 2;
+        // eave: fascia board with a dark soffit, overhanging 0.32 m
+        const R = 0.32;
+        laatikko(ylaOsat, L + R * 2, 0.16, R + 0.06, kx + nx * (R / 2 - 0.03), t.korkeus + 0.03, kz + nz * (R / 2 - 0.03), kulma, PELTI, ALA);
+        // plinth: skip the stretch in front of each door
+        const aukot = [];
+        for (const [ox, oz] of ovet.get(t.id) || []) {
+          const s = ((ox - a.x) * dx + (oz - a.z) * dz) / L, et = Math.abs((ox - a.x) * nx + (oz - a.z) * nz);
+          if (et < 2.2 && s > -1.2 && s < L + 1.2) aukot.push([s - 1.2, s + 1.2]);
+        }
+        aukot.sort((q, r) => q[0] - r[0]);
+        let alku = 0;
+        for (const [s0, s1] of [...aukot, [L, L]]) {
+          const loppu = Math.min(L, s0);
+          if (loppu - alku > 0.15) {
+            const sk = (alku + loppu) / 2;
+            laatikko(alaOsat, loppu - alku + (aukot.length ? 0 : 0.14), 0.55, 0.14, a.x + dx / L * sk + nx * 0.03, 0.275, a.z + dz / L * sk + nz * 0.03, kulma, SOKKELI);
+          }
+          alku = Math.max(alku, s1);
+        }
+      }
+      for (const [lista, osat] of [[t.yla, ylaOsat], [t.ala, alaOsat]]) {
+        if (!osat.length) continue;
+        const mesh = new THREE.Mesh(mergeGeometries(osat), listaMat);
+        mesh.matrixAutoUpdate = false; mesh.castShadow = false; mesh.receiveShadow = true; mesh.name = 'SM_' + t.id + '_lista';   // the dark soffit reads as the shadow line: no shadow pass needed
+        mesh.userData.perus = mesh.matrix.clone();
+        kartta.add(mesh); lista.push(mesh); piirrot++;
       }
     }
   }
