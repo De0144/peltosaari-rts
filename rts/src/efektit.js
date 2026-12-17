@@ -4,6 +4,7 @@
 // Uses only vrng (visual randomness), never the game RNG.
 import * as THREE from 'three';
 import { Tulimassa } from './tulimassa.js';
+import { lohkareGeo } from './murska.js';
 import { vrng as R, clamp } from './apu.js';
 import { RAJAHTEET } from './saannot.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -455,8 +456,10 @@ export class Efektit {
     this.tarisee = 0;
     this.aani = null;      // set by main
     // debris chunks
-    const g = new THREE.DodecahedronGeometry(0.5, 0);
-    this.romu = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 1500);
+    // shards, not pebbles (käyttäjä 17.12.: "lisää työstöä ... sirpaleisiin"): one jagged lump, but every piece gets its own
+    // proportions (lump, flat plate, long splinter) and its own shade
+    const g = lohkareGeo();
+    this.romu = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), 1500);
     this.romu.count = 0; this.romu.castShadow = true; this.romu.receiveShadow = true; this.romu.frustumCulled = false;
     scene.add(this.romu);
     this.romut = [];
@@ -650,9 +653,13 @@ export class Efektit {
     if (this.aani) this.aani.rajahdys(x, z, k, 'vesi');
   }
 
-  romuKappale(x, y, z, vx, vy, vz, koko, vari, elin = 18) {
+  /** muoto: 0 lump, 1 flat plate, 2 long splinter (random when not given). */
+  romuKappale(x, y, z, vx, vy, vz, koko, vari, elin = 18, muoto = null) {
     if (this.romut.length >= 1500) this.romut.shift();
-    this.romut.push({ x, y, z, vx, vy, vz, rx: R() * 6, ry: R() * 6, wx: (R() - 0.5) * 14, wz: (R() - 0.5) * 14, koko, vari, ika: 0, elin, lepo: false });
+    const k = R(), m = muoto ?? (k < 0.45 ? 0 : k < 0.78 ? 1 : 2), tm = 0.72 + R() * 0.5;
+    const sx = m === 2 ? 1.5 + R() * 1.4 : m === 1 ? 1.1 + R() * 0.9 : 0.7 + R() * 0.6, sy = m === 0 ? 0.5 + R() * 0.5 : 0.1 + R() * 0.12, sz = m === 2 ? 0.14 + R() * 0.16 : 0.6 + R() * 0.7;
+    this.romut.push({ x, y, z, vx, vy, vz, rx: R() * 6, ry: R() * 6, wx: (R() - 0.5) * (m ? 9 : 14), wz: (R() - 0.5) * (m ? 9 : 14), koko, sx, sy, sz,
+      vari: [vari[0] * tm, vari[1] * tm, vari[2] * tm], ika: 0, elin, lepo: false });
   }
 
   suuliekki(x, y, z, suunta, iso = false) {
@@ -680,7 +687,18 @@ export class Efektit {
   }
 
   /** Long-lived source: {x,y,z, sade, teho 0..1, kesto, laji: 'palo'|'savu'|'savuverho'|'kytee'} */
-  lahde(o) { o.ika = 0; o.aj = 0; this.lahteet.push(o); return o; }
+  lahde(o) {
+    o.ika = 0; o.aj = 0;
+    if (o.laji === 'palo') {   // what kind of fire it is: roaring, guttering, small, smouldering or crackling (o.luonne can be given)
+      const iso = (o.sade || 0) >= 1.4, k = R();
+      o.luonne ??= iso ? (k < 0.42 ? 'roihu' : k < 0.72 ? 'lepatus' : k < 0.88 ? 'kipina' : 'kytee')
+        : (k < 0.3 ? 'pieni' : k < 0.58 ? 'lepatus' : k < 0.8 ? 'kipina' : k < 0.92 ? 'kytee' : 'roihu');
+      o.f1 = 0.5 + R() * 1.1; o.f2 = 2.2 + R() * 3.5; o.f3 = 6 + R() * 7; o.vaihe = R() * 100;   // its own rhythm
+      o.savy = R();              // 0 = sooty deep red (rubber, oil), 1 = bright yellow (dry wood)
+      o.koko = 0.75 + R() * 0.6; o.voima = 1; o.leimu = 0;
+    }
+    this.lahteet.push(o); return o;
+  }
 
   /** Pyroclastic dust when a building collapses: ground-hugging ring of big puffs + rolling column. */
   romahdus(talo, vari, romuVari = vari) {
@@ -788,7 +806,11 @@ export class Efektit {
         if (e.kipina && (e.ika < 0.25 || e.nopea)) this.tuli.lisaa({ x: qx, y: qy, z: qz, elin: e.nopea ? 0.07 : 0.12, k0: e.nopea ? 0.32 : 0.45, k1: 0.15, a: 0.9, hav: 0.1, c0: [1, 0.86, 0.62], c1: [1, 0.5, 0.2] });
       }
     }
-    // continuous sources
+    // continuous sources. Many fires at once (a burning car park, a street of houses) share one budget of flame and
+    // smoke: past 10 fires each one emits less, so the frame rate holds
+    let paloja = 0;
+    for (const s of this.lahteet) if (s.laji === 'palo') paloja++;
+    const kuorma = paloja > 10 ? Math.max(0.25, 10 / paloja) : 1;
     for (let i = this.lahteet.length - 1; i >= 0; i--) {
       const s = this.lahteet[i];
       s.ika += dt;
@@ -797,37 +819,80 @@ export class Efektit {
       s.aj -= dt;
       const teho = s.teho ?? 1;
       if (s.laji === 'palo') {
+        // every fire burns its own way (käyttäjä 17.12.: "isoja tulia, on välkkyviä, on pieniä", no two flicker alike):
+        // s.voima is this fire's own strength right now; flames, embers, smoke and its light all follow it
+        const L = s.luonne, t = s.ika + s.vaihe;
+        let v;
+        if (L === 'roihu') v = 1.15 + 0.2 * Math.sin(t * s.f1) + 0.1 * Math.sin(t * s.f2);                    // roaring: a slow heave
+        else if (L === 'lepatus') {                                                                             // guttering: gusts, and now and then nearly out
+          v = 0.75 + 0.5 * Math.sin(t * s.f2) * Math.sin(t * s.f1 * 1.7 + 1.3) + 0.18 * Math.sin(t * s.f3);
+          if (Math.sin(t * s.f1 * 0.55) > 0.8) v *= 0.3;
+        } else if (L === 'pieni') v = 0.5 + 0.08 * Math.sin(t * s.f2);                                          // small and steady
+        else if (L === 'kytee') v = 0.2 + 0.08 * Math.sin(t * s.f1) + (s.leimu > 0 ? 0.6 * Math.min(1, s.leimu) : 0);   // smouldering, a tongue flaring up at times
+        else v = 0.7 + 0.14 * Math.sin(t * s.f2);                                                               // crackling: sparks in bursts
+        s.voima = v = clamp(v, 0.06, 1.6);
         const iso = (s.sade || 0) >= 1.4;   // a burning building: big joined flames, not lone tongues
-        if (iso) {
+        const te = teho * v, q = s.savy;
+        const c0 = [1, 0.62 + 0.28 * q, 0.2 + 0.33 * q], c1 = [0.75 + 0.2 * q, 0.1 + 0.2 * q, 0.02 + 0.03 * q];
+        {
           s.ydin = (s.ydin ?? 0) - dt;
-          while (s.ydin <= 0) {   // a body of fire behind the tongues
-            s.ydin += 0.09;
-            const k = (1.5 + teho * 1.5) * (0.8 + R() * 0.4);
-            this.tulimassa.lisaa({ x: s.x + (R() - 0.5) * s.sade * 0.8, y: s.y + k * 0.25, z: s.z + (R() - 0.5) * s.sade * 0.8, vx: (R() - 0.5) + TUULI.x, vy: 1.6 + R() * 1.6, vz: (R() - 0.5) + TUULI.z, vastus: 0.9, nousu: 2.2,
-              elin: 0.6 + R() * 0.55, k0: k, k1: k * 1.5, kuumuus: 0.8 + R() * 0.2 });
+          while (s.ydin <= 0) {   // the body of the fire: torn, turbulent flame (small fires are all body, big ones get tongues on top)
+            s.ydin += (L === 'roihu' ? 0.07 : iso ? 0.1 : 0.12) / Math.max(0.35, v) / kuorma;
+            if (L === 'kytee' && v < 0.4) continue;
+            const k = iso ? (1.5 + te * 1.5) * (0.8 + R() * 0.4) * s.koko : (0.8 + te * 0.9) * (0.75 + R() * 0.5) * s.koko * (L === 'roihu' ? 1.3 : 1);
+            this.tulimassa.lisaa({ x: s.x + (R() - 0.5) * s.sade * 0.8, y: s.y + k * 0.25, z: s.z + (R() - 0.5) * s.sade * 0.8, vx: (R() - 0.5) + TUULI.x, vy: 1.6 + R() * 1.6 + (L === 'roihu' ? 1 : 0), vz: (R() - 0.5) + TUULI.z, vastus: 0.9, nousu: 2.2,
+              elin: (iso ? 0.6 : 0.45) + R() * 0.55, k0: k, k1: k * 1.5, kuumuus: 0.62 + 0.3 * q + R() * 0.1 });
           }
         }
+        const tiheys = L === 'kytee' ? 0.35 + v : L === 'pieni' ? 0.7 : 1;
         while (s.aj <= 0) {
-          s.aj += 0.045 / Math.max(0.2, teho);
+          s.aj += 0.045 / Math.max(0.2, te * tiheys) / kuorma;
           const a = R() * 6.283, d = Math.sqrt(R()) * s.sade * (iso ? 0.65 : 1);
           const px = s.x + Math.cos(a) * d, pz = s.z + Math.sin(a) * d;
           // licking flame tongues: upright, flickering, cooling from yellow to deep red
-          const kk = (0.8 + teho * 0.9) * (0.7 + R() * 0.6) * (iso ? 1.75 : 1);
-          this.liekit.lisaa({ x: px, y: s.y + kk * 0.4, z: pz, vx: (R() - 0.5) * 0.6, vy: iso ? 1.4 + R() * 1.6 : 1.8 + R() * 2.2, vastus: 1.4, elin: 0.38 + R() * 0.4, k0: kk, k1: kk * 0.35, a: 0.95, hav: 0.3,
-            c0: [1, 0.82, 0.42], c1: [0.9, 0.2, 0.03], tuuli: 0.9, kierto: (R() - 0.5) * 0.35, kv: (R() - 0.5) * 1.2 });
-          // embers drifting up
-          if (R() < (this.yo ? 0.5 : 0.22)) this.tuli.lisaa({ x: px, y: s.y + 0.6, z: pz, vx: (R() - 0.5) * 1.6, vy: 2.5 + R() * 3, vz: (R() - 0.5) * 1.6, vastus: 0.35, nousu: 0.4,
+          const kk = (0.8 + te * 0.9) * (0.7 + R() * 0.6) * (iso ? 1.75 : 1) * s.koko;
+          if ((iso || R() < 0.35) && (L !== 'kytee' || v > 0.35 || R() < 0.15)) this.liekit.lisaa({ x: px, y: s.y + kk * 0.4, z: pz, vx: (R() - 0.5) * 0.6, vy: (iso ? 1.4 + R() * 1.6 : 1.8 + R() * 2.2) * (L === 'roihu' ? 1.35 : 1), vastus: 1.4, elin: (0.38 + R() * 0.4) * (L === 'roihu' ? 1.25 : 1), k0: kk, k1: kk * 0.35, a: 0.95, hav: 0.3,
+            c0, c1, tuuli: 0.9, kierto: (R() - 0.5) * 0.35, kv: (R() - 0.5) * 1.2 });
+          // embers drifting up; a smouldering heap is mostly a bed of glowing coals
+          if (R() < (this.yo ? 0.5 : 0.22) * (L === 'roihu' ? 1.6 : 1)) this.tuli.lisaa({ x: px, y: s.y + 0.6, z: pz, vx: (R() - 0.5) * 1.6, vy: 2.5 + R() * 3, vz: (R() - 0.5) * 1.6, vastus: 0.35, nousu: 0.4,
             elin: 1.6 + R() * 2.2, k0: 0.11, k1: 0.05, a: 1, hav: 0.5, c0: [1, 0.75, 0.35], c1: [1, 0.28, 0.05], tuuli: 1.8 });
-          // thick black smoke: soft billboards + now and then a dense 3D lump
-          if (R() < 0.35) this.savu.lisaa({ x: px, y: s.y + 1.4 + kk * 0.5, z: pz, vy: 2.4 + R() * 1.6, vastus: 0.15, nousu: 0.3, elin: 11 + R() * 8, k0: 1.3 + teho, k1: 6 + teho * 6, a: 0.45 + R() * 0.3, hav: 0.45, c0: [0.06, 0.055, 0.05], c1: [0.3, 0.29, 0.28], tuuli: 1.7 });
-          if (R() < 0.025 * teho) this.pilvet.lisaa({ x: px, y: s.y + 2.5, z: pz, vy: 2.6 + R(), vastus: 0.15, nousu: 0.25, elin: 9 + R() * 5, k0: 1 + teho, k1: 3.5 + teho * 3, a: 0.55 + R() * 0.3, hav: 0.5, c0: [0.06, 0.055, 0.05], c1: [0.22, 0.21, 0.2] });
+          if (L === 'kytee') this.tuli.lisaa({ x: px, y: s.y + 0.15 + R() * 0.3, z: pz, vy: 0.05, vastus: 2, nousu: 0, elin: 1.2 + R() * 1.6, k0: 0.16 + R() * 0.2, k1: 0.1, a: 0.5 + 0.5 * R(), hav: 0.4, c0: [1, 0.36, 0.08], c1: [0.7, 0.1, 0.02], tuuli: 0 });
+          // smoke: sooty fires pour it out black, clean ones burn it off, a smouldering one is all grey smoke
+          const savua = L === 'kytee' ? 0.8 : 0.5 - 0.3 * q, harmaa = L === 'kytee' ? 0.2 : 0.06 + 0.1 * q;
+          if (R() < savua) this.savu.lisaa({ x: px, y: s.y + 1.4 + kk * 0.5, z: pz, vy: 2.4 + R() * 1.6, vastus: 0.15, nousu: 0.3, elin: 11 + R() * 8, k0: 1.3 + te, k1: 6 + te * 6, a: 0.45 + R() * 0.3, hav: 0.45, c0: [harmaa, harmaa * 0.93, harmaa * 0.85], c1: [0.3, 0.29, 0.28], tuuli: 1.7 });
+          if (R() < 0.025 * te) this.pilvet.lisaa({ x: px, y: s.y + 2.5, z: pz, vy: 2.6 + R(), vastus: 0.15, nousu: 0.25, elin: 9 + R() * 5, k0: 1 + te, k1: 3.5 + te * 3, a: 0.55 + R() * 0.3, hav: 0.5, c0: [0.06, 0.055, 0.05], c1: [0.22, 0.21, 0.2] });
+        }
+        if (L === 'kytee') {   // now and then a tongue finds air
+          if (s.leimu > 0) s.leimu -= dt * 0.7; else if (R() < dt * 0.22) s.leimu = 1.2 + R();
+        }
+        if (L === 'kipina') {  // a crack and a shower of sparks
+          s.rasahdus = (s.rasahdus ?? R() * 2) - dt;
+          if (s.rasahdus <= 0) {
+            s.rasahdus = 0.35 + R() * R() * 2.4;
+            const n = 8 + ((R() * 16) | 0), a0 = R() * 6.283;
+            for (let k = 0; k < n; k++) {
+              const a = a0 + (R() - 0.5) * 2.4, nop = 2 + R() * 6;
+              this.tuli.lisaa({ x: s.x + (R() - 0.5) * s.sade * 0.6, y: s.y + 0.5 + R() * 0.8, z: s.z + (R() - 0.5) * s.sade * 0.6, vx: Math.cos(a) * nop, vy: 3 + R() * 7, vz: Math.sin(a) * nop, vastus: 0.5, nousu: -7,
+                elin: 0.6 + R() * 0.9, k0: 0.07 + R() * 0.05, k1: 0.03, a: 1, hav: 0.5, c0: [1, 0.9, 0.6], c1: [1, 0.4, 0.08], tuuli: 0.6 });
+            }
+            this.valo(s.x, s.y + 1, s.z, 900 * teho, 0.09, 0xffc27a, false);
+          }
         }
         s.pylvas = (s.pylvas ?? R()) - dt;
-        if (s.pylvas <= 0 && teho > 0.45) {   // a tall dark column that can be seen from across the map
-          s.pylvas = 1.1;
-          this.savu.lisaa({ x: s.x, y: s.y + 4, z: s.z, vx: (R() - 0.5) * 0.6, vy: 4.2 + R(), vz: (R() - 0.5) * 0.6, vastus: 0.07, nousu: 0.12, elin: 24 + R() * 8, k0: 2.5, k1: 13 + teho * 6, a: 0.3, hav: 0.55, c0: [0.07, 0.065, 0.06], c1: [0.33, 0.32, 0.31], tuuli: 1.6 });
+        if (s.pylvas <= 0 && te > 0.45 && L !== 'pieni') {   // a tall dark column that can be seen from across the map
+          s.pylvas = L === 'roihu' ? 0.8 : 1.1 + R() * 0.6;
+          this.savu.lisaa({ x: s.x, y: s.y + 4, z: s.z, vx: (R() - 0.5) * 0.6, vy: 4.2 + R(), vz: (R() - 0.5) * 0.6, vastus: 0.07, nousu: 0.12, elin: 24 + R() * 8, k0: 2.5, k1: 13 + te * 6, a: 0.3, hav: 0.55, c0: [0.07, 0.065, 0.06], c1: [0.33, 0.32, 0.31], tuuli: 1.6 });
         }
-        if (R() < dt * 8 && teho > 0.3) this.valo(s.x, s.y + 1, s.z, (500 + R() * 700) * teho, 0.18, 0xff7a2a, false);   // fires stay the main light at night
+        // its own light, in its own rhythm: fires stay the main light at night
+        s.valoAj = (s.valoAj ?? R() * 0.3) - dt;
+        if (s.valoAj <= 0 && teho > 0.3) {
+          const [vali, kesto, kirkkaus, vari] = L === 'roihu' ? [0.16 + R() * 0.14, 0.4 + R() * 0.15, 1100, q > 0.5 ? 0xff9a45 : 0xff7a2a]
+            : L === 'lepatus' ? [0.05 + R() * 0.1, 0.08 + R() * 0.09, 800, 0xff7424]
+              : L === 'pieni' ? [0.25 + R() * 0.25, 0.3, 320, 0xff8a3a]
+                : L === 'kytee' ? [0.6 + R() * 0.6, 0.8, 190, 0xd23a10] : [0.2 + R() * 0.2, 0.2, 520, 0xff8030];
+          s.valoAj = vali;
+          this.valo(s.x, s.y + 1, s.z, kirkkaus * teho * v * (0.8 + R() * 0.4), kesto, vari, false);
+        }
       } else if (s.laji === 'kytee') {
         while (s.aj <= 0) {
           s.aj += 0.35;
@@ -874,10 +939,10 @@ export class Efektit {
         r.vy -= 9.8 * dt;
         r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt;
         r.rx += r.wx * dt; r.ry += r.wz * dt;
-        const pohja = r.koko * 0.35;
+        const pohja = r.koko * Math.min(0.35, r.sy * 0.6 + 0.05);
         if (r.y < pohja) {
           r.y = pohja; r.vy *= -0.3; r.vx *= 0.5; r.vz *= 0.5; r.wx *= 0.5; r.wz *= 0.5;
-          if (Math.abs(r.vy) < 1) { r.lepo = true; r.vy = 0; }
+          if (Math.abs(r.vy) < 1) { r.lepo = true; r.vy = 0; if (r.sy < 0.3) r.rx = Math.round(r.rx / Math.PI) * Math.PI; }   // plates and splinters come to rest flat
         }
       }
     }
@@ -885,7 +950,7 @@ export class Efektit {
       const vaj = r.ika > r.elin - 3 ? (r.elin - r.ika) / 3 * r.koko * 0.6 : 0;
       v.set(r.x, r.y - vaj, r.z);
       q.setFromEuler(this._e.set(r.rx, r.ry, 0));
-      sv.set(r.koko, r.koko * 0.7, r.koko * 0.9);
+      sv.set(r.koko * r.sx, r.koko * r.sy, r.koko * r.sz);
       M.compose(v, q, sv);
       this.romu.setMatrixAt(n, M);
       this.romu.setColorAt(n, col.setRGB(r.vari[0], r.vari[1], r.vari[2]));

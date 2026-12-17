@@ -10,10 +10,13 @@ import { MeshBVH } from 'three-mesh-bvh';
 import { laattaGeo, lohkareGeo, rautaGeo, hiilipuuGeo } from './murska.js';
 import { lohkaise, varjoMateriaali, LEIKKAUS_GLSL, PALAT_MAX } from './vaurio.js';
 import { Herkut } from './herkut.js';
-import { TALO, RAJAHTEET, PAAMAJA } from './saannot.js';
+import { TALO, RAJAHTEET, PAAMAJA, AUTOPALO } from './saannot.js';
 import { vrng as R, clamp } from './apu.js';
 import { Sisukset } from './sisus.js';
 import { Sortumat, SEG_GLSL } from './sortuma.js';
+import { luoPiiput } from './piippu.js';
+import { Vaiheet } from './vaiheet.js';
+import { Autopalo } from './autopalo.js';
 
 const MAX = TALO.max_reiat;
 const AIKA = { value: 0 };   // shared time uniform for the ember flicker
@@ -125,6 +128,14 @@ ${KOHINA}`)
     if (fract(vMaailma.y / 2.9) < 0.09) huone = vec3(0.1);
     diffuseColor.rgb = huone * (0.65 + 0.35 * vkohina(vMaailma * 1.5));
   }
+  ${lasi ? '' : `{ // cracks run out from every hole and along a part about to give way: thin dark lines, densest at the rim
+    float alue = max(1.0 - smoothstep(0.3, 5.5, reuna), 1.0 - smoothstep(0.4, 3.5, murtuma)) * seina;
+    if (alue > 0.0) {
+      float r1 = abs(vkohina(wp * vec3(0.55, 0.9, 0.55) + 17.0) - 0.5), r2 = abs(vkohina(wp * 1.7 + 5.0) - 0.5);
+      float viiva = (1.0 - smoothstep(0.0, 0.01 + 0.016 * alue, r1)) + 0.7 * (1.0 - smoothstep(0.0, 0.012, r2)) * smoothstep(0.35, 0.7, alue);
+      diffuseColor.rgb *= 1.0 - 0.8 * clamp(viiva, 0.0, 1.0) * alue;
+    }
+  }`}
   float noki = 1.0 - smoothstep(0.0, 1.9, reuna);
   float pilkku = hash3(floor(vMaailma * 1.3));
   diffuseColor.rgb *= mix(1.0, 0.16 + 0.1 * pilkku, noki);
@@ -149,11 +160,11 @@ ${KOHINA}`)
   // staged damage: windows break one by one as the building loses strength (a per-window hash against the damage)
   rikkiLasi = step(hash3(floor(vMaailma * vec3(0.55, 0.7, 0.55))), uVaurio * 1.6 - 0.15);
   rikkiLasi = max(rikkiLasi, step(uKetju + hash3(floor(vec3(vMaailma.x, vMaailma.y + uLasku, vMaailma.z) * vec3(0.55, 0.7, 0.55))) * 1.5, vMaailma.y + uLasku));   // windows popping floor by floor from the top
-  float siru = step(0.7, hash3(floor(vMaailma * 4.3)));   // shards left hanging in the frame catch the light
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.025, 0.025, 0.03), vec3(0.42, 0.47, 0.5), siru * 0.55), rikkiLasi);` : ''}
+  float siru = step(0.87, hash3(floor(vMaailma * 4.3)));   // shards left hanging in the frame catch the light
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.025, 0.025, 0.03), vec3(0.3, 0.34, 0.37), siru * 0.5), rikkiLasi);` : ''}
   if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.17, 0.15, 0.13) * (0.55 + 0.45 * hash3(floor(vMaailma * 0.8)));`);
   };
-  m.customProgramCacheKey = () => 'talo-reiat-lika6-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '');
+  m.customProgramCacheKey = () => 'talo-reiat-lika8-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '');
   return m;
 }
 
@@ -237,6 +248,8 @@ export class Tuho {
     }
     this.murskaVari = murskaVari;
     this.sortuma = new Sortumat(this, scene);
+    this.vaiheet = new Vaiheet(this, scene);
+    this.autopalo = new Autopalo(this, scene);
     this._m = new THREE.Matrix4(); this._m2 = new THREE.Matrix4(); this._apu = new THREE.Matrix4(); this.liikkuvat = new Set(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._ax = new THREE.Vector3();
   }
 
@@ -250,17 +263,34 @@ export class Tuho {
   }
 
   // ------------------------------------------------------------------------------------------- holes and damage
-  lisaaReika(t, p, sade) {
+  /** n = wall normal at p (guessed from the building's shape when not given). A new hole opens in jolts (vaiheet.js). */
+  lisaaReika(t, p, sade, n = null) {
     const r = t.reiat;
-    if (r.length < MAX) r.push({ x: p.x, y: p.y, z: p.z, s: sade });
-    else {
+    if (r.length < MAX) {
+      const h = { x: p.x, y: p.y, z: p.z, s: t.romahtanut ? sade : sade * 0.55, s1: sade };
+      r.push(h);
+      if (t.romahtanut) { this._paivitaReiat(t); return; }
+      if (!n) {
+        const b = t.bbox, dx = (p.x - t.x) / ((b.x1 - b.x0) || 1), dz = (p.z - t.z) / ((b.z1 - b.z0) || 1);
+        n = p.y > this.k.lattia(t, p.x, p.z) - 0.6 ? { x: 0, y: 1, z: 0 } : Math.abs(dx) > Math.abs(dz) ? { x: Math.sign(dx), y: 0, z: 0 } : { x: 0, y: 0, z: Math.sign(dz) || 1 };
+      }
+      this.vaiheet.reika(t, h, { x: n.x, y: n.y, z: n.z });
+    } else {
       let paras = r[0], pd = Infinity;
       for (const h of r) { const d = Math.hypot(h.x - p.x, h.y - p.y, h.z - p.z); if (d < pd) { pd = d; paras = h; } }
       paras.x = (paras.x + p.x) / 2; paras.y = (paras.y + p.y) / 2; paras.z = (paras.z + p.z) / 2;
       paras.s = Math.min(6, Math.max(paras.s, sade) + sade * 0.35);
     }
-    r.forEach((h, i) => t.u.uReiat.value[i].set(h.x, h.y, h.z, h.s));
-    t.u.uReikia.value = r.length;
+    this._paivitaReiat(t);
+  }
+  _paivitaReiat(t) {
+    t.reiat.forEach((h, i) => t.u.uReiat.value[i].set(h.x, h.y, h.z, h.s));
+    t.u.uReikia.value = t.reiat.length;
+  }
+  /** The cut-away parts as the shader sees them: a part that is still coming down shows its moving break line (yNyt). */
+  _paivitaPalat(t) {
+    t.palat.forEach((p, i) => t.u.uPalat.value[i].set(p.x, p.z, p.r, p.yNyt ?? p.y));
+    t.u.uPalaN.value = t.palat.length;
   }
 
   /** Damage a building. piste/normaali = impact on its surface (makes a hole). Returns the damage done. */
@@ -280,7 +310,7 @@ export class Tuho {
     t.u.uVaurio.value = Math.max(t.u.uVaurio.value, vaurio * 0.75);   // never un-break windows the shock wave took
     if (piste) {
       const sade = RAJAHTEET[laji]?.reika ?? 1.2;
-      this.lisaaReika(t, piste, sade);
+      this.lisaaReika(t, piste, sade, normaali);
       if (normaali && piste.y < t.korkeus - 0.4) this.sisus.seina(t, piste, normaali, sade, (x, z) => this._sisalla(t, x, z));
       if (normaali && this.fys && piste.y > 2.8 && sade >= 1.2 && R() < 0.4) this._parveke(t, piste, normaali);
       if (this.ef.aani) this.ef.aani.talonReika(piste.x, piste.y, piste.z, laji);
@@ -398,6 +428,7 @@ export class Tuho {
     const tulos = [];
     if (laji === 'raketti' && !suora && y < 1.5) this._kraateri(x, z);
     this.sortuma.isku(x, y, z, laji);   // load-bearing anchors of the towers
+    (this.piiput ??= luoPiiput(this))?.isku(x, y, z, laji);   // the heating plant chimney
     for (const t of this.k.taloLista) {
       if (t.romahtanut) continue;
       const b = t.bbox;
@@ -417,7 +448,8 @@ export class Tuho {
       if (tehty > 0) tulos.push({ talo: t, maara: tehty, osuus: tehty / r.talo });
     }
     // props
-    this._esineetLahella(x, z, r.sade * 1.25, (e, d) => this._esine(e, d / (r.sade * 1.25), x, z));
+    this._esineetLahella(x, z, r.sade * 1.25, (e, d) => this._esine(e, d / (r.sade * 1.25), x, z, laji));
+    this.autopalo.isku(x, y, z, r.talo, r.sade);
     return tulos;
   }
 
@@ -567,7 +599,7 @@ export class Tuho {
 
   /** Whatever was just destroyed no longer blocks bullets, sight or (for fences and cars) walking. */
   _vapauta(e) {
-    if (e.tila < 2) return;
+    if (e.tila < 2 || e.paikallaan) return;   // a wreck that burnt out where it stood still blocks the way and stops bullets
     const q = this.k.poistaEste(e);
     if (!q || (q.laji !== 'aidat' && q.laji !== 'autot')) return;
     const r = Math.hypot(q.hx, q.hz) + 0.5;
@@ -577,7 +609,7 @@ export class Tuho {
     }
   }
 
-  _esine(e, suhde, x, z) {
+  _esine(e, suhde, x, z, laji = null) {
     if (e.tila >= 2) return;
     const voima = 1 - suhde;
     if (e.laji === 'puu') {
@@ -595,14 +627,23 @@ export class Tuho {
       this._asetaVari(e, 0.25, 0.22, 0.18); e.tila = 2;
     } else if (e.laji === 'auto' || e.laji === 'katos') {
       if (e.tila === 0) {
+        // a neighbour's tank went: unless it stood right beside it, this one only catches fire, and takes a moment to
+        if (e.laji === 'auto' && laji === 'romu' && suhde > 0.35) {
+          const polvi = this.autopalo.polvi(x, z) + 1;
+          if (R() < AUTOPALO.tod * Math.pow(AUTOPALO.hiipuu, polvi) * (1.15 - suhde)) this.autopalo.sytyta(e, { viive: 0.6 + R() * 2.6, polvi });
+          return;
+        }
+        // the outer half of any blast: scorched, and the nearer of those catch fire a moment later (not every car at once)
+        if (e.laji === 'auto' && suhde > 0.5) { if (suhde < 0.75) this.autopalo.sytyta(e, { viive: 0.5 + R() * 3 }); return; }
         this._asetaVari(e, 0.11, 0.1, 0.09);
-        if (suhde < 0.5) this._lennata(e, x, z, voima * 1.6);
+        if (suhde < 0.5) this._lennata(e, x, z, voima * 1.6); else if (e.laji === 'auto') e.paikallaan = true;
         if (this.fys) for (let i = 0; i < 4; i++) this.fys.pala({ x: e.x, y: e.y + 1, z: e.z, hx: 0.2 + R() * 0.3, hy: 0.02, hz: 0.15 + R() * 0.25, vx: (e.x - x) * 0.6 + (R() - 0.5) * 6, vy: 3 + R() * 5, vz: (e.z - z) * 0.6 + (R() - 0.5) * 6, vari: [0.16, 0.16, 0.17], tiheys: 3 });
         for (let i = 0; i < 6; i++) this.ef.pilvet.lisaa({ x: e.x + (R() - 0.5) * 2, y: e.y + 1, z: e.z + (R() - 0.5) * 2, vy: 2 + R() * 2, vastus: 2, elin: 0.5 + R() * 0.3, k0: 1, k1: 2.4, a: 1, hav: 0.6, g0: 6, g1: 0, litea: 0.8, c0: [1, 0.7, 0.3], c1: [0.2, 0.18, 0.17], haihtuu: false });
-        const palo = this.ef.lahde({ laji: 'palo', x: e.x, y: e.y + 0.8, z: e.z, sade: 1.2, teho: 0.7, kesto: 30 + R() * 30 });
+        const palo = this.ef.lahde({ laji: 'palo', x: e.x, y: e.y + 0.8, z: e.z, sade: 1.2, teho: 0.7, kesto: 25 + R() * 25 });
         if (e.laji === 'auto' && this.ef.aani?.autoSyttyy) this.ef.aani.autoSyttyy(e.x, e.z);
         if (e.laji === 'auto' && R() < 0.35) this.tapahtumat.push({ tyyppi: 'sivurajahdys', x: e.x, z: e.z, viive: 2 + R() * 4, e });
         e.tila = 2; e.palo = palo;
+        if (e.laji === 'auto') this.autopalo.palaa(e, laji === 'romu' ? this.autopalo.polvi(x, z) + 1 : 0);   // tyres, and the fire jumps on
       }
     } else if (e.laji === 'tolppa') {
       if (suhde < 0.8) { this._kaadu(e, x, z, 0.3 + voima * 1.2, 1.5, 6); e.tila = 2; }
@@ -639,6 +680,7 @@ export class Tuho {
     if (this.fys) this.fys.poistaTalo(t);
     if (tapa === 'vajoaa') t.u.uVaurio.value = 1;
     this.sisus.poista(t);
+    this.vaiheet.irti(t);
     this.herkut.romahdus(t);
     const korkeus = t.korkeus;
     t.raunio = clamp(korkeus * 0.3, 2.2, 6.5);
@@ -808,7 +850,7 @@ export class Tuho {
   /** Glittering shards from a blown-out window. */
   _lasisade(piste, nx, nz) {
     for (let i = 0; i < 9; i++) this.ef.romuKappale(piste.x + nx * 0.5 + (R() - 0.5) * 1.2, piste.y + (R() - 0.5) * 0.8, piste.z + nz * 0.5 + (R() - 0.5) * 1.2,
-      nx * (1 + R() * 4) + (R() - 0.5) * 2, R() * 2, nz * (1 + R() * 4) + (R() - 0.5) * 2, 0.05 + R() * 0.07, [0.62, 0.7, 0.74], 12);
+      nx * (1 + R() * 4) + (R() - 0.5) * 2, R() * 2, nz * (1 + R() * 4) + (R() - 0.5) * 2, 0.1 + R() * 0.14, [0.62, 0.7, 0.74], 12, 1);
     for (let i = 0; i < 4; i++) this.ef.tuli.lisaa({ x: piste.x + nx * 0.6 + (R() - 0.5), y: piste.y + (R() - 0.5), z: piste.z + nz * 0.6 + (R() - 0.5), vx: nx * 2, vy: -1 - R() * 2, vz: nz * 2, nousu: -9.8, elin: 0.5 + R() * 0.4, k0: 0.08, k1: 0.05, a: 0.9, hav: 0.3, c0: [0.85, 0.92, 1], tuuli: 0 });
     this.lasiRikki = (this.lasiRikki || 0) + 1;   // for the sound engine: count of broken windows
   }
@@ -854,7 +896,7 @@ export class Tuho {
       const p = t.romahtanut ? 0 : Math.min(1, (t.palot?.length || 0) * 0.45); if (t.u.uPalaa.value !== p) t.u.uPalaa.value = p;
       // fire positions for the window glow (up to 4 per building)
       const pv = t.u.uPalot.value, n = t.romahtanut ? 0 : Math.min(4, t.palot?.length || 0);
-      if (n || pv[0].w) for (let i = 0; i < 4; i++) { const q = i < n ? t.palot[i] : null; if (q) pv[i].set(q.x, q.y, q.z, Math.min(1.4, 0.5 + (q.teho ?? 1) * 0.6)); else pv[i].w = 0; }
+      if (n || pv[0].w) for (let i = 0; i < 4; i++) { const q = i < n ? t.palot[i] : null; if (q) pv[i].set(q.x, q.y, q.z, Math.min(1.4, 0.5 + (q.teho ?? 1) * 0.6) * (0.45 + 0.55 * Math.min(1.3, q.voima ?? 1))); else pv[i].w = 0; }
     }
     this.k.paivitaEsteet();
     this.herkut.paivita(dt);
@@ -862,6 +904,9 @@ export class Tuho {
     for (let i = this.viiveet.length - 1; i >= 0; i--) { const q = this.viiveet[i]; q.t -= dt; if (q.t <= 0) { this.viiveet.splice(i, 1); q.f(); } }
     this._paivitaFysiikka(dt);
     this.sortuma.paivitaNojat(dt);
+    this.piiput?.paivita(dt);
+    this.vaiheet.paivita(dt);
+    this.autopalo.paivita(dt);
     for (let i = this.romahtavat.length - 1; i >= 0; i--) {
       const c = this.romahtavat[i];
       if (c.tapa !== 'vajoaa') { if (this.sortuma.paivita(c, dt)) this.romahtavat.splice(i, 1); continue; }

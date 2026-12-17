@@ -57,6 +57,7 @@ function valitseLohko(T, t, piste) {
   const y = kerros(Math.min(t.korkeus - KERROS * (1.5 + vaihe * 1.3), (p.y ?? t.korkeus) - 1));
   const vanha = t.palat.find((q) => Math.hypot(q.x - x, q.z - z) < (q.r + r) * 0.55);
   if (vanha && (vanha.y > pohja + 0.5 || t.palat.length >= PALAT_MAX)) {   // the same spot again: it goes deeper
+    vanha.yEnnen = vanha.yNyt ?? vanha.y;
     vanha.y = kerros(Math.min(vanha.y - KERROS * 1.6, y));
     vanha.r = Math.min(13, vanha.r + 1.2);
     return vanha;
@@ -75,9 +76,9 @@ export function lohkaise(T, t, piste, vari) {
   const q = valitseLohko(T, t, piste);
   if (!q) return false;
   t._vaihe = (t._vaihe || 0) + 1;
-  // shader uniforms + a shadow material with the same cut
-  t.palat.forEach((p, i) => t.u.uPalat.value[i].set(p.x, p.z, p.r, p.y));
-  t.u.uPalaN.value = t.palat.length;
+  // shader uniforms + a shadow material with the same cut; the part comes down over a second or two (vaiheet.js)
+  const y0 = q.yEnnen ?? t.korkeus + 3;
+  q.yEnnen = undefined;
   T.varjoLeikkaus(t);
 
   const ennen = t.poisOsuus || 0;
@@ -97,32 +98,10 @@ export function lohkaise(T, t, piste, vari) {
 
   const korkeus = t.korkeus - q.y, ulos = { x: q.x - t.x, z: q.z - t.z };
   const L = Math.hypot(ulos.x, ulos.z) || 1; ulos.x /= L; ulos.z /= L;
-  // falling blocks, thrown outwards
-  if (T.fys) {
-    const n = Math.round(clamp(q.r * q.r * korkeus / 14, 30, 130));
-    for (let i = 0; i < n; i++) {
-      const a = R() * 6.283, d = Math.sqrt(R()) * q.r, x = q.x + Math.cos(a) * d, z = q.z + Math.sin(a) * d;
-      if (!sisalla(x, z)) continue;
-      const laatta = R() < 0.45, hk = laatta ? 0.45 + R() * R() * 1.2 : 0.18 + R() * R() * 0.8;
-      T.fys.pala({ x: x + ulos.x * 1.5, y: q.y + 0.5 + R() * korkeus, z: z + ulos.z * 1.5,
-        hx: hk, hy: laatta ? 0.08 + R() * 0.1 : hk * (0.55 + R() * 0.45), hz: hk * (0.55 + R() * 0.6),
-        vx: ulos.x * (1 + R() * 5) + (R() - 0.5) * 2, vy: -1 - R() * 3, vz: ulos.z * (1 + R() * 5) + (R() - 0.5) * 2, vari: vari(t), tiheys: 2.4 });
-    }
-  }
-  T.murskaKasa(t, q, ulos, vari);
-  // dust, smoke and noise
+  // the blocks, the heap at its foot, the dust and the roar come as the break line travels down
   const pv = [t.vari[0] * 0.5 + 0.34, t.vari[1] * 0.5 + 0.32, t.vari[2] * 0.5 + 0.29];
-  for (let i = 0; i < 16; i++) {
-    const a = R() * 6.283, d = Math.sqrt(R()) * q.r;
-    T.ef.pilvet.lisaa({ x: q.x + Math.cos(a) * d + ulos.x * 2, y: q.y * (0.3 + R()), z: q.z + Math.sin(a) * d + ulos.z * 2,
-      vx: ulos.x * 3 + Math.cos(a) * 2, vy: -1 + R() * 2, vz: ulos.z * 3 + Math.sin(a) * 2, vastus: 0.9, nousu: -0.1, elin: 4 + R() * 3, k0: 1.5, k1: 4 + R() * 3, a: 0.75, hav: 0.3, c0: pv });
-  }
-  for (let i = 0; i < 60; i++) {
-    const a = R() * 6.283, d = Math.sqrt(R()) * (q.r + 3);
-    T.ef.savu.lisaa({ x: q.x + Math.cos(a) * d + ulos.x * 2, y: 0.5 + R() * 4, z: q.z + Math.sin(a) * d + ulos.z * 2,
-      vx: Math.cos(a) * (2 + R() * 4), vy: 0.5 + R() * 2, vz: Math.sin(a) * (2 + R() * 4), vastus: 0.8, nousu: 0.05, elin: 6 + R() * 5, k0: 1.5, k1: 5 + R() * 4, a: 0.45, hav: 0.3, c0: pv, maa: true });
-  }
-  if (T.ef.aani) T.ef.aani.romahdus(q.x, q.z, clamp(korkeus * 0.7, 4, 14));
+  T.vaiheet.irti(t, (x, y, z) => y > q.y && Math.hypot(x - q.x, z - q.z) < q.r);
+  T.vaiheet.lohkea(t, q, y0, { ulos, vari, poly: pv });
   T.tapahtumat.push({ tyyppi: 'lohkaisu', talo: t, lohko: q, osuus: t.poisOsuus - ennen });
   return true;
 }

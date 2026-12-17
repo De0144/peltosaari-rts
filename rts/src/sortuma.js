@@ -168,8 +168,10 @@ export class Sortumat {
     const t = c.t;
     this.nojaavat.delete(t);
     c.vaalea = [t.vari[0] * 0.6 + 0.32, t.vari[1] * 0.6 + 0.3, t.vari[2] * 0.6 + 0.28];
-    if (c.tapa === 'istuu') this._ikkunaketju(t, 1.1);
-    else this._aloitaKaato(c);
+    if (c.tapa === 'istuu') {
+      this._ikkunaketju(t, 1.1);
+      if (!this.T.ef.aani?.sortuma?.('istahdus', t.x, t.z, { korkeus: t.korkeus, ketju: 1.1, alku: 1.15, kesto: 3 })) this.T.ef.aani?.romahdus?.(t.x, t.z, t.korkeus);
+    } else this._aloitaKaato(c);
   }
 
   /** Returns true when the collapse is over. */
@@ -254,7 +256,6 @@ export class Sortumat {
       c.pudonnut = true;
       this._vyory(t, c.vaalea);
       T.ef.romahdus(t, c.vaalea, t.vari);
-      T.ef.aani?.romahdus(t.x, t.z, t.korkeus);
     }
     if (!c.raunioTehty && s > 0.4) { c.raunioTehty = true; for (const m of t.sisa) m.visible = false; T._rauniot(t); }
     if (s < 1) return false;
@@ -352,7 +353,7 @@ export class Sortumat {
     this._ikkunaketju(t, TORNI.noja_aika * 0.9);
     c.nuoli = this._nuoli(c);
     T.tapahtumat.push({ tyyppi: 'kallistuu', talo: t, suunta: d.nimi, x: c.P.x + d.x * H * 0.5, z: c.P.z + d.z * H * 0.5 });
-    T.ef.aani?.narahdus?.(c.P.x, 3, c.P.z, 1);
+    if (!T.ef.aani?.sortuma?.('kallistuu', c.P.x, c.P.z, { korkeus: t.korkeus, noja: TORNI.noja_aika })) T.ef.aani?.narahdus?.(c.P.x, 3, c.P.z, 1);
   }
 
   /** Red chevrons on the ground along the lane the tower is about to fall on. */
@@ -534,8 +535,7 @@ export class Sortumat {
       }
     }
     _v.copy(seg.p0).setY(seg.y0).applyMatrix4(Ms);
-    ef.aani?.talonReika?.(_v.x, _v.y, _v.z, 'raketti');
-    ef.aani?.narahdus?.(_v.x, _v.y, _v.z, 1);
+    if (!ef.aani?.sortuma?.('katkeaa', _v.x, _v.z)) ef.aani?.narahdus?.(_v.x, _v.y, _v.z, 1);
     ef.tarisee = Math.min(3, ef.tarisee + 0.25);
   }
 
@@ -600,7 +600,7 @@ export class Sortumat {
       Object.assign(rengas, { t: 0, kesto: 1.8, R: 22 + pit }); rengas.m.position.set(kx, 0.3, kz); rengas.m.visible = true;
     }
     ef.tarisee = Math.min(3, ef.tarisee + 1.1 + massa);
-    ef.aani?.romahdus(kx, kz, clamp(8 + massa * 22, 8, 26));
+    if (!ef.aani?.sortuma?.('tomahdus', kx, kz, { massa })) ef.aani?.romahdus?.(kx, kz, clamp(8 + massa * 22, 8, 26));
     // whatever stood in the lane
     T._esineetLahella(kx, kz, Math.hypot(pit, lev) + 2, (e) => {
       const al = e.x * d.x + e.z * d.z - (a0 + a1) / 2, si = -e.x * d.z + e.z * d.x - (s0 + s1) / 2;

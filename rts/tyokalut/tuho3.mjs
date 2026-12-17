@@ -9,6 +9,11 @@ const APURI = `window.T = {
   P: window.PELTOSAARI,
   talo(id) { return this.P.kartta.talot.get(id); },
   kamera(x, z, et = 90, ka = 0.75, ki = null) { const k = this.P.rtsk; k.kohde.set(x, 0, z); k.etTavoite = k.etaisyys = et; k.kaTavoite = k.kallistus = ka; if (ki !== null) { k.kiTavoite = k.kierto = ki; } },
+  vapaa(px, py, pz, tx, ty, tz) {   // free camera for a shot: bypasses the RTS camera (haze, shadows and sound still follow the target)
+    const k = this.P.rtsk, c = this.P.kamera;
+    k.kohde.set(tx, 0, tz); k.varjo = { x: tx, z: tz, sade: 170 }; k.sumuEtaisyys = k.etaisyys = Math.hypot(px - tx, py - ty, pz - tz);
+    k.paivita = () => { c.position.set(px, py, pz); c.lookAt(tx, ty, tz); };
+  },
   puhdas() { this.P.laatu.valitse('taysi'); for (const e of document.body.children) if (e.tagName !== 'CANVAS') e.style.visibility = 'hidden'; },   // no HUD, no quality guard
   hidasta(k) { this.P.hud.nopeus = k; },
   isku(laji, x, y, z) { this.P.peli._rajahda(laji, x, y, z, 0); },

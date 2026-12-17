@@ -264,11 +264,13 @@ export class Yovalot {
     if (this.yo) for (const s of ef.lahteet) {
       if (s.laji !== 'palo' || n >= this.paloMax) continue;
       const teho = s.teho ?? 1;
-      const r = (6 + (s.sade || 1.5) * 5) * (0.92 + 0.08 * Math.sin(this._t * 9 + s.x));
+      // each fire has its own strength right now (efektit.js s.voima) and tint (s.savy): the pool follows that fire
+      const oma = s.voima ?? 1, savy = s.savy ?? 0.5;
+      const r = (6 + (s.sade || 1.5) * 5) * (0.8 + 0.2 * Math.min(1.3, oma));
       this._M.makeScale(r, 1, r).setPosition(s.x, 0.09, s.z);
       this.palot.setMatrixAt(n, this._M);
-      const v = (0.55 + 0.45 * Math.sin(this._t * 13 + s.z * 1.7) * Math.sin(this._t * 7.7 + s.x)) * Math.min(1.3, 0.4 + teho);
-      this.palot.setColorAt(n, this._c.setRGB(0.55 * v, 0.2 * v, 0.05 * v));
+      const v = Math.min(1.4, 0.2 + 0.8 * oma) * Math.min(1.3, 0.4 + teho);
+      this.palot.setColorAt(n, this._c.setRGB(0.55 * v, (0.14 + 0.12 * savy) * v, 0.05 * v));
       n++;
     }
     for (let i = this.valahdykset.length - 1; i >= 0; i--) {

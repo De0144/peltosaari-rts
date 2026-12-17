@@ -164,7 +164,28 @@ export const TORNI = {
   katkeaa: [0.26, 0.42, 0.6],            // hinge angles (rad) at which the joints snap, top one first
   murskaus: 1.1, litistys: 0.14,         // a landed segment is crushed flat in this many s, to this share of its height
   naapuri_vahinko: 2600,  // to a building a segment lands on (through the roof) ...
-  naapuri_katto: 0.4,     // ... but never more than this share of its hp per segment
+  naapuri_katto: 0.3,     // ... but never more than this share of its hp per segment
+};
+
+// The heating plant chimney (piippu.js): scenery that can be brought down.
+export const PIIPPU = {
+  hp: 1100,               // a blast does RAJAHTEET.talo x (1 - d / (0.6 x sade + 2.5 m)); cracks show at 2/3 and 1/3
+  kanto: 4.5,             // m of stump left standing
+  sysays: 0.12,           // rad/s the blast gives it to start with
+  katkeaa: [0.45, 0.8],   // hinge angles (rad) at which the top third and the middle snap off
+  kesto: 4.3,             // s from the start to the first length landing (for the sound)
+};
+
+// Burning cars (autopalo.js): the fire jumps to the cars parked beside it, so a row goes up one by one.
+export const AUTOPALO = {
+  vali: 3.4,            // m: cars this close catch fire from a burning one ...
+  leviaa: [3, 6],       // ... this many s after it caught ...
+  tod: 0.85,            // ... with this probability, times `hiipuu` for every link of the chain (long chains die out)
+  hiipuu: 0.8,
+  rajahtaa: 0.45,       // share of chain-lit cars whose tank goes (3.5-8 s after catching)
+  max: 40,              // cars tracked at once
+  kaasu: [-22, 26.4, 0],   // the gas cylinder cage behind the shopping centre (fictional): x, z, rotation
+  kaasu_hp: 150,
 };
 
 // Ruins are walkable (soldiers only): slow going, but broken concrete to fight from.
