@@ -30,38 +30,54 @@ const LAJI = {
 // and blurred, tells every ground fragment how many metres it is from the nearest hard surface (R), whether that edge
 // has a kerb (G), from gravel (B) and from a building wall (A). Every ground shader computes the same edge strip from
 // it (bare sand, worn grass, kerb stone, a gravel strip along the walls), so the polygon seams disappear under it.
+// A second, coarser mask (R = forest floor, G = lawn) blends the lawn and forest-floor textures over a few metres.
 const MASKI = { x0: -352, z0: -376, w: 1150, h: 760, mpp: 0.35, sigma: 0.5 };
-const MAA_U = { uMaaMaski: { value: null }, uMaaAlue: { value: new THREE.Vector4(MASKI.x0, MASKI.z0 + MASKI.h, 1 / MASKI.w, 1 / MASKI.h) } };
-function rakennaMaaMaski(renderer, maaMeshit, talot) {
-  const t0 = performance.now();
-  const W = Math.round(MASKI.w / MASKI.mpp), H = Math.round(MASKI.h / MASKI.mpp);
-  const luokkaMat = (r, g, b, a) => new THREE.ShaderMaterial({
-    uniforms: { c: { value: new THREE.Vector4(r, g, b, a) } }, side: THREE.DoubleSide,
-    vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec4 c; void main(){ gl_FragColor = c; }',
-  });
-  const L = { pehmea: luokkaMat(0, 0, 0, 0), kova: luokkaMat(1, 0, 0, 0), kantti: luokkaMat(1, 1, 0, 0), sora: luokkaMat(0, 0, 1, 0), talo: luokkaMat(0, 0, 0, 1) };
+const MASKI2 = { mpp: 1.0, sigma: 1.3 };
+const MAA_U = {
+  uMaaMaski: { value: null }, uMaaMaski2: { value: null },
+  uMaaAlue: { value: new THREE.Vector4(MASKI.x0, MASKI.z0 + MASKI.h, 1 / MASKI.w, 1 / MASKI.h) },
+  uNurmiKa: { value: new THREE.Color(0.3, 0.36, 0.2) }, uMetsaKa: { value: new THREE.Color(0.22, 0.26, 0.15) },   // mean texture colours
+};
+// The ground layers: every mesh is flattened to one common height (they were up to 10 cm apart, and every step drew a
+// dark ambient-occlusion hairline along the paths, kerbs and lawns: N8AO sees any depth step, even a polygonOffset).
+// Which layer is on top comes from the drawing order instead: the ground is drawn first of all opaque things, layer
+// by layer in this order, with the depth test always passing (but writing depth, so everything after it is hidden below ground as
+// before). Layers lie 0.02 mm apart in the same order, for passes that draw with their own material (distance pass)
+// and for Kartta.pinta().
+const MAA_KERROS = [
+  ['SM_Maa_Peltosaari', 0], ['SM_Alue_asuinalue', 0], ['SM_Alue_rata_alue', 1], ['SM_Alue_nurmi', 2], ['SM_Alue_puisto', 2],
+  ['SM_Alue_metsa', 3], ['SM_Alue_pensaikko', 3], ['SM_Alue_urheilu', 3], ['SM_Alue_vesi', 4], ['SM_Purot', 4],
+  ['SM_Alue_pysakointi', 5], ['SM_Alue_aukio', 6], ['SM_Tiet_polut', 6], ['SM_Tiet_huoltotiet', 7], ['SM_Tiet_asuinkadut', 7],
+  ['SM_Tiet_kokoojakadut', 7], ['SM_Tiet_kevyt_liikenne', 7], ['SM_Telluskatu', 8],
+];
+const MAA_TASO = new Map(MAA_KERROS.map(([n, t], i) => [n, { y: 0.008 + i * 0.00002, taso: t, jarj: i }]));
+
+/** Draws ground (and buildings) from above in painter's order, blurs it, returns the mipmapped texture. */
+function piirraMaski(renderer, kohteet, mpp, sigma) {
+  const W = Math.round(MASKI.w / mpp), H = Math.round(MASKI.h / mpp);
+  const mats = new Map();
   const sc = new THREE.Scene();
-  const lisaa = (m, mat) => { const k = new THREE.Mesh(m.geometry, mat); k.matrixAutoUpdate = false; k.matrix.copy(m.matrix); k.matrixWorldNeedsUpdate = true; k.frustumCulled = false; sc.add(k); };
-  for (const m of maaMeshit) {
-    const n = (Array.isArray(m.material) ? m.material[0] : m.material).name || '';
-    const luokka = /Asfaltti|Betonikiveys|kiveys|Laituri/i.test(n) ? (/asuinkadut|kokoojakadut|pysakointi|Telluskatu|aukio/.test(m.name) ? L.kantti : L.kova)
-      : /Sora|Raide/.test(n) ? L.sora : L.pehmea;
-    lisaa(m, luokka);
+  for (const { mesh, c, jarj } of kohteet) {
+    const avain = c.join(',');
+    if (!mats.has(avain)) mats.set(avain, new THREE.ShaderMaterial({
+      uniforms: { c: { value: new THREE.Vector4(...c) } }, side: THREE.DoubleSide, depthTest: false, depthWrite: false,
+      vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform vec4 c; void main(){ gl_FragColor = c; }',
+    }));
+    const k = new THREE.Mesh(mesh.geometry, mats.get(avain));
+    k.matrixAutoUpdate = false; k.matrix.copy(mesh.matrix); k.matrixWorldNeedsUpdate = true; k.frustumCulled = false; k.renderOrder = jarj;
+    sc.add(k);
   }
-  for (const t of talot.values()) for (const m of [...t.ala, ...t.koko]) lisaa(m, L.talo);
   const cam = new THREE.OrthographicCamera(-MASKI.w / 2, MASKI.w / 2, MASKI.h / 2, -MASKI.h / 2, 1, 200);
   cam.position.set(MASKI.x0 + MASKI.w / 2, 120, MASKI.z0 + MASKI.h / 2); cam.up.set(0, 0, -1); cam.lookAt(cam.position.x, 0, cam.position.z);
   cam.updateMatrixWorld(true);
   const rt = (o) => new THREE.WebGLRenderTarget(W, H, { format: THREE.RGBAFormat, type: THREE.UnsignedByteType, depthBuffer: false, ...o });
-  const a = rt({ depthBuffer: true, samples: 4 }), b = rt({}), c = rt({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+  const a = rt({ samples: 4 }), b = rt({}), c = rt({ generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
   for (const x of [a, b, c]) { x.texture.wrapS = x.texture.wrapT = THREE.ClampToEdgeWrapping; x.texture.colorSpace = THREE.NoColorSpace; }
   c.texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const vanha = { rt: renderer.getRenderTarget(), vari: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), auto: renderer.autoClear, varjot: renderer.shadowMap.autoUpdate };
-  renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
   renderer.setRenderTarget(a); renderer.render(sc, cam);
   // separable Gaussian blur: the blurred coverage is a smooth distance field around every edge
-  const spx = MASKI.sigma / MASKI.mpp, R = Math.ceil(spx * 3);
+  const spx = sigma / mpp, R = Math.ceil(spx * 3);
   const painot = []; let summa = 0;
   for (let i = -R; i <= R; i++) { const p = Math.exp(-i * i / (2 * spx * spx)); painot.push(p); summa += p; }
   const sumu = new THREE.ShaderMaterial({
@@ -75,11 +91,48 @@ ${painot.map((p, i) => `  s += texture2D(t, vUv + d * ${(i - R).toFixed(1)}) * $
   const cam2 = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   sumu.uniforms.t.value = a.texture; sumu.uniforms.d.value.set(1 / W, 0); renderer.setRenderTarget(b); renderer.render(sc2, cam2);
   sumu.uniforms.t.value = b.texture; sumu.uniforms.d.value.set(0, 1 / H); renderer.setRenderTarget(c); renderer.render(sc2, cam2);
-  const px = new Uint8Array(4); renderer.readRenderTargetPixels(c, W >> 1, H >> 1, 1, 1, px);   // wait for the GPU: honest timing
+  a.dispose(); b.dispose(); sumu.dispose(); nelio.geometry.dispose(); for (const m of mats.values()) m.dispose();
+  return c;
+}
+
+/** Mean colour of a ground material (texture x colour), linear. */
+function keskiVari(mat) {
+  const col = mat.color.clone();
+  const img = mat.map?.image;
+  if (img) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 1;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 1, 1);
+    const p = g.getImageData(0, 0, 1, 1).data;
+    col.multiply(new THREE.Color().setRGB(p[0] / 255, p[1] / 255, p[2] / 255, THREE.SRGBColorSpace));
+  }
+  return col;
+}
+
+function rakennaMaaMaski(renderer, maaMeshit, talot) {
+  const t0 = performance.now();
+  const vanha = { rt: renderer.getRenderTarget(), vari: renderer.getClearColor(new THREE.Color()), alfa: renderer.getClearAlpha(), auto: renderer.autoClear, varjot: renderer.shadowMap.autoUpdate };
+  renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setClearColor(0x000000, 0);
+  const nimi = (m) => (Array.isArray(m.material) ? m.material[0] : m.material).name || '';
+  const jarj = (m) => MAA_TASO.get(m.name)?.jarj ?? 50;
+  // fine mask: hard surface, kerb, gravel, building
+  const k1 = maaMeshit.map((m) => {
+    const n = nimi(m);
+    const c = /Asfaltti|Betonikiveys|kiveys|Laituri/i.test(n) ? (/asuinkadut|kokoojakadut|pysakointi|Telluskatu|aukio/.test(m.name) ? [1, 1, 0, 0] : [1, 0, 0, 0])
+      : /Sora|Raide/.test(n) ? [0, 0, 1, 0] : [0, 0, 0, 0];
+    return { mesh: m, c, jarj: jarj(m) };
+  });
+  for (const t of talot.values()) for (const m of [...t.ala, ...t.koko]) k1.push({ mesh: m, c: [0, 0, 0, 1], jarj: 100 });
+  const c1 = piirraMaski(renderer, k1, MASKI.mpp, MASKI.sigma);
+  // coarse mask: forest floor vs lawn (anything else counts as neither)
+  const k2 = maaMeshit.map((m) => ({ mesh: m, c: /Metsa/.test(nimi(m)) ? [1, 0, 0, 0] : /Nurmi/.test(nimi(m)) ? [0, 1, 0, 0] : [0, 0, 0, 0], jarj: jarj(m) }));
+  const c2 = piirraMaski(renderer, k2, MASKI2.mpp, MASKI2.sigma);
+  const px = new Uint8Array(4); renderer.readRenderTargetPixels(c2, 1, 1, 1, 1, px);   // wait for the GPU: honest timing
   renderer.setRenderTarget(vanha.rt); renderer.setClearColor(vanha.vari, vanha.alfa); renderer.autoClear = vanha.auto; renderer.shadowMap.autoUpdate = vanha.varjot;
-  a.dispose(); b.dispose(); sumu.dispose(); nelio.geometry.dispose(); for (const m of Object.values(L)) m.dispose();
-  MAA_U.uMaaMaski.value = c.texture;
-  return { ms: performance.now() - t0, w: W, h: H, kohde: c };
+  MAA_U.uMaaMaski.value = c1.texture; MAA_U.uMaaMaski2.value = c2.texture;
+  const nm = maaMeshit.find((m) => /Kit_Nurmi/.test(nimi(m))), mm = maaMeshit.find((m) => /Kit_Metsa/.test(nimi(m)));
+  if (nm && mm) { MAA_U.uNurmiKa.value.copy(keskiVari(nm.material)); MAA_U.uMetsaKa.value.copy(keskiVari(mm.material)); }
+  return { ms: performance.now() - t0, kohde: c1, kohde2: c2 };
 }
 
 // Draw calls (performance): a building or prop is one mesh per material. Plain untextured parts of the same mesh are
@@ -319,16 +372,21 @@ export async function lataaKartta(renderer, scene, edistyma = () => {}) {
   // ground variation (käyttäjä: "maaston vaihtelu"): world-space dirt/damp blotches and grit on every ground surface,
   // worn brown patches on grass, oil stains and patched squares on asphalt. No textures needed.
   const maaKorvatut = new Map();
-  const maaMat = (mat) => {
-    if (Array.isArray(mat)) return mat.map(maaMat);
-    if (maaKorvatut.has(mat)) return maaKorvatut.get(mat);
-    if (/Vesi/.test(mat.name || '')) { maaKorvatut.set(mat, mat); return mat; }
+  const maaMat = (mat, taso = 0) => {
+    if (Array.isArray(mat)) return mat.map((x) => maaMat(x, taso));
+    const avain = mat.uuid + '|' + taso;
+    if (maaKorvatut.has(avain)) return maaKorvatut.get(avain);
+    // see MAA_KERROS; depthFunc Always instead of depthTest false: with the test off WebGL writes no depth either
+    const syvyys = (m) => { if (taso && !m.transparent) m.depthFunc = THREE.AlwaysDepth; return m; };
+    if (/Vesi/.test(mat.name || '')) { const v = syvyys(taso ? mat.clone() : mat); maaKorvatut.set(avain, v); return v; }
     const n = mat.name || '';
-    const nurmi = /Nurmi|Metsa/.test(n) ? 1 : 0, asfaltti = /Asfaltti/.test(n) ? 1 : 0;
+    const nurmi = /Nurmi|Metsa/.test(n) ? 1 : 0, metsa = /Metsa/.test(n) ? 1 : 0, asfaltti = /Asfaltti/.test(n) ? 1 : 0;
     const kova = /Asfaltti|Betonikiveys|kiveys|Laituri/i.test(n) ? 1 : 0, sora = /Sora|Raide/.test(n) ? 1 : 0;
-    const m = mat.clone();
+    const m = syvyys(mat.clone());
+    const kuiva = { vari: { value: mat.color.clone() }, karheus: { value: mat.roughness } };   // rain (saa.js) darkens colour and roughness
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, MAA_U);
+      sh.uniforms.uKuivaVari = kuiva.vari; sh.uniforms.uKuivaKarheus = kuiva.karheus;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMaa;')
         .replace('#include <project_vertex>', `#include <project_vertex>
   vec4 _mp = vec4(transformed, 1.0);
@@ -338,13 +396,14 @@ export async function lataaKartta(renderer, scene, edistyma = () => {}) {
   vMaa = (modelMatrix * _mp).xyz;`);
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vMaa;
-uniform sampler2D uMaaMaski; uniform vec4 uMaaAlue;
+uniform sampler2D uMaaMaski, uMaaMaski2; uniform vec4 uMaaAlue; uniform vec3 uNurmiKa, uMetsaKa, uKuivaVari; uniform float uKuivaKarheus;
 float gMaaReuna;
 float mhash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mhash(i), mhash(i + vec2(1.0, 0.0)), f.x), mix(mhash(i + vec2(0.0, 1.0)), mhash(i + vec2(1.0, 1.0)), f.x), f.y); }
 // blurred coverage (0..1) -> signed metres from its 0.5 contour (the Gaussian edge profile is close to a logistic curve)
-float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702).toFixed(4)} * log(v / (1.0 - v)); }`)
+float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702).toFixed(4)} * log(v / (1.0 - v)); }
+float metrit2(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI2.sigma / 1.702).toFixed(4)} * log(v / (1.0 - v)); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec2 q = vMaa.xz;
@@ -366,8 +425,21 @@ float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702
     diffuseColor.rgb *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.014, rako)) * smoothstep(0.0, 0.5, lahella + 0.3);` : ''}
     ${asfaltti ? 'float oljy = smoothstep(0.78, 0.95, mkohina(q * 0.45 + 11.0)); diffuseColor.rgb *= 1.0 - oljy * 0.35; float paikka = step(0.86, mhash(floor(q / 3.0) + 0.5)); diffuseColor.rgb *= 1.0 - paikka * 0.12;' : ''}
 
+    vec2 maUv = vec2((q.x - uMaaAlue.x) * uMaaAlue.z, (uMaaAlue.y - q.y) * uMaaAlue.w);
+    ${nurmi ? `// lawn <-> forest floor: both sides fade towards the other's mean colour over a ragged band a few metres wide
+    {
+      vec4 m2 = texture2D(uMaaMaski2, maUv);
+      float pehmea = m2.r + m2.g;
+      if (pehmea > 0.03) {
+        float dm = metrit2(m2.r / pehmea) * sqrt(1.0 + 0.1 * pxm * pxm);
+        dm += (mkohina(q * 0.33 + 71.0) - 0.5) * 2.4 + (mkohina(q * 1.4 + 13.0) - 0.5) * 0.8;
+        float s = smoothstep(-1.7, 1.7, dm);   // 0 lawn .. 1 forest floor
+        ${metsa ? 'diffuseColor.rgb *= mix(uNurmiKa / max(uMetsaKa, vec3(0.002)), vec3(1.0), s);' : 'diffuseColor.rgb *= mix(vec3(1.0), uMetsaKa / max(uNurmiKa, vec3(0.002)), s);'}
+      }
+    }` : ''}
     // --- edges from the shared ground mask: the same strip is computed on both sides of every polygon seam ---------
-    vec4 mk = texture2D(uMaaMaski, vec2((q.x - uMaaAlue.x) * uMaaAlue.z, (uMaaAlue.y - q.y) * uMaaAlue.w));
+    vec4 mk = texture2D(uMaaMaski, maUv);
+    vec3 marka = diffuse / max(uKuivaVari, vec3(0.002));   // < 1 when the rain darkens the material: the strip follows
     float lev = sqrt(1.0 + 0.64 * pxm * pxm);                  // far away the mask is read from a blurrier mip: keep metres honest
     float dKova = metrit(mk.r) * lev, dSora = metrit(mk.b) * lev, dTalo = metrit(mk.a) * lev;
     float kantti = smoothstep(0.4, 0.7, mk.g / max(mk.r, 0.03));   // 1 where the hard surface has a kerb (streets, car parks)
@@ -379,7 +451,7 @@ float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702
     float nw = smoothstep(0.3, 0.75, mkohina(q * 0.12 + 41.0));               // where the wear is wide
     vec3 hiekka = mix(vec3(0.20, 0.175, 0.135), vec3(0.31, 0.28, 0.225), pieni) * mix(0.8, 1.06, iso);
     hiekka = mix(vec3(0.105, 0.098, 0.078) * (0.8 + 0.4 * pieni), hiekka, 0.25 + 0.75 * nw);   // narrow wear = dark soil, wide wear = pale sand (no drawn outline)
-    hiekka *= 1.0 + (mkohina(q * 37.0) - 0.5) * 0.4 * lahella;
+    hiekka *= (1.0 + (mkohina(q * 37.0) - 0.5) * 0.4 * lahella) * marka;
     ${nurmi ? `float x = min(-dKova, -dSora);                 // metres to the nearest path, road or gravel
     float wS = mix(0.14, 0.8, nw) * mix(1.0, 0.5, kantti);   // the mask only knows the nearest 1.5 m: every band must end before that
     peitto = 1.0 - smoothstep(0.07, 0.07 + wS, x + (nr - 0.5) * wS * smoothstep(0.04, 0.3, x));
@@ -394,7 +466,7 @@ float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702
     diffuseColor.rgb = mix(diffuseColor.rgb, hiekka, peitto);
     ${nurmi ? `// crushed-stone strip along the building walls (and bare ground under a building that has come down)
     float sep = 1.0 - smoothstep(0.40, 0.47, -dTalo + (nr - 0.5) * 0.06);
-    vec3 sepeli = vec3(0.21, 0.205, 0.195) * (0.72 + 0.56 * mkohina(q * 31.0) * lahella + 0.28 * (1.0 - lahella)) * mix(0.85, 1.05, iso);
+    vec3 sepeli = vec3(0.21, 0.205, 0.195) * (0.72 + 0.56 * mkohina(q * 31.0) * lahella + 0.28 * (1.0 - lahella)) * mix(0.85, 1.05, iso) * marka;
     diffuseColor.rgb = mix(diffuseColor.rgb, sepeli, sep); peitto = max(peitto, sep);` : ''}
     }
     // kerb stone: a pale band on the seam, a dirt line in the gutter and a shadow line on the verge side
@@ -402,15 +474,15 @@ float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702
     float ura = kantti * smoothstep(0.10 - pk, 0.10 + pk, dKova) * (1.0 - smoothstep(0.14, 0.30, dKova));
     float varjo = kantti * (1.0 - smoothstep(-0.07 - pk, -0.07 + pk, dKova)) * smoothstep(-0.20, -0.10, dKova);
     diffuseColor.rgb *= 1.0 - 0.45 * ura - 0.4 * varjo;
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.335, 0.32) * (0.86 + 0.22 * mhash(floor(q * 1.1))) * (0.9 + 0.2 * pieni), kivi);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.34, 0.335, 0.32) * (0.86 + 0.22 * mhash(floor(q * 1.1))) * (0.9 + 0.2 * pieni) * marka, kivi);
     gMaaReuna = max(peitto, kivi);
   }`)
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.92, gMaaReuna);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.92 * min(1.0, roughness / max(uKuivaKarheus, 0.01)), gMaaReuna);')
       // the strip must shade the same on both sides of the seam: no asphalt bump map under the sand
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(mix(normal, nonPerturbedNormal, gMaaReuna));');
     };
-    m.customProgramCacheKey = () => 'maa8-' + nurmi + asfaltti + kova + sora + (mat.map ? 'k' : 'e');
-    maaKorvatut.set(mat, m);
+    m.customProgramCacheKey = () => 'maa9-' + nurmi + metsa + asfaltti + kova + sora + (mat.map ? 'k' : 'e');
+    maaKorvatut.set(avain, m);
     return m;
   };
 
@@ -508,11 +580,15 @@ float metrit(float v){ v = clamp(v, 0.006, 0.994); return ${(MASKI.sigma / 1.702
         kartta.add(mesh); piirrot++;
         kolmiot += (o.geo.index ? o.geo.index.count : o.geo.attributes.position.count) / 3;
         if (MAA.has(g.ryhma)) {
-          mesh.material = maaMat(mesh.material); maaMeshit.push(mesh);
-          // the lawn layers lie up to 30 mm apart: each step drew a dark hairline along the lawn polygons. They share
-          // one material and world-space UVs, so 1 mm apart (same order) they read as one surface.
-          const nosto = { SM_Maa_Peltosaari: 0.027, SM_Alue_asuinalue: 0.004, SM_Alue_rata_alue: 0.0025, SM_Alue_urheilu: -0.0055 }[g.mesh];
-          if (nosto) mesh.matrix.elements[13] += nosto;
+          const kerros = MAA_TASO.get(g.mesh);
+          if (kerros) {   // one flat layer (see MAA_KERROS): no steps between the ground layers
+            const p = mesh.geometry.attributes.position;
+            for (let i = 0; i < p.count; i++) p.setY(i, 0);
+            p.needsUpdate = true; mesh.geometry.computeBoundingBox(); mesh.geometry.computeBoundingSphere();
+            mesh.matrix.elements[13] = kerros.y; mesh.userData.maaJarj = kerros.jarj;
+            mesh.renderOrder = -100 + kerros.jarj;
+          }
+          mesh.material = maaMat(mesh.material, kerros ? 1 : 0); maaMeshit.push(mesh);
         }
         if (talo) {
           mesh.userData.perus = mesh.matrix.clone();
@@ -712,7 +788,10 @@ export class Kartta {
     if (this._pinnat.has(a)) return this._pinnat.get(a);
     _rc.set(new THREE.Vector3(x, 60, z), new THREE.Vector3(0, -1, 0));
     _rc.far = 80;
-    const h = _rc.intersectObjects(this.maaMeshit, false)[0];
+    // the ground layers lie at one height: of the hits at the same height the upper layer (MAA_KERROS order) wins
+    const osumat = _rc.intersectObjects(this.maaMeshit, false);
+    let h = osumat[0];
+    for (const o of osumat) if (o.distance - osumat[0].distance < 0.001 && (o.object.userData.maaJarj ?? -1) > (h.object.userData.maaJarj ?? -1)) h = o;
     let tyyppi = 'nurmi';
     if (h) {
       const m = Array.isArray(h.object.material) ? h.object.material[h.face?.materialIndex ?? 0] : h.object.material;

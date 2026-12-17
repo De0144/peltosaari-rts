@@ -102,10 +102,10 @@ try {
       if (osat.includes('o')) setTimeout(() => ammu(window.__m[1] || window.__m[0], 'ohjus 1'), 4000);  if (osat.includes('o')) setTimeout(() => ammu(window.__m[2] || window.__m[0], 'ohjus 2'), 7000);
       return 'ok ' + muut.length; })()`);
     for (const [ms, n] of [[5000, 1], [5000, 2], [5000, 3], [5000, 4], [4000, 5]]) { await sleep(ms); if (!process.env.EIKUVIA) await b.kuva(n); }
-    console.log(await b.arvo(`(() => { window.__seis = true; const a = window.__ajat.slice(5).map((q) => q[0]), j = a.slice().sort((x, y) => x - y), med = j[j.length >> 1];
+    console.log(await b.arvo(`(() => { const P = window.PELTOSAARI; window.__seis = true; const a = window.__ajat.slice(5).map((q) => q[0]), j = a.slice().sort((x, y) => x - y), med = j[j.length >> 1];
       const piikit = window.__ajat.slice(5).filter((q) => q[0] > 2 * med).sort((x, y) => y[0] - x[0]).slice(0, 10).map((q) => q[0].toFixed(0) + 'ms@' + q[1].toFixed(1));
       const aj = Object.entries(window.__aj || {}).sort((x, y) => y[1].max - x[1].max).slice(0, 12).map(([k, v]) => k + ' max ' + v.max.toFixed(0) + 'ms@' + v.at.toFixed(1) + ' sum ' + v.sum.toFixed(0));
-      return JSON.stringify({ huippu: window.__huippu, aj, ruutuja: a.length, mediaani: med.toFixed(1), p95: j[Math.floor(j.length * 0.95)].toFixed(1), max: j[j.length - 1].toFixed(0), yli2x: a.filter((x) => x > 2 * med).length, piikit, tapahtumat: window.__tap.map((q) => q[0] + '@' + q[1].toFixed(1)) }); })()`));
+      return JSON.stringify({ laatu: { loki: P.laatu.loki, esilammitys: P.laatu.esilammitys }, huippu: window.__huippu, aj, ruutuja: a.length, mediaani: med.toFixed(1), p95: j[Math.floor(j.length * 0.95)].toFixed(1), max: j[j.length - 1].toFixed(0), yli2x: a.filter((x) => x > 2 * med).length, piikit, tapahtumat: window.__tap.map((q) => q[0] + '@' + q[1].toFixed(1)) }); })()`));
   } else if (tila === 'uav') {   // the look: lock, zoom step and refocus, laser-guided Hellfire on a man, BHOT
     await b.arvo('window.PELTOSAARI.peli.hiekka = false; window.PELTOSAARI.peli.puolet[0].tarvikkeet = 5000; window.PELTOSAARI.ilmatuki.aloitaDrooni()');
     await sleep(2500); await b.kuva(1);

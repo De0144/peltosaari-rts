@@ -909,6 +909,10 @@ export class Aani {
     f.cancelScheduledValues(t); f.setValueAtTime(16000, t);
     f.setTargetAtTime(Math.max(550, 3000 - voima * 1900), t, 0.05);
     f.setTargetAtTime(16000, t + 0.2 + 0.35 * voima, 0.8);
+    // the ringing is rare (käyttäjä 17.12.: "also the ear ringing doesnt always have to come"): only a very close or very
+    // big blast (voima >= 1), then 2 times in 5, and at least 25 s since the last ring; the brief muffle above stays
+    if (voima < 1 || R() > 0.4 || t - (this._viimSoi ?? -99) < 25) return;
+    this._viimSoi = t;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
     o.frequency.value = 3400 + R() * 600; g.gain.value = 0;
     g.gain.setTargetAtTime(dB(-34) * voima, t + 0.05, 0.05); g.gain.setTargetAtTime(0, t + 0.4, 1.1);

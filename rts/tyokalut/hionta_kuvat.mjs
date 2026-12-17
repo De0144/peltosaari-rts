@@ -5,7 +5,7 @@ const TAG = process.argv[2] || 'ennen', MITTAA = process.argv[3] !== '0';
 const VAIN = process.argv[4] ? process.argv[4].split(',') : null;
 const OUT = process.env.OUT || new URL('../../renders/palaute', import.meta.url).pathname.replace(/%20/g, ' ');
 const b = await avaa({ w: 1600, h: 900 });
-await b.send('Page.navigate', { url: 'http://localhost:8770/rts/' });
+await b.send('Page.navigate', { url: process.env.URL || 'http://localhost:8770/rts/' });
 for (let i = 0; i < 90; i++) { await sleep(1000); if (await b.arvo('!!window.PELTOSAARI')) break; }
 await sleep(3000);
 await b.arvo(`document.querySelector('#aloitus [data-vaikeus="1"]')?.click()`); await sleep(1200);
@@ -33,7 +33,7 @@ const N = [
   ['kantti', { x: auto.x + 16, z: auto.z, et: 30, ka: 0.8, ki: 2.2 }],
   ['metsa2', { x: r41.x, z: r41.z, et: 420, ka: 0.3, ki: -2.2 }],
 ];
-// OMA="nimi:x,z,et,ka,ki;nimi2:..." adds free views
+// URL=http://localhost:8791/rts/ shoots another copy (e.g. the committed version for before shots); OMA="nimi:x,z,et,ka,ki;nimi2:..." adds free views
 for (const o of (process.env.OMA || '').split(';').filter(Boolean)) { const [nimi, l] = o.split(':'); const [x, z, et, ka, ki] = l.split(',').map(Number); N.push([nimi, { x, z, et, ka, ki }]); }
 for (const [nimi, v] of N) {
   if (VAIN && !VAIN.includes(nimi)) continue;
