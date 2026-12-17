@@ -36,7 +36,7 @@ for (const aika of AJAT) {
     kaari(P.renderer, 'render', 'PIIRTO renderer.render (CPU+GPU, finish)', true);   // jalki.piirra is wrapped per instance elsewhere
     for (const [o, m, n] of [[P.peli, 'askel', 'peli.askel'], [P.komentaja, 'paivita', 'komentaja'], [P.tuho, 'paivita', 'tuho'], [P.ef.yovalot, 'paivita', 'yovalot'],
       [P.ef.yovalot, 'paivitaPalot', 'yovalot.palot+soihdut+muuntamot'], [P.sade, 'paivita', 'sade'], [P.ymp, 'paivita', 'ymparisto'], [P.elava, 'paivita', 'elava'], [P.maamerkit, 'paivita', 'maamerkit'],
-      [P.paineaalto, 'paivita', 'paineaalto'], [P.asukkaat, 'paivita', 'asukkaat'], [P.virka, 'paivita', 'virka'], [P.bussi, 'paivita', 'bussi'], [P.siviilit, 'paivita', 'siviilit'],
+      [P.paineaalto, 'paivita', 'paineaalto'], [P.asukkaat, 'paivita', 'asukkaat'], [P.virka, 'paivita', 'virka'], [P.siviilit, 'paivita', 'siviilit'],
       [P.fys, 'paivita', 'fysiikka'], [P.ef, 'paivita', 'efektit'], [P.rtsk, 'paivita', 'kamera'], [P.hud, 'paivita', 'hud'], [P.navi, 'paivita', 'navi'], [P.laatu, 'paivita', 'laatu']]) kaari(o, m, n);
     await new Promise((r) => setTimeout(r, 1500));
     for (const k in aika) aika[k] = 0;

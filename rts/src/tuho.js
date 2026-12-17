@@ -17,6 +17,8 @@ import { Sortumat, SEG_GLSL } from './sortuma.js';
 import { luoPiiput } from './piippu.js';
 import { Vaiheet } from './vaiheet.js';
 import { Autopalo } from './autopalo.js';
+import { SisusElama } from './sisuselama.js';
+import { Rontgen, RONTGEN, RONTGEN_YLA, RONTGEN_VARI, RONTGEN_HEHKU } from './rontgen.js';
 
 const MAX = TALO.max_reiat;
 const AIKA = { value: 0 };   // shared time uniform for the ember flicker
@@ -59,7 +61,7 @@ function patchaa(mat, talo, seg = null) {
     sh.uniforms.uReiat = talo.u.uReiat; sh.uniforms.uReikia = talo.u.uReikia; sh.uniforms.uVaurio = talo.u.uVaurio;
     sh.uniforms.uKorkeus = talo.u.uKorkeus; sh.uniforms.uLika = talo.u.uLika; sh.uniforms.uPalaa = talo.u.uPalaa; sh.uniforms.uAika = AIKA;
     sh.uniforms.uPalot = talo.u.uPalot;
-    sh.uniforms.uPalat = talo.u.uPalat; sh.uniforms.uPalaN = talo.u.uPalaN; sh.uniforms.uLasku = talo.u.uLasku; sh.uniforms.uKetju = talo.u.uKetju;
+    sh.uniforms.uPalat = talo.u.uPalat; sh.uniforms.uPalaN = talo.u.uPalaN; sh.uniforms.uLasku = talo.u.uLasku; sh.uniforms.uKetju = talo.u.uKetju; sh.uniforms.uRontgen = RONTGEN; sh.uniforms.uKunto = talo.u.uKunto;
     if (seg) { sh.uniforms.uKumoa = seg.uKumoa; sh.uniforms.uSeg = seg.uSeg; }
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vMaailma;' + (seg ? '\nuniform mat4 uKumoa;' : ''))
@@ -75,6 +77,7 @@ function patchaa(mat, talo, seg = null) {
 uniform vec4 uReiat[MAX_REIAT]; uniform int uReikia; uniform float uVaurio; uniform float uKorkeus; uniform float uLika; uniform float uPalaa; uniform float uAika; varying vec3 vMaailma; float hehkuReuna = 1000.0; float murtuma = 1000.0; float rikkiLasi = 0.0;
 uniform vec4 uPalot[4];
 uniform vec4 uPalat[${PALAT_MAX}]; uniform int uPalaN; uniform float uLasku; uniform float uKetju;${seg ? '\nuniform vec4 uSeg;' : ''}
+${RONTGEN_YLA}
 ${KOHINA}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   float reuna = 1000.0;
@@ -93,7 +96,7 @@ ${KOHINA}`)
     totalEmissiveRadiance += vec3(1.6, 0.42, 0.08) * rengas * uPalaa * kyti;
   }
   if (uPalaN > 0 && !gl_FrontFacing) rikkiLasi = 1.0;   // inside of the shell: no lit windows
-  totalEmissiveRadiance *= 1.0 - rikkiLasi;   // a broken window is dark (night lights out)${lasi ? `
+  totalEmissiveRadiance *= 1.0 - rikkiLasi;   // a broken window is dark (night lights out)${RONTGEN_HEHKU}${lasi ? `
   { // fire behind the glass: windows within ~10 m of a fire glow and flicker
     float pg = 0.0;
     for (int i = 0; i < 4; i++) { vec4 q = uPalot[i]; if (q.w <= 0.0) continue; pg += q.w * (1.0 - smoothstep(1.5, 10.0, length(vMaailma - q.xyz))); }
@@ -162,9 +165,9 @@ ${KOHINA}`)
   rikkiLasi = max(rikkiLasi, step(uKetju + hash3(floor(vec3(vMaailma.x, vMaailma.y + uLasku, vMaailma.z) * vec3(0.55, 0.7, 0.55))) * 1.5, vMaailma.y + uLasku));   // windows popping floor by floor from the top
   float siru = step(0.87, hash3(floor(vMaailma * 4.3)));   // shards left hanging in the frame catch the light
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.025, 0.025, 0.03), vec3(0.3, 0.34, 0.37), siru * 0.5), rikkiLasi);` : ''}
-  if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.17, 0.15, 0.13) * (0.55 + 0.45 * hash3(floor(vMaailma * 0.8)));`);
+  if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.17, 0.15, 0.13) * (0.55 + 0.45 * hash3(floor(vMaailma * 0.8)));${RONTGEN_VARI}`);
   };
-  m.customProgramCacheKey = () => 'talo-reiat-lika8-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '');
+  m.customProgramCacheKey = () => 'talo-reiat-lika9-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '');
   return m;
 }
 
@@ -186,6 +189,7 @@ export class Tuho {
     this.romahtavat = [];
     this.viiveet = [];
     this.sisus = new Sisukset(scene);
+    this.sisus.elama = new SisusElama(scene, efektit);
     this.herkut = new Herkut(this);
     this.patchaa = patchaa; this.KOHINA = KOHINA;
 
@@ -212,7 +216,7 @@ export class Tuho {
       t.u = { uReiat: { value: Array.from({ length: MAX }, () => new THREE.Vector4()) }, uReikia: { value: 0 }, uVaurio: { value: 0 },
         uKorkeus: { value: t.korkeus }, uLika: { value: 0.7 + R() * 0.6 }, uPalaa: { value: 0 },
         uPalot: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
-        uPalat: { value: Array.from({ length: PALAT_MAX }, () => new THREE.Vector4()) }, uPalaN: { value: 0 }, uLasku: { value: 0 }, uKetju: { value: 9999 } };
+        uPalat: { value: Array.from({ length: PALAT_MAX }, () => new THREE.Vector4()) }, uPalaN: { value: 0 }, uLasku: { value: 0 }, uKetju: { value: 9999 }, uKunto: { value: 1 } };
       t.palot = [];
       t.romahtanut = false; t.raunio = 3.2;
       // colour for dust/rubble from the facade materials
@@ -249,6 +253,7 @@ export class Tuho {
     this.murskaVari = murskaVari;
     this.sortuma = new Sortumat(this, scene);
     this.vaiheet = new Vaiheet(this, scene);
+    this.rontgen = new Rontgen(this, scene);
     this.autopalo = new Autopalo(this, scene);
     this._m = new THREE.Matrix4(); this._m2 = new THREE.Matrix4(); this._apu = new THREE.Matrix4(); this.liikkuvat = new Set(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._ax = new THREE.Vector3();
   }
@@ -907,6 +912,8 @@ export class Tuho {
     this.piiput?.paivita(dt);
     this.vaiheet.paivita(dt);
     this.autopalo.paivita(dt);
+    this.sisus.elama.paivita(dt);
+    this.rontgen.paivita();
     for (let i = this.romahtavat.length - 1; i >= 0; i--) {
       const c = this.romahtavat[i];
       if (c.tapa !== 'vajoaa') { if (this.sortuma.paivita(c, dt)) this.romahtavat.splice(i, 1); continue; }

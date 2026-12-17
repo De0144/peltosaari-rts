@@ -122,7 +122,7 @@ void main(){
   vec3 hehku = texture2D(tHehku, uv).rgb;
   if (any(isnan(hehku)) || any(isinf(hehku))) hehku = vec3(0.0);
   c += hehku * uHehku;
-  c = c * (1.0 + uSalama * 1.6) + vec3(1.0, 0.86, 0.62) * uSalama * 0.35;
+  c = c * (1.0 + uSalama * 1.5) + vec3(1.0, 0.8, 0.52) * uSalama * 0.16;   // brightens what is there and warms it, a thin veil instead of a white wash
   c *= uValotus;
   gl_FragColor = vec4(c, 1.0);
   #include <tonemapping_fragment>
@@ -260,12 +260,17 @@ export class Jalki {
       }
       for (const f of ef.salamat) {
         const p = this._v.set(f.x, f.y, f.z).project(kamera);
-        const ruudulla = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 ? 1 : 0.25;
-        salama += f.voima * ruudulla * (1 - f.t / f.kesto);
+        const ruudulla = p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 ? 1 : 0.12;
+        // käyttäjä 17.12.: "tone down a little bit the flashes": a far blast lights the frame less than a near one,
+        // and the light falls off fast (squared) instead of staying up for the whole flash
+        const et = this._v.set(f.x, f.y, f.z).distanceTo(kamera.position), lahella = 1 / (1 + Math.max(0, et - 60) / 110);
+        const k = 1 - f.t / f.kesto;
+        salama += f.voima * ruudulla * lahella * k * k;
       }
     }
     u.uAaltoja.value = n;
-    u.uSalama.value = Math.min(0.9, salama) * (this.filmi ? 0.4 : 1);   // film: flashes must not burn the frame out
+    // many hits at once (an A-10 run) saturate softly instead of adding up to a white frame
+    u.uSalama.value = (1 - Math.exp(-salama * 1.3)) * 0.6 * (this.filmi ? 0.4 : 1);   // film: flashes must not burn the frame out
     // scene -> HDR target (with ambient occlusion: N8AO renders the scene into its own target and writes scene x AO here)
     if (this.aoPaalla && !this.ao && !this._aoVirhe) this._luoAO(scene, kamera);
     if (this.aoPaalla && this.ao) {

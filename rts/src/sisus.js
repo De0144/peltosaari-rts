@@ -50,6 +50,7 @@ export class Sisukset {
     if (R() < 0.75) this._laatikko(t, ...k((R() - 0.5) * (lev - 1.4), 0.55, -syv / 2 + 0.55), kulma, 1.1 + R() * 0.7, 0.55 + R() * 0.3, 0.7, valitse(KALUSTE));
     if (R() < 0.45) this._laatikko(t, ...k((R() - 0.5) * (lev - 0.8), 1.05, -syv / 2 + 0.3), kulma, 0.7, 1.8, 0.4, valitse(KALUSTE), 0.8);
     if (R() < 0.3) this._laatikko(t, ...k((R() - 0.5) * 1.6, 1.85, -syv / 2 + 0.1), kulma, 0.7, 0.5, 0.05, valitse(TAPETTI), 1.2);   // picture
+    this.elama?.huone(t, k, kulma, lev, syv, (...a) => this._laatikko(...a));   // a TV, a lamp, cables, tiles, the stairwell (sisuselama.js)
   }
 
   /** Rooms behind a hole in a facade. */
@@ -82,6 +83,7 @@ export class Sisukset {
       if (e[13] > q.y && Math.hypot(e[12] - q.x, e[14] - q.z) < q.r) { this.mesh.setMatrixAt(i, this._m); return false; }
       return true;
     });
+    this.elama?.poista(t, (x, y, z) => y > q.y && Math.hypot(x - q.x, z - q.z) < q.r);
     this.mesh.instanceMatrix.needsUpdate = true;
   }
 
@@ -113,6 +115,7 @@ export class Sisukset {
   }
 
   poista(t) {
+    this.elama?.poista(t);
     if (!t._sisus) return;
     this._m.makeScale(0, 0, 0);
     for (const i of t._sisus) this.mesh.setMatrixAt(i, this._m);

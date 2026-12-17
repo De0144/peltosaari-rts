@@ -45,6 +45,26 @@ tarkista('sortuma hautaa', parseInt(rom) > 0, rom);
 await js(`const r = S.ruumiit[S.ruumiit.length - 1]; P.rtsk.kohde.set(r.x, 0, r.z); P.rtsk.etTavoite = P.rtsk.etaisyys = 32; P.rtsk.kaTavoite = P.rtsk.kallistus = 1.1; return 1;`);
 await sleep(2500);
 if (OUT) await b.kuva(`${OUT}/siviilit_3_ruumiit.jpg`);
+// air weapons: an A-10 / 30 mm shell is a light blast (draws its own effect) and still kills
+const ilma = await js(`const h = [...S._ulkona()].find((q) => q.laji === 'kavelija'); if (!h) return -1; const k0 = S.kuolleita; peli._rajahda('a10', h.x + 0.5, 0.2, h.z, 0, null, null, null, null, true); return S.kuolleita - k0;`);
+tarkista('A-10:n ammus tappaa (kevyt räjähdys)', ilma > 0, ilma + ' kuoli');
+// soldiers at the centre of a bomb are torn apart
+const sot = await js(`const { RYHMAT } = await import('/rts/src/saannot.js'); peli.synny(1, RYHMAT.find((r) => r.id === 'kivaari')); const r = peli.ryhmat[peli.ryhmat.length - 1];
+  const x = 120, z = 60; for (const s of r.jasenet) { s.x = x + Math.random() * 3; s.z = z + Math.random() * 3; s.polku = null; }
+  await new Promise((r) => setTimeout(r, 400));   // into the spatial hash at the next step
+  for (const s of r.jasenet) { s.x = x + Math.random() * 3; s.z = z + Math.random() * 3; s.polku = null; }
+  await new Promise((r) => setTimeout(r, 120));
+  const p0 = S.pala.length; peli._rajahda('pommi', x + 1, 0.2, z + 1, 0); return r.jasenet.filter((s) => s._repeytyi).length + ' repesi, paloja ' + (S.pala.length - p0) + ', tilat ' + r.jasenet.map((s) => s.tila[0]).join('');`);
+tarkista('pommi repii sotilaat', parseInt(sot) > 0, sot);
+await js(`P.rtsk.kohde.set(121, 0, 61); P.rtsk.etTavoite = P.rtsk.etaisyys = 40; P.rtsk.kaTavoite = P.rtsk.kallistus = 1.0; return 1;`);
+await sleep(1800);
+if (OUT) await b.kuva(`${OUT}/siviilit_4_repeytyneet.jpg`);
+// nobody comes back into the crater
+const kr = await js(`const h = S.ihmiset.find((q) => q.tila === 'paikalla'); if (!h) return 'ei porukkaa'; const p = h.porukka; peli._rajahda('kranaatti', p.x, 0.2, p.z, 1);
+  for (const q of p.jasenet) if (q.tila === 'sisalla') q.aika = 0; S.vaarat.length = 0; await new Promise((r) => setTimeout(r, 2500));
+  return p.jasenet.filter((q) => q.tila === 'paikalla' || q.tila === 'palaa').length + ' palasi, kraatterissa ' + S._kraatterissa(p.x, p.z);`);
+tarkista('kraatterin viereen ei palata', kr.startsWith('0 ') && kr.endsWith('true'), kr);
+tarkista('linja-auto poistettu', (await js(`return !P.bussi && !P.scene.getObjectByName('bussi');`)) === true);
 console.log('virheet', JSON.stringify(b.virheet.slice(0, 5)));
 console.log(tulos.every(Boolean) ? 'KAIKKI OK' : `${tulos.filter((x) => !x).length} VIRHETTÄ`);
 b.sulje(); process.exit(0);

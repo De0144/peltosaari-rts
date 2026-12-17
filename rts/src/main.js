@@ -24,7 +24,6 @@ import { Maamerkit } from './maamerkit.js';
 import { Paineaalto } from './paineaalto.js';
 import { Asukkaat } from './asukkaat.js';
 import { Virka } from './virka.js';
-import { Bussi } from './bussi.js';
 import { Siviilit } from './siviilit.js';
 import { SIM_ASKEL, RYHMAT } from './saannot.js';
 
@@ -89,7 +88,6 @@ async function kaynnista() {
   const siviilit = new Siviilit({ scene, kartta, navi, peli, ef, kamera });
   const asukkaat = new Asukkaat({ scene, kartta, navi, peli, ef, siviilit });
   const virka = new Virka({ scene, kartta, navi, peli, ef, siviilit, yovalot });
-  const bussi = new Bussi({ scene, kartta, navi, peli, ef, siviilit });
   const jalki = new Jalki(renderer);
   const aani = new Aani(rtsk, kamera);
   ef.aani = aani; peli.aani = aani;
@@ -167,7 +165,7 @@ async function kaynnista() {
     if (e.code === 'KeyU' && !e.repeat) { sade.aseta(!sade.paalla); ef.sade = sade.paalla; taivaankupu.pilvinen(sade.paalla); peli.viesti(sade.paalla ? 'Sade' : 'Pouta', null); }
   });
 
-  window.PELTOSAARI = { asukkaat, virka, bussi, paineaalto, siviilit, maamerkit, elava, ymp, laatu, elokuva, peli, kartta, navi, tuho, ef, hud, rtsk, renderer, scene, kamera, komentaja, fys, sade, vaihdaYo, asetaAika };
+  window.PELTOSAARI = { asukkaat, virka, paineaalto, siviilit, maamerkit, elava, ymp, laatu, elokuva, peli, kartta, navi, tuho, ef, hud, rtsk, renderer, scene, kamera, komentaja, fys, sade, vaihdaYo, asetaAika };
   addEventListener('resize', () => {
     renderer.setSize(innerWidth, innerHeight);
     kamera.aspect = innerWidth / innerHeight; kamera.updateProjectionMatrix();
@@ -206,7 +204,6 @@ async function kaynnista() {
     kartta.heijastuksetPaalle(laatu.taso < 2);
     asukkaat.paivita(vdt);
     virka.paivita(vdt, peli.yo, aika === 'ilta', laatu.taso >= 2);
-    bussi.paivita(vdt, peli.yo, laatu.taso >= 2);
     siviilit.paivita(vdt, peli.yo, sade.paalla, laatu.taso >= 2);
     poterot.paivita();
     fys.paivita(vdt, (e, M) => tuho._asetaMatriisi(e, M));

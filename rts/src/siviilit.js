@@ -14,7 +14,7 @@ import { RAJAHTEET } from './saannot.js';
 const R = Math.random, PI = Math.PI;
 const valitse = (a) => a[Math.floor(R() * a.length)];
 const MAA = 0.09;   // height of the paved ground
-const KAVELIJOITA = 170, PORUKOITA = 30, PENKKEJA = 24, REITTEJA = 230;
+const KAVELIJOITA = 170, PORUKOITA = 30, PENKKEJA = 24, REITTEJA = 230, PALOJA = 420;
 const KAUPAT = [{ x: -12.1, z: -5.0 }, { x: -12.6, z: 5.0 }];   // K-Market and Piletti doors
 
 const v3 = (hex) => new THREE.Color(hex).offsetHSL(0, 0, 0.055);   // lifted a little: black clothes read as holes
@@ -117,7 +117,20 @@ export class Siviilit {
 
     this.ruumiit = []; this.romahtaneet = new Set(); this.kuolleita = 0; this._ra = asento();
     const rajahdys = ef.rajahdys.bind(ef), suuliekki = ef.suuliekki.bind(ef), luoti = ef.luoti.bind(ef);
-    ef.rajahdys = (x, y, z, ...muut) => { this._rajahdys(x, y, z, muut[0]); this.vaara(x, z, 75, true); return rajahdys(x, y, z, ...muut); };
+    ef.rajahdys = (x, y, z, ...muut) => { this.vaara(x, z, 75, true); return rajahdys(x, y, z, ...muut); };
+    // every weapon's blast passes peli._rajahdaSisus (also the A-10's and the 30 mm's light shells that draw their own
+    // effect): civilians die there, and soldiers killed close to the centre are torn apart
+    peli.rajahdysKuuntelijat?.push((x, y, z, laji, Rj, kevyt) => {
+      this._rajahdys(x, y, z, laji);
+      if (kevyt) this.vaara(x, z, 60, true);
+      this._sotilaat(x, y, z, Rj);
+    });
+    // gore: tumbling chunks that land and stay
+    const pg = new THREE.BoxGeometry(1, 1, 1);
+    this.palat = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0 }), PALOJA);
+    this.palat.count = 0; this.palat.frustumCulled = false; this.palat.castShadow = false; this.palat.setColorAt(0, new THREE.Color());
+    scene.add(this.palat);
+    this.pala = []; this._M = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(); this._c = new THREE.Color();
     ef.luoti = (ax, ay, az, bx, by, bz, ...muut) => { this._luoti(ax, ay, az, bx, by, bz); return luoti(ax, ay, az, bx, by, bz, ...muut); };
     ef.suuliekki = (x, y, z, ...muut) => {
       if (this._ampu <= 0) { this._ampu = 0.3; this.vaara(x, z, 45); }
@@ -213,10 +226,13 @@ export class Siviilit {
   vaara(x, z, r, kova = false) {
     if (this.vaarat.length > 40) this.vaarat.shift();
     this.vaarat.push({ x, z, r, t: this.ika });
-    for (const h of this.kavelijat) if (h.tila === 'kulkee' || h.tila === 'seisoo') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) this._pakene(h, x, z, kova && d < 30); }
-    for (const h of this.ihmiset) if (h.tila === 'paikalla' || h.tila === 'palaa') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) this._pakene(h, x, z, kova && d < 30); }
+    // a moment's cower only a little way off; right next to it (in the crater) nobody stays put: they run at once
+    for (const h of this.kavelijat) if (h.tila === 'kulkee' || h.tila === 'seisoo') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) this._pakene(h, x, z, kova && d < 30 && d > 14); }
+    for (const h of this.ihmiset) if (h.tila === 'paikalla' || h.tila === 'palaa') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) this._pakene(h, x, z, kova && d < 30 && d > 14); }
   }
   _turvaton(x, z) { return this.vaarat.some((v) => Math.hypot(v.x - x, v.z - z) < v.r); }
+  /** Nobody comes back to hang out in a crater (or right next to one). */
+  _kraatterissa(x, z) { return this.peli.kraatterit.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 9); }
   _pakene(h, vx, vz, kyyry = false) {
     const oliPaikalla = h.tila === 'paikalla', palasi = h.tila === 'palaa';
     h.tila = 'pako'; h.kyyry = kyyry ? 0.5 + R() * 0.9 : R() * 0.25; h.suojaa = R() < 0.4;   // some cover their heads
@@ -257,7 +273,7 @@ export class Siviilit {
         const ovi = h.ovi && h.ovi.reitit.length && !h.ovi.talo?.romahtanut ? h.ovi : null;
         const r = ovi ? valitse(ovi.reitit) : valitse(this.reitit);
         const alku = ovi || r.o[0];
-        if (alku.talo?.romahtanut || this._turvaton(alku.x, alku.z)) { h.aika = 8 + R() * 12; h.ovi = null; continue; }
+        if (alku.talo?.romahtanut || this._turvaton(alku.x, alku.z) || this._kraatterissa(alku.x, alku.z)) { h.aika = 8 + R() * 12; h.ovi = null; continue; }
         this._reitille(h, r, false, alku);
       } else if (h.tila === 'seisoo') {
         h.aika -= dt;
@@ -296,7 +312,7 @@ export class Siviilit {
         if (this._etene(h, p.pako[h.k], 3.9 + h.u.nopeus * 0.8, dt) && ++h.k >= p.pako.length) { h.tila = 'sisalla'; h.aika = 50 + R() * 70; }
       } else if (h.tila === 'sisalla') {
         h.aika -= dt;
-        if (h.aika > 0 || p.talo?.romahtanut || this._turvaton(p.x, p.z) || (p.penkki && (p.penkki.tila >= 2 || this.sade))) continue;
+        if (h.aika > 0 || p.talo?.romahtanut || this._turvaton(p.x, p.z) || this._kraatterissa(p.x, p.z) || (p.penkki && (p.penkki.tila >= 2 || this.sade))) continue;
         h.tila = 'palaa'; h.k = p.pako.length - 2;
       } else {   // strolling back to the spot
         const t = h.k >= 0 ? p.pako[h.k] : { x: h.x0, z: h.z0 };
@@ -356,7 +372,7 @@ export class Siviilit {
       const dx = h.x - x, dz = h.z - z, d = Math.hypot(dx, dz);
       if (d > r || R() > 1.25 * (1 - d / r)) continue;
       const l = d || 1, voima = (1 - d / r) * (6 + Rj.voima * 5);
-      this.kuole(h, { vx: dx / l * voima, vz: dz / l * voima, vy: 2 + voima * 0.6, rikki: d < r * 0.4 });
+      this.kuole(h, { vx: dx / l * voima, vz: dz / l * voima, vy: 2 + voima * 0.6, rikki: d < r * 0.4, palasiksi: d < r * 0.22 + 0.6, ex: x, ez: z });
     }
   }
   _luoti(ax, ay, az, bx, by, bz) {
@@ -390,9 +406,10 @@ export class Siviilit {
     a.jalat[0][0] = (R() - 0.5) * 0.9; a.jalat[0][1] = R() * 1.3; a.jalat[1][0] = (R() - 0.5) * 0.9; a.jalat[1][1] = R() * 1.3;
     a.haara = 0.05 + R() * 0.3; a.kallis = (R() - 0.5) * 0.5;
     const r = { u: h.u, x: h.x, z: h.z, y: MAA + this.navi.nousu(h.x, h.z), suunta: R() * PI * 2, a, vx: o.vx, vz: o.vz, vy: o.vy, lento: o.vy > 0.5, veri: 0, haudattu: o.haudattu };
-    if (!o.haudattu) {
-      if (o.osuma) this.ef.verta(o.osuma.x, o.osuma.y, o.osuma.z, 1.2);
-      else this.ef.verta(h.x, 1, h.z, o.rikki ? 3 : 1.8);
+    if (o.palasiksi) this._repea(h.x, 1, h.z, o.ex, o.ez, 9 + ((R() * 6) | 0), 1.2);   // nothing whole is left
+    else if (!o.haudattu) {
+      if (o.osuma) { this.ef.verta(o.osuma.x, o.osuma.y, o.osuma.z, 1.6); this._suihku(o.osuma.x, o.osuma.y, o.osuma.z, o.vx, o.vz, 0.6); }
+      else { this.ef.verta(h.x, 1, h.z, o.rikki ? 3 : 1.8); if (o.rikki) this._repea(h.x, 1, h.z, o.ex, o.ez, 3 + ((R() * 3) | 0), 0.8); }
       this.ruumiit.push(r);
       if (this.ruumiit.length > 220) this.ruumiit.shift();
     }
@@ -402,6 +419,59 @@ export class Siviilit {
       h.u = ulkonako(valitse(KADULLA));
     } else h.tila = 'kuollut';
     this.peli.aani?.isku?.(o.haudattu ? 'siviili_hautautuu' : 'siviili_kuolee', h.x, h.z, {});
+  }
+  /** Soldiers killed close to the centre of a blast are torn apart (the game has already thrown the body). */
+  _sotilaat(x, y, z, Rj) {
+    if (!Rj) return;
+    const r = Rj.sade * 0.55 + 0.8;
+    for (const s of this.peli.sotilaat) {
+      if (s.tila !== 'kuollut' || s._repeytyi || s.kuoli !== this.peli.aika || s.talo) continue;
+      if (Math.hypot(s.x - x, s.z - z) > r) continue;
+      s._repeytyi = true;
+      this._repea(s.x, 1, s.z, x, z, 5 + ((R() * 5) | 0), 1 + Rj.voima * 0.3);
+    }
+  }
+  /** Blood mist, a spray and chunks flung away from (ex, ez). */
+  _repea(x, y, z, ex, ez, n, voima) {
+    const dx = x - ex, dz = z - ez, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+    for (let i = 0; i < 7; i++) this.ef.savu.lisaa({ x: x + (R() - 0.5), y: y + R() * 0.8, z: z + (R() - 0.5), vx: ux * 3 + (R() - 0.5) * 4, vy: 1 + R() * 3, vz: uz * 3 + (R() - 0.5) * 4,
+      vastus: 2.4, nousu: -1.5, elin: 1.2 + R() * 1.2, k0: 0.35, k1: 1.6, a: 0.7, hav: 0.25, c0: [0.42, 0.03, 0.03], c1: [0.22, 0.02, 0.02], tuuli: 0.3 });
+    this._suihku(x, y, z, ux * 4, uz * 4, 1.4);
+    for (let i = 0; i < n; i++) {
+      if (this.pala.length >= PALOJA) this.pala.shift();
+      const v = (4 + R() * 7) * voima, a = Math.atan2(ux, uz) + (R() - 0.5) * 2.4;
+      this.pala.push({ x, y: y + R() * 0.6, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 3 + R() * 6 * voima, kx: R() * 6, ky: R() * 6, kv: (R() - 0.5) * 18,
+        s: [0.08 + R() * 0.16, 0.06 + R() * 0.1, 0.1 + R() * 0.2], tumma: 0.55 + R() * 0.45, lepo: false, vana: 0 });
+    }
+    for (let i = 0; i < 6; i++) this.ef.veri.lisaa(x + ux * R() * 3 + (R() - 0.5) * 1.2, z + uz * R() * 3 + (R() - 0.5) * 1.2, 0.7 + R() * 1.1);
+  }
+  /** A quick arcing jet of blood droplets. */
+  _suihku(x, y, z, vx, vz, maara) {
+    for (let i = 0; i < 10 * maara; i++) this.ef.savu.lisaa({ x, y, z, vx: vx + (R() - 0.5) * 3, vy: 1 + R() * 3, vz: vz + (R() - 0.5) * 3, nousu: -9, vastus: 0.6,
+      elin: 0.5 + R() * 0.4, k0: 0.07, k1: 0.14, a: 0.95, hav: 0.5, c0: [0.5, 0.02, 0.02], c1: [0.3, 0.01, 0.01], tuuli: 0 });
+  }
+  _paivitaPalat(dt) {
+    let n = 0;
+    for (const p of this.pala) {
+      if (!p.lepo) {
+        p.vy -= 9.8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.kx += p.kv * dt; p.ky += p.kv * 0.7 * dt;
+        p.vana -= dt;
+        if (p.vana <= 0) { p.vana = 0.06; this.ef.savu.lisaa({ x: p.x, y: p.y, z: p.z, elin: 0.5, k0: 0.06, k1: 0.12, a: 0.8, hav: 0.4, c0: [0.45, 0.02, 0.02], nousu: -6, tuuli: 0 }); }
+        const maa = MAA + this.navi.nousu(p.x, p.z) + p.s[1] * 0.5;
+        if (p.y <= maa) {
+          p.y = maa;
+          if (Math.abs(p.vy) > 3) { p.vy *= -0.25; p.vx *= 0.45; p.vz *= 0.45; this.ef.veri.lisaa(p.x, p.z, 0.25 + R() * 0.4); }
+          else { p.lepo = true; p.kx = 0; this.ef.veri.lisaa(p.x, p.z, 0.3 + R() * 0.35); }
+        }
+      }
+      this._e.set(p.kx, p.ky, 0); this._q.setFromEuler(this._e);
+      this._M.compose(this._p.set(p.x, p.y, p.z), this._q, this._s.set(...p.s));
+      this.palat.setMatrixAt(n, this._M);
+      this.palat.setColorAt(n, this._c.setRGB(0.32 * p.tumma, 0.035 * p.tumma, 0.03 * p.tumma));
+      n++;
+    }
+    this.palat.count = n;
+    if (n) { this.palat.instanceMatrix.needsUpdate = true; this.palat.instanceColor.needsUpdate = true; }
   }
   _paivitaRuumiit(dt) {
     for (const r of this.ruumiit) {
@@ -501,6 +571,7 @@ export class Siviilit {
       this._liiku(dt);
       this._romahdukset();
       this._paivitaRuumiit(dt);
+      if (this.pala.length) this._paivitaPalat(dt);
     }
     this._piirra(dt);   // also when paused: what is in view changes with the camera
   }

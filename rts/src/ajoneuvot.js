@@ -1,6 +1,6 @@
 // Vehicles of the city that come and go: the streets as polylines (from OSM, game coordinates x east, z south), box-and-
 // wheel models with vertex colours, driving along a street, blinking light bars and what happens when one is hit.
-// Visual only; used by virka.js (police, fire brigade, ambulance) and bussi.js.
+// Visual only; used by virka.js (police, fire brigade, ambulance).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { HEHKU } from './yovalot.js';

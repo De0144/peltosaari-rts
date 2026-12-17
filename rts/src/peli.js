@@ -42,6 +42,7 @@ export class Peli {
           }
     });
     this.valoammukset = [];          // illumination rounds hanging under their parachutes (#16)
+    this.rajahdysKuuntelijat = [];   // (x, y, z, laji, R, kevyt) after every blast's damage (civilians, gore): all weapons pass here
     this._keilassa = new Set(); this._keilaAj = 0;   // men standing in somebody's weapon light (#17)
 
     // capture points: the 32 capturable houses + both HQs
@@ -631,6 +632,7 @@ export class Peli {
       if (d > 1.5 && !this.k.nakyy(x, y + 0.5, z, u.x, u.y + u.rinta(), u.z)) m *= 0.3;
       this.vahingoita(u, m, null, true, x, z, d < r * 0.6);
     });
+    for (const f of this.rajahdysKuuntelijat) f(x, y, z, laji, R, kevyt);
   }
 
   vahingoita(u, maara, lahde, rajahdys = false, ex = 0, ez = 0, lennata = false) {

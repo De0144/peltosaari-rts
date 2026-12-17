@@ -544,7 +544,7 @@ export class Efektit {
       this.tulimassa.lisaa({ x: x + (R() - 0.5) * sk, y: y + 0.5 * sk, z: z + (R() - 0.5) * sk, vx, vy, vz, vastus: 4.2, nousu: 3.2,
         elin: (0.45 + R() * 0.75) * (0.75 + 0.25 * sk), k0: (1.1 + R()) * sk, k1: (3 + R() * 2.4) * sk, kuumuus: 0.9 + R() * 0.25 });
     }
-    this.valo(x, y, z, 6000 * k, 0.3);
+    this.valo(x, y, z, 5200 * Math.sqrt(k), 0.3);   // big bombs light the block, not burn it white
     // 2) the yellowish dust ball that swallows the fireball (3D lumps)
     for (let i = 0; i < 2 + Math.round(1.5 * k); i++) {
       const a = R() * 6.283, d = R() * 1.6 * sk;
