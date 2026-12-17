@@ -1063,11 +1063,13 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
     t.col = null;
   }
 
+  const _th = performance.now();
   piirrot += taloHionta(talot, kartta);
+  const taloMs = performance.now() - _th;
 
   for (const m of [...yhdMat.values(), ...kiiltavat]) if (m.userData.kiiltava) { m.envMap = taivasKuva; m.envMapIntensity = 0.9; }
 
-  return new Kartta({ kartta, talot, tuhottavat, maaMeshit, staattinen, pd, sij, tormays, navi, maaMaski, tilasto: { kolmiot: Math.round(kolmiot), piirrot, colNimet, maaMaskiMs: Math.round(maaMaski.ms) } });
+  return new Kartta({ kartta, talot, tuhottavat, maaMeshit, staattinen, pd, sij, tormays, navi, maaMaski, tilasto: { kolmiot: Math.round(kolmiot), piirrot, colNimet, maaMaskiMs: Math.round(maaMaski.ms), taloMs: Math.round(taloMs) } });
 }
 
 const _ray = new THREE.Ray(), _dir = new THREE.Vector3();

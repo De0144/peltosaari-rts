@@ -443,6 +443,7 @@ export class Tuho {
       if (i % 4 === 0) this.ef.romuKappale(px, y + R(), pz, Math.cos(a) * (3 + R() * 6), 1 + R() * 3, Math.sin(a) * (3 + R() * 6), 0.18 + R() * 0.4, t.vari, 22);
     }
     this.ef.tarisee = Math.min(3, this.ef.tarisee + 0.45 * (1 - s * 0.5));
+    this.ef.aani?.kerros?.(t.x, t.z, s, Math.max(rx, rz));   // a storey gives way: its own slam and grind (äänisessio)
   }
 
   /** Fire spreads window to window from the fires inside (käyttäjä 17.12.: "tuleen varsinkin"): flames lash out of

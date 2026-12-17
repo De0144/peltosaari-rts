@@ -711,6 +711,18 @@ export class Aani {
       if (juoksee && (i & 3) === 0) this.soita('varuste_kolina', s.x, s.z, { voima: 0.8 });
     }
   }
+  /** A storey gives way in a floor-by-floor collapse (tuho._kerrosPettaa, efektit 3): the upper part slams down one
+   *  floor, each slam a little duller as the stack shortens (s 0..1 = how far down), with concrete grinding and the
+   *  windows of that floor bursting. r = the building's half width (bigger house, deeper slam). */
+  kerros(x, z, s = 0.5, r = 10) {
+    const p = this._paikka(x, z), v = clamp(0.65 + 0.35 * (1 - s), 0.6, 1) * clamp(r / 12, 0.75, 1.25);
+    this.soita('romahdus_isku', x, z, { voima: v, nopeus: vali(0.82, 0.98) - 0.08 * s });
+    this.soita('betoni_rusahdus', x, z, { voima: 0.8 * v, viive: vali(0.03, 0.1) });
+    this.soita('romahdus_murtuma', x, z, { voima: 0.55 * v, viive: vali(0.15, 0.4) });
+    if (R() < 0.55) this.soita('lasi', x + vali(-r, r), z + vali(-r, r), { voima: 0.6, viive: vali(0, 0.12) });
+    if (p.deff < 220) this._subIsku(clamp(0.45 * v * (1 - p.deff / 220) + 0.08, 0.1, 0.6), 0.45, p.viive);
+    return 1;
+  }
   /** A burst of wood and plaster crackle: the thunder's tearing snaps sped up into a fire's spitting. */
   _ratina(x, z, k, tumma = false) {
     if (!this._ukkoset) this._ukkoset = [0, 1, 2].map(() => this._ukkosPuskuri());
@@ -1313,7 +1325,7 @@ export class Aani {
   }
 
   /** Explosion. k = size (RAJAHTEET.voima), pinta = surface, laji = explosive (efektit.rajahdys). */
-  rajahdys(x, z, k, pinta = 'nurmi', laji = null, taloPinta = 'betoni') {
+  rajahdys(x, z, k, pinta = 'nurmi', laji = null, taloPinta = 'betoni', luonne = null) {
     if (laji === 'tykki30') return this._tykki30(x, z, pinta, taloPinta);
     let avain = k < 0.6 ? 'rajahdys_pieni' : k < 1.4 ? 'rajahdys' : 'rajahdys_iso';
     if (laji === 'romu') avain = 'auto_rajahdys';
@@ -1324,7 +1336,15 @@ export class Aani {
     const p = this._paikka(x, z);
     // flash first, boom later: blasts keep their real travel delay further than other sounds
     const myohassa = { ...p, viive: Math.min(2.4, p.dg / C) };
-    this.soita(avain, x, z, { voima: 0.75 + k * 0.25, nopeus: k > 1.5 ? 0.9 : k < 0.5 ? 1.08 : 1, pinta, k, p: myohassa });
+    // the blast's character (efektit 4): a fiery one swells into a long fuel woomph, a dirty one is a duller thump under a
+    // shower of earth, a sooty black one a shade lower; the ordinary one stays the hard crack
+    const tulinen = luonne?.tuli > 1.2, likainen = luonne?.poly > 1.2, sav = (tulinen ? 0.93 : likainen ? 0.96 : 1) * (luonne?.musta ? 0.95 : 1);
+    this.soita(avain, x, z, { voima: (0.75 + k * 0.25) * (likainen ? 0.9 : 1), nopeus: (k > 1.5 ? 0.9 : k < 0.5 ? 1.08 : 1) * sav, pinta, k, p: myohassa });
+    if (tulinen && k >= 0.4) {
+      this.soita('auto_tankki', x, z, { voima: clamp(0.4 + 0.3 * k, 0.5, 1), nopeus: vali(0.78, 0.9), viive: 0.04, p: myohassa });
+      this.soita('palo_leimahdus', x, z, { voima: clamp(0.5 + 0.3 * k, 0.6, 1.2), nopeus: vali(0.75, 0.88), viive: 0.12, p: myohassa });
+    }
+    if (likainen && k >= 0.4 && p.deff < 220) this.soita({ nurmi: 'pinta_nurmi', sora: 'pinta_sora' }[pinta] || 'pinta_asfaltti', x, z, { voima: clamp(0.7 + 0.4 * k, 0.8, 1.4), nopeus: 0.85, viive: 0.35, p: myohassa });
     if (laji === 'romu') this.soita('auto_tankki', x, z, { voima: 0.8 });
     if ((laji === 'sinko' || laji === 'tykki') && this.peli && this.peli.vaunut.some((v) => Math.hypot(v.x - x, v.z - z) < 3.5)) this.soita('sinko_osuma', x, z);
     if (p.deff < 140) this._duck(clamp(k * 7, 2, 10) * (1 - p.deff / 140), 1 + k);

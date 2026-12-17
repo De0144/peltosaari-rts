@@ -84,7 +84,9 @@ export class Virka {
   }
   _konstaapeli() {
     const u = ulkonako('arki');
-    u.takki = new THREE.Color(0xc6e01a); u.housu = new THREE.Color(0x1a2440); u.hattu = 'lippis'; u.hattuVari = new THREE.Color(0x1a2440); u.reppu = false; u.raidat = true; u.raitaVari = new THREE.Color(0xd9dde0);
+    // dark uniform, peaked cap, hi-vis vest with reflective bands (hahmot 18.12.)
+    u.takki = new THREE.Color(0x1d2840); u.housu = new THREE.Color(0x1a2440); u.hattu = 'lakki'; u.hattuVari = new THREE.Color(0x1a2440); u.reppu = false; u.raidat = false;
+    u.liivi = true; u.liiviVari = new THREE.Color(0xc6e01a); u.heijastin = true; u.heijastinVari = new THREE.Color(1.6, 1.65, 1.7);
     return u;
   }
 
@@ -256,6 +258,13 @@ void main() { vec3 V = normalize(cameraPosition - vW);
   _ensihoitaja() {
     const u = ulkonako('arki');
     u.takki = new THREE.Color(0xe06a12); u.housu = new THREE.Color(0x16233d); u.hattu = 'lyhyet'; u.reppu = false; u.raidat = true; u.raitaVari = new THREE.Color(0xd9dde0);
+    u.heijastin = true; u.heijastinVari = new THREE.Color(1.6, 1.65, 1.7);
+    return u;
+  }
+  _palomies(i) {
+    const u = ulkonako('arki');
+    u.takki = new THREE.Color(0x1c1f29); u.housu = new THREE.Color(0x1c1f29); u.hattu = 'palokypara'; u.hattuVari = new THREE.Color(0xe2b51c); u.reppu = false; u.raidat = true; u.raitaVari = new THREE.Color(1.5, 1.45, 0.6);
+    u.heijastin = true; u.heijastinVari = new THREE.Color(1.6, 1.5, 0.45); u.letku = i === 1; u.letkuVari = new THREE.Color(0xd8d2c4);
     return u;
   }
 
@@ -269,6 +278,21 @@ void main() { vec3 V = normalize(cameraPosition - vW);
       if (k.liikkuu) askel(a, k.vaihe, false);
       else { kasi(a, 0, 0.35, 1.5, 0.02); kasi(a, 1, Math.sin(this.t * 0.4 + k.vaihe) > 0.6 ? 1.4 : 0.1, 0.3); a.paa = Math.sin(this.t * 0.3 + k.vaihe) * 0.6; }
       v.ihminen(k.u, k.x, 0.09, k.z, k.suunta || 0, a, d < 160);
+    }
+    // firemen by the truck while it is putting the fire out: one aims the nozzle at the house, one with a hose roll
+    const A = this.apu;
+    if (A && A.tila === 'sammuttaa' && !A.auto.rikki) {
+      A.palomiehet = A.palomiehet || [this._palomies(0), this._palomies(1)];
+      // both on the side of the truck with walkable ground (not inside a wall)
+      if (A.palosivu === undefined) { const t = A.auto.maailmaan(1.9, 0); A.palosivu = this.navi.kulkee(t.x, t.z) ? 1 : -1; }
+      for (let i = 0; i < 2; i++) {
+        const q = A.auto.maailmaan(A.palosivu * (i ? 2.6 : 1.9), i ? -1.8 : 2.2);
+        const d = v.etaisyys(q.x, 0.09, q.z); if (d < 0) continue;
+        const a = nollaa(this._a), suunta = Math.atan2(A.talo.x - q.x, A.talo.z - q.z);
+        if (i === 0) { kasi(a, 0, 1.25, 0.35, 0.05); kasi(a, 1, 1.15, 0.45, 0.05); a.nojaus = 0.12; a.jalat[0][0] = 0.25; a.jalat[1][0] = -0.2; }
+        else { kasi(a, 0, 0.2, 0.3); kasi(a, 1, Math.sin(this.t * 0.5) > 0.3 ? 1.2 : 0.15, 0.4); a.paa = 0.3 * Math.sin(this.t * 0.4); }
+        v.ihminen(A.palomiehet[i], q.x, 0.09, q.z, suunta + (i ? 0.6 : 0), a, d < 160);
+      }
     }
     const P = this.apu?.paarit;
     if (!P) return;

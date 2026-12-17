@@ -54,6 +54,14 @@ function geometriat() {
       pala(laatikko(0.016, 0.016, 0.01), -0.03, 0.56, 0.352, 0.1), pala(laatikko(0.016, 0.016, 0.01), 0.03, 0.56, 0.352, 0.1), pala(lierio(0.018, 0.032, 0.2, 6), 0, 0.47, -0.3, 0.9, -0.9)),
     tassu: osat(pala(lierio(0.035, 0.024, 0.3, 6), 0, -0.14, 0), pala(laatikko(0.05, 0.03, 0.075), 0, -0.29, 0.015, 0.7)),
     remmi: osat(pala(laatikko(0.012, 0.012, 1), 0, 0, 0.5)),
+    // police peaked cap, fire helmet, hi-vis vest, reflective bands, hose roll (hahmot 18.12., käsky 2)
+    lakki: osat(pala(lierio(0.112, 0.112, 0.05, 12), 0, 0.255, -0.004, 0.45, 0, 1, 1, 1.06), pala(lierio(0.13, 0.112, 0.05, 12), 0, 0.297, -0.01, 1, 0, 1, 1, 1.08),
+      pala(laatikko(0.15, 0.012, 0.075), 0, 0.236, 0.112, 0.25, 0.3), pala(laatikko(0.03, 0.03, 0.01), 0, 0.275, 0.122, [2.6, 2.4, 1.6])),
+    palokypara: osat(pala(pallo(0.13, 12, 7, 0, PI * 2, 0, PI * 0.52), 0, 0.19, -0.01, 1, 0, 1, 0.95, 1.08), pala(lierio(0.15, 0.155, 0.014, 14), 0, 0.18, -0.03, 1, 0, 1, 1, 1.18),
+      pala(laatikko(0.03, 0.035, 0.24), 0, 0.31, -0.01, 0.85), pala(lierio(0.132, 0.132, 0.03, 14), 0, 0.215, -0.01, [1.8, 1.8, 1.8], 0, 1, 1, 1.08)),
+    liivi: osat(pala(new V.LatheGeometry([[0.172, 0.17], [0.205, 0.36], [0.226, 0.47], [0.196, 0.555]].map(([x, y]) => new V.Vector2(x, y)), 10), 0, 0, 0, 1, 0, 1, 1, 0.7)),
+    heijastin: osat(...[[0.188, 0.25], [0.226, 0.42]].map(([r, y]) => pala(new V.LatheGeometry([new V.Vector2(r, y - 0.02), new V.Vector2(r + 0.003, y + 0.02)], 10), 0, 0, 0, 1, 0, 1, 1, 0.71))),
+    letku: osat(pala(new V.TorusGeometry(0.16, 0.05, 6, 16), 0, 0.33, -0.2, 1, 0, 1, 1, 0.8), pala(new V.TorusGeometry(0.11, 0.045, 6, 14), 0, 0.33, -0.21, 0.85)),
     // a blanket round the shoulders, open in front
     viltti: osat(pala(new V.CylinderGeometry(0.17, 0.36, 0.86, 12, 1, true, 0.75, PI * 2 - 1.5), 0, 0.16, -0.015, 1, 0, 1.05, 1, 0.82), pala(new V.CylinderGeometry(0.09, 0.19, 0.12, 12, 1, true), 0, 0.63, -0.02, 0.85)),
     nalle: osat(pala(pallo(0.085, 8, 7), 0, 0.3, 0.19, 1, 0, 1, 1.2, 0.9), pala(pallo(0.062, 8, 7), 0, 0.45, 0.2), pala(pallo(0.026, 6, 5), -0.048, 0.5, 0.2), pala(pallo(0.026, 6, 5), 0.048, 0.5, 0.2),
@@ -70,7 +78,7 @@ export class Vaki {
     const g = geometriat();
     const mat = new V.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
     const mat2 = new V.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: V.DoubleSide });
-    const kaksi = new Set(['huppu', 'sateenvarjo', 'viltti']);
+    const kaksi = new Set(['huppu', 'sateenvarjo', 'viltti', 'liivi', 'heijastin']);
     const luo = (nimi, geo, m, n) => {
       const o = new V.InstancedMesh(geo, m, n);
       o.instanceColor = new V.InstancedBufferAttribute(new Float32Array(n * 3), 3);
@@ -148,6 +156,9 @@ export class Vaki {
       }
     }
     if (u.reppu) this._pane('reppu', B, u.reppuVari);
+    if (u.liivi) this._pane('liivi', B, u.liiviVari);
+    if (u.heijastin) this._pane('heijastin', B, u.heijastinVari);
+    if (u.letku) this._pane('letku', B, u.letkuVari);
     if (u.viltti) this._pane('viltti', B, u.vilttiVari);
     if (u.nalle) this._pane('nalle', B, u.nalleVari);
     if (a.sateenvarjo) this._pane('sateenvarjo', this._nivel(K, J, 0, a.lantio + 0.08, 0), u.varjoVari);

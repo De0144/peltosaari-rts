@@ -46,7 +46,9 @@ const L = (w, h, d, x, y, z, hex, rx) => osa(new THREE.BoxGeometry(w, h, d), x, 
 // rounded boxes (hahmosessio 17.12.: "vähemmän laatikkomaisiksi"); K = rounded + narrowing upwards (cabins, glass)
 const RL = (w, h, d, x, y, z, hex, r = 0.15, rx = 0) => osa(pyoreaLaatikko(w, h, d, r), x, y, z, hex, rx);
 const K = (w, h, d, x, y, z, hex, r, kap) => kavenna(RL(w, h, d, x, y, z, hex, r), ...kap);
-const rengas = (x, z, r = 0.38) => [osa(new THREE.CylinderGeometry(r, r, 0.28, 14), x, r, z, 0x101012, 0, 0, PI / 2), osa(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.3, 10), x, r, z, 0x8d9094, 0, 0, PI / 2)];
+// wheel + a dark wheel arch on the body side above it (hahmot 18.12.: "pyöränkaaret")
+const rengas = (x, z, r = 0.38) => [osa(new THREE.CylinderGeometry(r, r, 0.28, 14), x, r, z, 0x101012, 0, 0, PI / 2), osa(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.3, 10), x, r, z, 0x8d9094, 0, 0, PI / 2),
+  osa(new THREE.RingGeometry(r * 1.06, r * 1.32, 12, 1, 0, PI), Math.sign(x) * (Math.abs(x) + 0.155), r, z, 0x141416, 0, Math.sign(x) * PI / 2)];
 const LASI = 0x17222c;
 
 /** Models face +z. Returns { geo, leveys, pituus, korkeus, vilkut: [[x, y, z]], ajovalot }. */

@@ -44,6 +44,16 @@ const paikka = JSON.parse(await b.arvo(`(async () => { try {
   // E: specialists at (0, +6): AT launchers (aiming / carrying), medics, mortar men
   const erik = [...uudet(0, 'sinko'), ...uudet(0, 'laakari'), ...uudet(0, 'heitin')].filter((s) => s.rooli !== 'kivaari' && s.rooli !== 'johtaja');
   erik.forEach((s, i) => aseta(s, -3 + (i % 4) * 1.5, 5 + Math.floor(i / 4) * 1.6, 0.4, i % 2 ? { kohde: vihu[0], kohdeNakyy: true } : { liikkuu: i % 4 === 2, vaihe: i }));
+  // F: jobs at (+9, +6): dragging, first aid, medic, mortar firing, kk prone and standing
+  const kaatuneet = uudet(0, 'kivaari').slice(0, 2), lk = uudet(0, 'laakari'), hm = uudet(0, 'heitin'), kkm = uudet(0, 'kk');
+  const [r1, r2] = uudet(0, 'kivaari');
+  aseta(r1, 8, 5, 0.6, { liikkuu: true, apuAj: 0, vaihe: 1 }); aseta(kaatuneet[0], 8 - Math.sin(0.6), 5 - Math.cos(0.6), 0.6 + Math.PI, { tila: 'kaatunut', asento: 'maassa', _maahan: -9, _tapa: undefined, uhka: null });
+  r1.raahattava = kaatuneet[0]; kaatuneet[0].raahaaja = r1;
+  aseta(kaatuneet[1], 11, 8, 2.0, { tila: 'kaatunut', asento: 'maassa', _maahan: -9, _tapa: undefined, uhka: null });
+  aseta(lk[0], 11.9, 8.6, 0); lk[0].hoidettava = kaatuneet[1]; kaatuneet[1].hoitaja = lk[0];
+  aseta(hm[0], 13, 4, 0.2, { asento: 'kyykky', heitinAj: 0, _ampui: aika - 0.3 }); aseta(hm[1], 14.5, 4, 0.2, { asento: 'kyykky', heitinAj: 0 });
+  aseta(kkm[0], 9, 2, 0.3, { asento: 'maassa', kohde: vihu[0], kohdeNakyy: true }); aseta(kkm[1], 10.5, 1.5, 0.3, { kohde: vihu[1], kohdeNakyy: true });
+  aseta(r2, 15, 7, 2.5);
   window._HX = X; window._HZ = Z;
   // the densest civilian crowd
   const ih = P.siviilit.ihmiset; let c = null, cn = -1;
@@ -62,6 +72,8 @@ const N = [
   ['kuolleet', { x: X + 1, z: Z - 6.5, et: 9, ka: 0.6, ki: 0.2 }],
   ['maassa', { x: X - 8, z: Z - 0.5, et: 5, ka: 1.1, ki: 1.9 }],
   ['erik', { x: X - 0.8, z: Z + 6, et: 8, ka: 0.4, ki: 0.4 }],
+  ['tehtavat', { x: X + 11, z: Z + 5, et: 9, ka: 0.5, ki: 0.9 }],
+  ['tehtavat2', { x: X + 11, z: Z + 5, et: 8, ka: 0.4, ki: 2.6 }],
   ['rts', { x: X, z: Z + 1, et: 38, ka: 0.85, ki: 0.5 }],
 ];
 if (paikka.siviilit) N.push(['siviilit', { x: paikka.siviilit.x, z: paikka.siviilit.z, et: 14, ka: 0.45, ki: 0.9 }]);

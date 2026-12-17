@@ -539,7 +539,7 @@ export class Efektit {
       const q = s.savy ?? 0.5;
       v.l.color.setRGB(1, 0.36 + 0.2 * q, 0.1 + 0.08 * q);
       const L = s.luonne, t = s.ika, varina = L === 'lepatus' ? 0.3 : L === 'roihu' ? 0.12 : L === 'kytee' ? 0.08 : 0.18;   // fast flicker on top of the fire's own breathing
-      v.l.intensity = (1 - varina + varina * Math.sin(t * (s.f3 || 9)) * Math.sin(t * (s.f2 || 3) * 1.7 + 0.6)) * v.nyt * (this.yo ? 1 : 0.3) * 820 * Math.min(1.3, s.teho ?? 1) * Math.min(1.4, s.voima ?? 1) * (s.laji === 'palo' ? Math.min(1.5, 0.6 + (s.sade || 1) * 0.35) : 0.7);
+      v.l.intensity = (1 - varina + varina * Math.sin(t * (s.f3 || 9)) * Math.sin(t * (s.f2 || 3) * 1.7 + 0.6)) * v.nyt * (this.yo ? 1 : 0.3) * 560 * Math.min(1.3, s.teho ?? 1) * Math.min(1.4, s.voima ?? 1) * (s.laji === 'palo' ? Math.min(1.5, 0.6 + (s.sade || 1) * 0.35) : 0.7);
     }
   }
 
@@ -700,7 +700,7 @@ export class Efektit {
       if (laji === 'raketti') this.noki.lisaa(x, z, 13 + R() * 6);
     }
     this.tarisee = Math.min(2.5, this.tarisee + 0.55 * k);
-    if (this.aani) this.aani.rajahdys(x, z, k, pinta, laji, taloPinta);
+    if (this.aani) this.aani.rajahdys(x, z, k, pinta, laji, taloPinta, { tuli: tuliK, poly: polyK, musta });   // the blast's character (äänisessio)
   }
 
   /** Blast in water: white column, falling spray, mist ring; no crater, no dust. */

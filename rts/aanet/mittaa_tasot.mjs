@@ -49,6 +49,8 @@ try {
       window.__paloja = [];
       if (avain.startsWith('_raj:')) { const [, k, e] = avain.split(':'); d = +e; a.rajahdys(M.x + M.dx * d, M.z + M.dz * d, +k, 'asfaltti'); ms = 3000; }
       else if (avain === '_romahdus') a.romahdus(M.x + M.dx * d, M.z + M.dz * d, 18);
+      else if (avain.startsWith('_rajl:')) { const [, k, tuli, poly] = avain.split(':'); a.rajahdys(M.x + M.dx * d, M.z + M.dz * d, +k, 'asfaltti', null, 'betoni', { tuli: +tuli, poly: +poly, musta: false }); ms = 3000; }
+      else if (avain === '_kerros') a.kerros(M.x + M.dx * d, M.z + M.dz * d, 0.3, 12);
       else if (avain.startsWith('_isku:')) a.isku(avain.slice(6), M.x + M.dx * d, M.z + M.dz * d);
       else if (avain === '_kortti') a.kortti();
       else if (avain === '_sydan') a._sydan();

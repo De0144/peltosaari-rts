@@ -83,6 +83,14 @@ function geometriat() {
       pala(laatikko(0.034, 0.13, 0.06), 0, -0.04, 0.12, 1.3, 0.25),                               // magazine
       pala(laatikko(0.034, 0.05, 0.11), 0, 0.115, 0.08, 0.55),                                    // optic
       pala(laatikko(0.03, 0.035, 0.05), 0.04, 0.055, 0.36, 0.6)),                                 // weapon light
+    // light machine gun (kk): longer, box magazine, bipod legs folded down under the barrel
+    kk: osat(
+      pala(laatikko(0.06, 0.09, 0.36), 0, 0.05, 0.08), pala(laatikko(0.064, 0.065, 0.24), 0, 0.055, 0.37, 1.25),
+      pala(lierio(0.016, 0.016, 0.36, 6), 0, 0.06, 0.66, 1, PI / 2), pala(lierio(0.024, 0.024, 0.08, 6), 0, 0.06, 0.86, 0.8, PI / 2),
+      pala(laatikko(0.045, 0.09, 0.22), 0, 0.02, -0.21), pala(laatikko(0.034, 0.09, 0.045), 0, -0.025, -0.01, 1, -0.3),
+      pala(laatikko(0.1, 0.12, 0.11), -0.03, -0.04, 0.12, [1.6, 1.5, 1.2]),                       // ammo box
+      pala(laatikko(0.05, 0.04, 0.16), 0, 0.12, 0.1, 0.55),                                      // feed cover / optic
+      pala(lierio(0.008, 0.008, 0.27, 4), 0.035, -0.06, 0.62, 0.7, 0.35, 0, 0.25), pala(lierio(0.008, 0.008, 0.27, 4), -0.035, -0.06, 0.62, 0.7, 0.35, 0, -0.25)),   // bipod
     // AT launcher, pivot = front grip, forward +z
     putki: osat(pala(lierio(0.058, 0.058, 1.0, 10), 0, 0.1, 0.05, 1, PI / 2), pala(lierio(0.075, 0.062, 0.14, 10), 0, 0.1, 0.56, 0.7, PI / 2),
       pala(laatikko(0.035, 0.1, 0.04), 0, 0.01, 0, 0.5), pala(laatikko(0.04, 0.07, 0.09), -0.07, 0.13, 0.1, 0.5)),
@@ -130,6 +138,7 @@ export class SotilasPiirto {
     this.kyynar = luo(g.kyynar, max * 2);
     this.ase = luo(g.ase);
     this.putki = luo(g.putki, 200);
+    this.kkAse = luo(g.kk, 200);
         // visor: a curved band round the front of the mask, unlit so it glows in shade and at night
     const vg = new V.CylinderGeometry(0.103, 0.103, 0.026, 10, 1, true, -1.0, 2.0); vg.scale(0.92, 1, 1.0); vg.translate(0, 0.16, 0.014);
     this.silmat = new V.InstancedMesh(vg, new V.MeshBasicMaterial({ color: 0xffffff, toneMapped: true }), max);
@@ -215,7 +224,7 @@ export class SotilasPiirto {
   paivita(sotilaat, nakyvissa, aika) {
     const nyt = performance.now(), dt = Math.min(0.1, (nyt - this._kello) / 1000); this._kello = nyt;
     this._hajauta(sotilaat, dt);
-    let n = 0, nr = 0, nk = 0, ny = 0, np = 0;
+    let n = 0, nr = 0, nk = 0, ny = 0, np = 0, nkk = 0;
     const yo = !!window.PELTOSAARI?.peli?.yo;
     const c = this._c, J = this._J, B = this._B, W = this._W, K = this._K, S = this._S, H = this._H, E = this._E;
     // the living first, corpses after: corpses pile up in the list over a long game and must never push
@@ -224,10 +233,19 @@ export class SotilasPiirto {
       if (s.talo || (s.tila === 'kuollut') !== (vaihe === 1) || !nakyvissa(s)) continue;
       if (n >= this.max) break;
       const p = s.puoli, kuollut = s.tila === 'kuollut', kaatunut = s.tila === 'kaatunut';
+      this._np0 = np; this._nkk0 = nkk;
       const ox = s._ox || 0, oz = s._oz || 0;
-      // root: position + heading
-      J.compose(this._p.set(s.x + ox, s.y, s.z + oz), this._q.setFromEuler(this._e.set(0, s.suunta, 0, 'YXZ')), this._s.set(1, 1, 1));
-      const putki = s.rooli === 'sinko', lyhyt = s.rooli === 'laakari' || s.rooli === 'heitin';
+      // special jobs (17./18.12. käsky 2): dragging a wounded buddy, first aid / medic kneeling over him, mortar
+      const toimii = s.tila === 'ok' && s.asento !== 'maassa';
+      const potilas = s.raahattava || (s.r?.laakari ? s.hoidettava : null);
+      const raahaa = toimii && s.raahattava && s.liikkuu && s.apuAj >= 0;
+      const hoitaa = toimii && potilas && !s.liikkuu && potilas.tila === 'kaatunut' && Math.hypot(potilas.x - s.x, potilas.z - s.z) < 2.2;
+      const heitin = toimii && s.r?.heitin && !s.liikkuu && s.heitinAj > -5 && !hoitaa;
+      // root: position + heading (kneeling over a casualty turns towards him)
+      const suunta = hoitaa ? Math.atan2(potilas.x - s.x, potilas.z - s.z) : s.suunta;
+      J.compose(this._p.set(s.x + ox, s.y, s.z + oz), this._q.setFromEuler(this._e.set(0, suunta, 0, 'YXZ')), this._s.set(1, 1, 1));
+      const putki = s.rooli === 'sinko', lyhyt = s.rooli === 'laakari' || s.rooli === 'heitin', kk = s.rooli === 'kk';
+      let vasen = null, selkaan = false;   // left hand target off the weapon; weapon slung on the back
       // ------------------------------------------------------------------ pose (local frame, +z forward)
       let hipY, hipZ = 0, nojaa = 0, kierto = 0, kalt = 0, paaX = 0, paaY = 0, paaZ = 0;
       const jalka = [[0, 0, 0.04], [0, 0, 0.04]];   // [thigh forward angle, knee bend, sideways spread]
@@ -336,6 +354,23 @@ export class SotilasPiirto {
           aseX = 0.13; aseY = hipY + 0.36 + 0.015 * h; aseZ = 0.22 + Math.sin(nojaa) * 0.4; aseRx = 0.55 + 0.04 * h; aseRy = -0.32;
         }
         if (putki && !tahtaa) { aseKasissa = false; kadet = [[-0.2, hipY - 0.02, 0.04 + 0.08 * Math.sin(ph)], [0.2, hipY - 0.02, 0.04 - 0.08 * Math.sin(ph)]]; }
+        if (raahaa) {          // bent over, the left hand drags the casualty by the collar behind him, rifle low in the right
+          nojaa += 0.3; kalt -= 0.08; vasen = [-0.18, 0.5, -0.62];
+          aseRx = 0.9; aseRy = -0.1; aseY = hipY + 0.2; aseZ = 0.25;
+        }
+        if (hoitaa || heitin) {   // kneel
+          jalka[1][0] = PI / 2 - 0.12; jalka[1][1] = PI / 2 - 0.12; jalka[1][2] = 0.08;
+          jalka[0][0] = 0.12; jalka[0][1] = PI / 2 + 0.12; jalka[0][2] = 0.06;
+          hipY = REISI * Math.cos(jalka[0][0]) + 0.06;
+        }
+        if (hoitaa) {          // both hands on the casualty: pressing a wound / bandaging
+          nojaa = 0.62; paaX = 0.35; kierto = 0; aseKasissa = false; selkaan = true;
+          const pumppu = Math.sin(aika * 7 + s.vaihe) * 0.035;
+          kadet = [[-0.1, 0.2 + pumppu, 0.62], [0.12, 0.2 + pumppu, 0.58]];
+        }
+        if (heitin) {          // mortar on its base plate in front, hands on the tube; the round goes in at the muzzle
+          nojaa = 0.25; aseKasissa = false; selkaan = true;
+        }
       }
       // ------------------------------------------------------------------ write the parts
       this._nivel(B, J, 0, hipY, hipZ, nojaa, kierto, kalt);
@@ -353,24 +388,36 @@ export class SotilasPiirto {
       // weapon (local) and the hands on it
       const L = this._L;
       let piirretty = false;   // weapon matrix written into W this frame
+      let laasti = false;
+      if (heitin) {
+        // tube pitched 55 degrees up, base on the ground ahead of the knees
+        L.makeRotationFromEuler(this._e.set(-0.96, 0, 0, 'YXZ')).setPosition(0.02, 0.28, 0.78);
+        this._W2 = this._W2 || new V.Matrix4(); this._W2.multiplyMatrices(J, L); laasti = true;
+        const lataa = aika - (s._ampui ?? -9) < 0.7;
+        H[1].set(0.05, 0.1, lataa ? 0.52 : 0.15).applyMatrix4(L); H[0].set(-0.06, 0.12, lataa ? 0.5 : 0.0).applyMatrix4(L);
+      }
       if (aseKasissa) {
         L.makeRotationFromEuler(this._e.set(aseRx, aseRy, aseRz, 'YXZ'));
         if (lyhyt && !putki) L.scale(this._s.set(1, 1, 0.7));
         L.setPosition(aseX, aseY, aseZ);
         W.multiplyMatrices(J, L); piirretty = true;
         if (putki) { H[1].set(0, -0.04, 0).applyMatrix4(L); H[0].set(-0.07, 0.04, 0.12).applyMatrix4(L); }
-        else { H[1].set(0, -0.04, 0).applyMatrix4(L); H[0].set(0, 0.02, lyhyt ? 0.18 : 0.28).applyMatrix4(L); }
+        else { H[1].set(0, -0.04, 0).applyMatrix4(L); H[0].set(0, 0.02, lyhyt ? 0.18 : kk ? 0.34 : 0.28).applyMatrix4(L); }
       } else {
         if (aseMaassa) {   // dropped beside the body, lying on its side
           const a = s.suunta + s.id;
           this._e.set(0, 1.2 + (s.id % 5) * 0.3, PI / 2, 'YXZ');
           W.compose(this._p.set(s.x + ox + Math.cos(a) * 0.8, s.y + 0.04, s.z + oz + Math.sin(a) * 0.8), this._q.setFromEuler(this._e), this._s.set(1, 1, lyhyt ? 0.7 : 1));
           piirretty = true;
-        } else if (putki && !kuollut) { this._nivel(W, B, 0.05, 0.25, -0.34, -0.9, 0, 0.5); piirretty = true; }   // slung across the back
-        H[0].fromArray(kadet ? kadet[0] : [-0.2, hipY, 0.05]); H[1].fromArray(kadet ? kadet[1] : [0.2, hipY, 0.05]);
+        } else if ((putki || selkaan) && !kuollut) { this._nivel(W, B, 0.05, 0.25, -0.34, -0.9, 0, 0.5); piirretty = true; }   // slung across the back
+        if (!laasti) { H[0].fromArray(kadet ? kadet[0] : [-0.2, hipY, 0.05]); H[1].fromArray(kadet ? kadet[1] : [0.2, hipY, 0.05]); }
       }
-      if (putki) { if (piirretty) this.putki.setMatrixAt(np++, W); this.ase.setMatrixAt(n, this._m.makeScale(0, 0, 0)); }
-      else this.ase.setMatrixAt(n, piirretty ? W : this._m.makeScale(0, 0, 0));
+      if (vasen) H[0].fromArray(vasen);
+      const tyhja = this._m.makeScale(0, 0, 0);
+      if (putki) { if (piirretty) this.putki.setMatrixAt(np++, W); this.ase.setMatrixAt(n, tyhja); }
+      else if (kk) { this.ase.setMatrixAt(n, tyhja); if (piirretty) this.kkAse.setMatrixAt(nkk++, W); }
+      else this.ase.setMatrixAt(n, piirretty ? W : tyhja);
+      if (laasti) this.putki.setMatrixAt(np++, this._W2);
       // arms: two-bone IK from the shoulders (torso frame) to the hands
       this._T.makeRotationFromEuler(this._e.set(nojaa, kierto, kalt, 'YXZ')).setPosition(0, hipY, hipZ);
       for (let i = 0; i < 2; i++) {
@@ -393,7 +440,8 @@ export class SotilasPiirto {
       c.multiplyScalar(0.8);   // sleeves read lighter than the torso (they face the sky): a shade darker
       for (const m of [this.olka, this.kyynar]) { m.setColorAt(2 * n, c); m.setColorAt(2 * n + 1, c); }
       this.ase.setColorAt(n, c.setRGB(0.075, 0.075, 0.07));
-      if (putki && np > 0) this.putki.setColorAt(np - 1, c.setRGB(0.2, 0.22, 0.16));
+      for (let i = this._np0; i < np; i++) this.putki.setColorAt(i, c.setRGB(0.2, 0.22, 0.16));
+      for (let i = this._nkk0; i < nkk; i++) this.kkAse.setColorAt(i, c.setRGB(0.075, 0.075, 0.07));
       const sv = SILMA[p], hehku = kuollut ? 0 : kaatunut ? 0.25 + 0.2 * Math.max(0, Math.sin(aika * 5 + s.vaihe)) : 1;
       this.silmat.setColorAt(n, c.setRGB(sv[0] * hehku + 0.02, sv[1] * hehku + 0.02, sv[2] * hehku + 0.02));
       const hv = HAAMU[p], hk = kuollut ? 0 : 1;
@@ -419,7 +467,7 @@ export class SotilasPiirto {
     const valmis = (m, k) => { m.count = k; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; };
     for (const m of [this.vartalo, this.paa, this.ase, this.silmat]) valmis(m, n);
     for (const m of [this.reisi, this.saari, this.olka, this.kyynar]) valmis(m, 2 * n);
-    valmis(this.putki, np); valmis(this.yorenkaat, ny); valmis(this.raita, nk); valmis(this.renkaat, nr);
+    valmis(this.putki, np); valmis(this.kkAse, nkk); valmis(this.yorenkaat, ny); valmis(this.raita, nk); valmis(this.renkaat, nr);
     for (const g of this.haamut) { g.h.count = g.kaksi ? 2 * n : n; g.h.instanceColor.needsUpdate = true; }
     this.keilat.paivita(sotilaat, nakyvissa, aika);
   }
