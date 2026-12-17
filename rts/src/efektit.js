@@ -1,0 +1,925 @@
+// Visual effects: billboard particle pools with fake volumetric lighting, explosions built like the reference
+// footage (flash -> flat fireball -> white dust ball -> radial ejecta streaks that turn into puff-tipped spikes ->
+// lingering cauliflower dirt column), debris, crater and blood decals, tracers, fires, smoke screens, camera shake.
+// Uses only vrng (visual randomness), never the game RNG.
+import * as THREE from 'three';
+import { Tulimassa } from './tulimassa.js';
+import { vrng as R, clamp } from './apu.js';
+import { RAJAHTEET } from './saannot.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const TUULI = new THREE.Vector3(0.55, 0, 0.3);
+
+// Ground surfaces change the look of a blast (käyttäjä 16.12.: "riippuen mihin se osuu, tulee erilaisia effeketjä").
+const PINNAT = {
+  nurmi:    { multa: [0.36, 0.31, 0.26], romu: [0.2, 0.17, 0.14], kipinat: 0.25, kraatteri: 1, lennot: 1, laatta: false },
+  asfaltti: { multa: [0.33, 0.33, 0.34], romu: [0.1, 0.1, 0.11], kipinat: 1.4, kraatteri: 0.7, lennot: 0.65, laatta: true },
+  sora:     { multa: [0.56, 0.53, 0.47], romu: [0.46, 0.43, 0.39], kipinat: 0.7, kraatteri: 0.85, lennot: 1.3, laatta: false },
+  kiveys:   { multa: [0.6, 0.52, 0.48], romu: [0.55, 0.45, 0.4], kipinat: 1, kraatteri: 0.75, lennot: 0.9, laatta: true },
+};
+const TALOPINNAT = { tiili: { kipinat: 0.4, palat: 1.3 }, betoni: { kipinat: 0.6, palat: 1 }, pelti: { kipinat: 2.5, palat: 0.6 }, puu: { kipinat: 0.3, palat: 1.1 } };
+
+// ---------------------------------------------------------------------------------------------- textures
+function kanvas(koko, piirra) {
+  const c = document.createElement('canvas'); c.width = c.height = koko;
+  piirra(c.getContext('2d'), koko);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const pallo = (g, x, y, r, a) => {
+  const gr = g.createRadialGradient(x, y, 0, x, y, r);
+  gr.addColorStop(0, `rgba(255,255,255,${a})`); gr.addColorStop(0.55, `rgba(255,255,255,${a * 0.75})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+};
+const SAVU_TEX = () => kanvas(256, (g, s) => {   // soft cloudy blob (no hard edge, no holes)
+  const r = (x) => R() * x;
+  for (let i = 0; i < 90; i++) {
+    const a = r(Math.PI * 2), d = s * Math.sqrt(R()) * 0.26;
+    const rr = s * (0.06 + r(0.14));
+    const gr = g.createRadialGradient(s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, 0, s / 2 + Math.cos(a) * d, s / 2 + Math.sin(a) * d, rr);
+    const al = 0.1 + r(0.16);
+    gr.addColorStop(0, `rgba(255,255,255,${al})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  }
+  g.globalCompositeOperation = 'destination-in';
+  const m = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  m.addColorStop(0, 'rgba(255,255,255,1)'); m.addColorStop(0.55, 'rgba(255,255,255,0.85)'); m.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = m; g.fillRect(0, 0, s, s);
+  g.globalCompositeOperation = 'source-over';
+});
+const TULI_TEX = () => kanvas(64, (g, s) => {
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,0.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+});
+const LIEKKI_TEX = () => kanvas(128, (g, s) => {   // upright flame tongue: hot core, soft flickery edge
+  for (let i = 0; i < 26; i++) {
+    const x = s / 2 + (R() - 0.5) * s * 0.18, y = s * (0.38 + R() * 0.3), rx = s * (0.07 + R() * 0.12), ry = rx * (1.6 + R() * 1.4);
+    const gr = g.createRadialGradient(x, y, 0, x, y, ry);
+    gr.addColorStop(0, `rgba(255,255,255,${0.18 + R() * 0.2})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.save(); g.translate(x, y); g.scale(rx / ry, 1); g.translate(-x, -y);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, ry, 0, Math.PI * 2); g.fill(); g.restore();
+  }
+  g.globalCompositeOperation = 'destination-in';
+  const m = g.createLinearGradient(0, 0, 0, s);
+  m.addColorStop(0, 'rgba(255,255,255,0)'); m.addColorStop(0.35, 'rgba(255,255,255,0.9)'); m.addColorStop(0.85, 'rgba(255,255,255,1)'); m.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = m; g.fillRect(0, 0, s, s);
+  g.globalCompositeOperation = 'source-over';
+});
+const RENGAS_TEX = () => kanvas(256, (g, s) => {   // ragged, broken ring for the ground shock (never a perfect circle)
+  const c = s / 2;
+  const n = 120;
+  const v1 = R() * 6, v2 = R() * 6;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const vaihtelu = 0.5 + 0.5 * Math.sin(a * 3 + v1) * Math.sin(a * 7 + v2);
+    if (R() < 0.18) continue;                       // gaps
+    const r = s * (0.36 + 0.07 * Math.sin(a * 5 + v2) + R() * 0.04);
+    const x = c + Math.cos(a) * r, y = c + Math.sin(a) * r;
+    const rr = s * (0.02 + 0.06 * vaihtelu + R() * 0.03);
+    const gr = g.createRadialGradient(x, y, 0, x, y, rr);
+    gr.addColorStop(0, `rgba(255,255,255,${0.25 + 0.45 * vaihtelu})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+  }
+});
+// soft soot stain: ground around collapses and burning walls
+const NOKI_TEX = () => kanvas(256, (g, s) => {
+  for (let i = 0; i < 260; i++) {
+    const a = R() * Math.PI * 2, d = Math.pow(R(), 0.7) * s * 0.34, r = s * (0.04 + R() * 0.1);
+    const x = s / 2 + Math.cos(a) * d, y = s / 2 + Math.sin(a) * d;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, `rgba(14,12,10,${0.1 + R() * 0.14})`); gr.addColorStop(1, 'rgba(14,12,10,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+});
+const KRAATTERI_TEX = () => kanvas(256, (g, s) => {
+  const c = s / 2;
+  // scorched spray
+  for (let i = 0; i < 90; i++) {
+    const a = R() * Math.PI * 2, l = s * (0.25 + R() * 0.24), w = 1 + R() * 4;
+    g.strokeStyle = `rgba(28,22,18,${0.15 + R() * 0.25})`; g.lineWidth = w;
+    g.beginPath(); g.moveTo(c + Math.cos(a) * s * 0.12, c + Math.sin(a) * s * 0.12); g.lineTo(c + Math.cos(a) * l, c + Math.sin(a) * l); g.stroke();
+  }
+  let gr = g.createRadialGradient(c, c, s * 0.05, c, c, s * 0.42);
+  gr.addColorStop(0, 'rgba(20,16,13,0.95)'); gr.addColorStop(0.45, 'rgba(45,36,28,0.85)'); gr.addColorStop(0.62, 'rgba(70,58,44,0.75)');
+  gr.addColorStop(0.75, 'rgba(40,32,26,0.45)'); gr.addColorStop(1, 'rgba(30,25,20,0)');
+  g.fillStyle = gr; g.beginPath(); g.arc(c, c, s * 0.45, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i < 70; i++) {   // clods on the rim
+    const a = R() * Math.PI * 2, d = s * (0.22 + R() * 0.2);
+    g.fillStyle = `rgba(${40 + R() * 40},${32 + R() * 30},${25 + R() * 20},${0.6 + R() * 0.4})`;
+    g.beginPath(); g.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, 1 + R() * 3.5, 0, Math.PI * 2); g.fill();
+  }
+});
+const VERI_TEX = () => kanvas(128, (g, s) => {
+  const c = s / 2;
+  for (let i = 0; i < 14; i++) {
+    const a = R() * Math.PI * 2, d = R() * s * 0.25, r = s * (0.05 + R() * 0.14);
+    g.fillStyle = `rgba(${90 + R() * 40},${6 + R() * 10},${6 + R() * 8},${0.55 + R() * 0.4})`;
+    g.beginPath(); g.ellipse(c + Math.cos(a) * d, c + Math.sin(a) * d, r, r * (0.5 + R() * 0.5), R() * 3, 0, Math.PI * 2); g.fill();
+  }
+  for (let i = 0; i < 30; i++) {
+    const a = R() * Math.PI * 2, d = s * (0.2 + R() * 0.28);
+    g.fillStyle = 'rgba(110,10,10,0.8)'; g.beginPath(); g.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, 1 + R() * 2.5, 0, Math.PI * 2); g.fill();
+  }
+});
+
+// ---------------------------------------------------------------------------------------------- particle pool
+const VS = /* glsl */`
+attribute vec3 aPos; attribute float aKoko; attribute vec4 aVari; attribute float aKierto;
+varying vec2 vUv; varying vec2 vQ; varying vec4 vVari; varying float vSyv;
+void main(){
+  vUv = uv; vQ = position.xy * 2.0; vVari = aVari;
+  vec4 mv = modelViewMatrix * vec4(aPos, 1.0);
+  float c = cos(aKierto), s = sin(aKierto);
+  vec2 p = vec2(c * position.x - s * position.y, s * position.x + c * position.y) * aKoko;
+  mv.xy += p;
+  vSyv = -mv.z;
+  gl_Position = projectionMatrix * mv;
+}`;
+const FS_SAVU = /* glsl */`
+uniform sampler2D map; uniform vec3 uAurinko; uniform vec3 uValo; uniform vec3 uVarjo; uniform vec3 uSumu; uniform float uSumuTiheys;
+varying vec2 vUv; varying vec2 vQ; varying vec4 vVari; varying float vSyv;
+void main(){
+  float t = texture2D(map, vUv).a;
+  float a = smoothstep(0.0, 1.0, t) * vVari.a;
+  if (a < 0.004) discard;
+  float r2 = dot(vQ, vQ);
+  vec3 n = normalize(vec3(vQ * 0.55, sqrt(max(0.0, 1.0 - r2 * 0.3))));
+  float l = clamp(dot(n, uAurinko) * 0.4 + 0.62 + t * 0.12, 0.0, 1.1);
+  vec3 col = vVari.rgb * mix(uVarjo, uValo, l);
+  float f = 1.0 - exp(-uSumuTiheys * uSumuTiheys * vSyv * vSyv);
+  col = mix(col, uSumu, f * 0.85);
+  gl_FragColor = vec4(col, a);
+}`;
+const FS_TULI = /* glsl */`
+uniform sampler2D map; varying vec2 vUv; varying vec2 vQ; varying vec4 vVari; varying float vSyv;
+void main(){
+  float a = texture2D(map, vUv).a * vVari.a;
+  if (a < 0.004) discard;
+  // alpha = coverage, never 1 over the whole quad: the AO pass reads it as "transparent thing here, no occlusion"
+  gl_FragColor = vec4(vVari.rgb * a, a);
+}`;
+
+class Hiukkaset {
+  constructor(max, tex, lisaava, aurinko) {
+    this.max = max; this.n = 0; this.raja = max * 0.55; this.karsi = 0;
+    const base = new THREE.PlaneGeometry(1, 1);
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = base.index; geo.setAttribute('position', base.attributes.position); geo.setAttribute('uv', base.attributes.uv);
+    const attr = (k, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, a); return a; };
+    this.aPos = attr('aPos', 3); this.aKoko = attr('aKoko', 1); this.aVari = attr('aVari', 4); this.aKierto = attr('aKierto', 1);
+    geo.instanceCount = 0;
+    this.geo = geo;
+    const F = (n = 1) => new Float32Array(max * n);
+    this.p = F(3); this.v = F(3); this.ika = F(); this.elin = F(); this.k0 = F(); this.k1 = F(); this.a0 = F(); this.hav = F();
+    this.vastus = F(); this.nousu = F(); this.c0 = F(3); this.c1 = F(3); this.kierto = F(); this.kv = F(); this.maa = new Uint8Array(max); this.tuuli = F();
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader: VS, fragmentShader: lisaava ? FS_TULI : FS_SAVU,
+      uniforms: {
+        map: { value: tex }, uAurinko: { value: aurinko }, uValo: { value: new THREE.Color(1.05, 1.0, 0.92) }, uVarjo: { value: new THREE.Color(0.38, 0.4, 0.46) },
+        uSumu: { value: new THREE.Color(0.75, 0.77, 0.8) }, uSumuTiheys: { value: 0.0016 },
+      },
+      transparent: true, depthWrite: false, blending: lisaava ? THREE.CustomBlending : THREE.NormalBlending,
+      ...(lisaava ? { blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : {}),   // glows leave the frame's alpha alone (N8AO reads it)
+    });
+    this.mesh = new THREE.Mesh(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = lisaava ? 12 : 11;
+  }
+  /** o: {x,y,z, vx,vy,vz, elin, k0,k1, a, hav (fade start 0..1), vastus, nousu, c0:[r,g,b], c1, kv, maa, tuuli} */
+  lisaa(o) {
+    if (this.n >= this.max) return;
+    // load shedding: drop a share of new puffs when the pool is crowded or the quality guard is on (KEVYT)
+    const karsi = Math.max(this.karsi || 0, this.n > this.raja ? 0.65 : 0);
+    if (karsi && R() < karsi) return;
+    const i = this.n++;
+    const i3 = i * 3;
+    this.p[i3] = o.x; this.p[i3 + 1] = o.y; this.p[i3 + 2] = o.z;
+    this.v[i3] = o.vx || 0; this.v[i3 + 1] = o.vy || 0; this.v[i3 + 2] = o.vz || 0;
+    this.ika[i] = 0; this.elin[i] = o.elin; this.k0[i] = o.k0; this.k1[i] = o.k1 ?? o.k0; this.a0[i] = o.a ?? 1; this.hav[i] = o.hav ?? 0.5;
+    this.vastus[i] = o.vastus ?? 0; this.nousu[i] = o.nousu ?? 0;
+    const c0 = o.c0 || [1, 1, 1], c1 = o.c1 || c0;
+    this.c0[i3] = c0[0]; this.c0[i3 + 1] = c0[1]; this.c0[i3 + 2] = c0[2];
+    this.c1[i3] = c1[0]; this.c1[i3 + 1] = c1[1]; this.c1[i3 + 2] = c1[2];
+    this.kierto[i] = o.kierto ?? R() * 6.283; this.kv[i] = o.kv ?? (R() - 0.5) * 0.6; this.maa[i] = o.maa ? 1 : 0; this.tuuli[i] = o.tuuli ?? 1;
+  }
+  _siirra(a, b) {   // copy particle b into slot a
+    const a3 = a * 3, b3 = b * 3;
+    for (let k = 0; k < 3; k++) { this.p[a3 + k] = this.p[b3 + k]; this.v[a3 + k] = this.v[b3 + k]; this.c0[a3 + k] = this.c0[b3 + k]; this.c1[a3 + k] = this.c1[b3 + k]; }
+    this.ika[a] = this.ika[b]; this.elin[a] = this.elin[b]; this.k0[a] = this.k0[b]; this.k1[a] = this.k1[b]; this.a0[a] = this.a0[b]; this.hav[a] = this.hav[b];
+    this.vastus[a] = this.vastus[b]; this.nousu[a] = this.nousu[b]; this.kierto[a] = this.kierto[b]; this.kv[a] = this.kv[b]; this.maa[a] = this.maa[b]; this.tuuli[a] = this.tuuli[b];
+  }
+  paivita(dt) {
+    const P = this.aPos.array, K = this.aKoko.array, V = this.aVari.array, Q = this.aKierto.array;
+    let i = 0;
+    while (i < this.n) {
+      this.ika[i] += dt;
+      if (this.ika[i] >= this.elin[i]) { this.n--; if (i < this.n) this._siirra(i, this.n); continue; }
+      const t = this.ika[i] / this.elin[i];
+      const i3 = i * 3;
+      const d = Math.exp(-this.vastus[i] * dt);
+      this.v[i3] *= d; this.v[i3 + 1] *= d; this.v[i3 + 2] *= d;
+      this.v[i3 + 1] += this.nousu[i] * dt;
+      const tu = this.tuuli[i];
+      this.p[i3] += (this.v[i3] + TUULI.x * tu) * dt;
+      this.p[i3 + 1] += this.v[i3 + 1] * dt;
+      this.p[i3 + 2] += (this.v[i3 + 2] + TUULI.z * tu) * dt;
+      const kasvu = 1 - (1 - t) * (1 - t);
+      const koko = this.k0[i] + (this.k1[i] - this.k0[i]) * kasvu;
+      if (this.maa[i] && this.p[i3 + 1] < koko * 0.32) { this.p[i3 + 1] = koko * 0.32; if (this.v[i3 + 1] < 0) this.v[i3 + 1] = 0; }
+      this.kierto[i] += this.kv[i] * dt;
+      const h = this.hav[i];
+      const fi = t < 0.1 ? t / 0.1 : 1, fo = t > h ? 1 - (t - h) / (1 - h) : 1;
+      let a = this.a0[i] * fi * fi * (3 - 2 * fi) * fo * fo * (3 - 2 * fo);
+      P[i3] = this.p[i3]; P[i3 + 1] = this.p[i3 + 1]; P[i3 + 2] = this.p[i3 + 2];
+      K[i] = koko; Q[i] = this.kierto[i];
+      const i4 = i * 4;
+      V[i4] = this.c0[i3] + (this.c1[i3] - this.c0[i3]) * t;
+      V[i4 + 1] = this.c0[i3 + 1] + (this.c1[i3 + 1] - this.c0[i3 + 1]) * t;
+      V[i4 + 2] = this.c0[i3 + 2] + (this.c1[i3 + 2] - this.c0[i3 + 2]) * t;
+      V[i4 + 3] = a;
+      i++;
+    }
+    this.geo.instanceCount = this.n;
+    for (const a of [this.aPos, this.aKoko, this.aVari, this.aKierto]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * a.itemSize); a.needsUpdate = true; }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- decals
+class Tarrat {
+  constructor(max, tex, scene, y = 0.03) {
+    this.max = max; this.i = 0; this.y = y;
+    const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2);
+    const m = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.mesh = new THREE.InstancedMesh(g, m, max);
+    this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 2;
+    scene.add(this.mesh);
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler();
+  }
+  lisaa(x, z, koko, kierto = R() * 6.283, y = this.y) {
+    const i = this.i % this.max; this.i++;
+    this._q.setFromEuler(this._e.set(0, kierto, 0));
+    this._m.compose(new THREE.Vector3(x, y + (this.i % 7) * 0.002, z), this._q, new THREE.Vector3(koko, 1, koko));
+    this.mesh.setMatrixAt(i, this._m);
+    this.mesh.count = Math.min(this.max, this.i);
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+
+// ---------------------------------------------------------------------------------------------- 3D puffs
+// "High poly" explosion clouds (käyttäjä 16.12.: "se räjähdys savu, sellanen kellertävä se vois olla enemmän high poly"):
+// instanced icospheres (1 280 triangles each) pushed out by 3D noise in the vertex shader into lumpy cauliflower
+// shapes, with matching normals so the sun lights them like real volumes. Fireballs glow (emissive) and cool down
+// into the dust colour. Fading uses alpha hashing, so there is no sorting trouble.
+const PILVI_KOHINA = /* glsl */`
+float pH3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float pVn(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(pH3(i), pH3(i + vec3(1,0,0)), f.x), mix(pH3(i + vec3(0,1,0)), pH3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(pH3(i + vec3(0,0,1)), pH3(i + vec3(1,0,1)), f.x), mix(pH3(i + vec3(0,1,1)), pH3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float pFbm(vec3 p){ return pVn(p) * 0.52 + pVn(p * 2.07 + 5.2) * 0.3 + pVn(p * 4.3 + 1.7) * 0.18; }
+`;
+const PILVI_YLEINEN = /* glsl */`
+attribute vec4 aVari; attribute vec2 aHehku;
+varying vec4 vVari; varying float vHehku;
+` + PILVI_KOHINA + `
+float pMuoto(vec3 p, float s){ float n = pFbm(p * 1.6 + s); return pow(n, 1.35) * 1.05; }
+`;
+
+class Pilvet {
+  constructor(scene, max = 640) {
+    this.max = max; this.n = 0;
+    const ico = new THREE.IcosahedronGeometry(1, 7); ico.deleteAttribute('normal'); ico.deleteAttribute('uv');
+    const geo = mergeVertices(ico);   // ~1 300 triangles, shared vertices -> smooth (3 400 cost 5 ms a frame in a collapse)
+    geo.setAttribute('normal', geo.attributes.position.clone());
+    this.aVari = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.aHehku = new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aVari', this.aVari); geo.setAttribute('aHehku', this.aHehku);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, transparent: true, depthWrite: false });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vO;\n' + PILVI_YLEINEN)
+        .replace('#include <beginnormal_vertex>', `
+  vec3 _p = normalize(position);
+  float _s = aHehku.y;
+  float _d = pMuoto(_p, _s);
+  const float _e = 0.07;
+  vec3 _g = vec3(pMuoto(_p + vec3(_e, 0, 0), _s) - pMuoto(_p - vec3(_e, 0, 0), _s),
+                 pMuoto(_p + vec3(0, _e, 0), _s) - pMuoto(_p - vec3(0, _e, 0), _s),
+                 pMuoto(_p + vec3(0, 0, _e), _s) - pMuoto(_p - vec3(0, 0, _e), _s)) / (2.0 * _e);
+  vec3 _gt = _g - dot(_g, _p) * _p;
+  vec3 objectNormal = normalize(_p * (1.0 + _d) - _gt);
+  vVari = aVari; vHehku = aHehku.x; vO = _p * 2.6 + aHehku.y;`)
+        .replace('#include <begin_vertex>', 'vec3 transformed = _p * (0.55 + _d);');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec4 vVari; varying float vHehku; varying vec3 vO;\n' + PILVI_KOHINA)
+        .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb *= vVari.rgb; diffuseColor.a *= vVari.a;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vVari.rgb * vHehku;')
+        .replace('#include <opaque_fragment>', `
+  float _ydin = smoothstep(0.75, 0.95, vVari.a);                       // dense core puffs keep their body
+  float _reuna = smoothstep(0.05, 0.85, abs(dot(normalize(normal), normalize(vViewPosition))));
+  float _repale = smoothstep(0.28, 0.72, pFbm(vO * 1.5));
+  diffuseColor.a *= mix(_reuna * (0.35 + 0.65 * _repale), 0.55 + 0.45 * _reuna, _ydin);
+  #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey = () => 'pilvi3d-lapi';
+    this.mesh = new THREE.InstancedMesh(geo, mat, max);
+    this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 10;
+    scene.add(this.mesh);
+    const F = (n = 1) => new Float32Array(max * n);
+    this.p = F(3); this.v = F(3); this.ika = F(); this.elin = F(); this.k0 = F(); this.k1 = F(); this.c0 = F(3); this.c1 = F(3);
+    this.a0 = F(); this.hav = F(); this.g0 = F(); this.g1 = F(); this.siemen = F(); this.vastus = F(); this.nousu = F(); this.litea = F();
+    this.ax = F(3); this.kv = F(); this.maa = new Uint8Array(max); this.haihtuu = new Uint8Array(max); this.luovutettu = new Uint8Array(max);
+    this.jalkeen = null;   // (x, y, z, koko, [r,g,b], vx, vz) -> spawn lingering haze when a puff starts to fade
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._a = new THREE.Vector3();
+  }
+  lisaa(o) {
+    if (this.n >= this.max) return;
+    const i = this.n++, i3 = i * 3;
+    this.p[i3] = o.x; this.p[i3 + 1] = o.y; this.p[i3 + 2] = o.z;
+    this.v[i3] = o.vx || 0; this.v[i3 + 1] = o.vy || 0; this.v[i3 + 2] = o.vz || 0;
+    this.ika[i] = 0; this.elin[i] = o.elin; this.k0[i] = o.k0; this.k1[i] = o.k1 ?? o.k0;
+    const c0 = o.c0, c1 = o.c1 || c0;
+    for (let k = 0; k < 3; k++) { this.c0[i3 + k] = c0[k]; this.c1[i3 + k] = c1[k]; }
+    this.a0[i] = o.a ?? 1; this.hav[i] = o.hav ?? 0.5; this.g0[i] = o.g0 || 0; this.g1[i] = o.g1 || 0;
+    this.siemen[i] = R() * 50; this.vastus[i] = o.vastus ?? 1; this.nousu[i] = o.nousu ?? 0; this.litea[i] = o.litea ?? 1;
+    const a = R() * 6.283, b = R() * 2 - 1;
+    this.ax[i3] = Math.sqrt(1 - b * b) * Math.cos(a); this.ax[i3 + 1] = b; this.ax[i3 + 2] = Math.sqrt(1 - b * b) * Math.sin(a);
+    this.kv[i] = (R() - 0.5) * 0.5; this.maa[i] = o.maa ? 1 : 0; this.haihtuu[i] = o.haihtuu === false ? 0 : 1; this.luovutettu[i] = 0;
+  }
+  _siirra(a, b) {
+    const a3 = a * 3, b3 = b * 3;
+    for (let k = 0; k < 3; k++) { this.p[a3 + k] = this.p[b3 + k]; this.v[a3 + k] = this.v[b3 + k]; this.c0[a3 + k] = this.c0[b3 + k]; this.c1[a3 + k] = this.c1[b3 + k]; this.ax[a3 + k] = this.ax[b3 + k]; }
+    for (const k of ['ika', 'elin', 'k0', 'k1', 'a0', 'hav', 'g0', 'g1', 'siemen', 'vastus', 'nousu', 'litea', 'kv', 'maa', 'haihtuu', 'luovutettu']) this[k][a] = this[k][b];
+  }
+  paivita(dt) {
+    const V = this.aVari.array, H = this.aHehku.array;
+    let i = 0;
+    while (i < this.n) {
+      this.ika[i] += dt;
+      if (this.ika[i] >= this.elin[i]) { this.n--; if (i < this.n) this._siirra(i, this.n); continue; }
+      const t = this.ika[i] / this.elin[i], i3 = i * 3;
+      const d = Math.exp(-this.vastus[i] * dt);
+      this.v[i3] *= d; this.v[i3 + 1] = this.v[i3 + 1] * d + this.nousu[i] * dt; this.v[i3 + 2] *= d;
+      this.p[i3] += (this.v[i3] + TUULI.x * 0.6) * dt; this.p[i3 + 1] += this.v[i3 + 1] * dt; this.p[i3 + 2] += (this.v[i3 + 2] + TUULI.z * 0.6) * dt;
+      const kasvu = 1 - Math.pow(1 - t, 2.2);
+      const k = this.k0[i] + (this.k1[i] - this.k0[i]) * kasvu;
+      const ly = this.litea[i] + (1 - this.litea[i]) * t;
+      if (this.maa[i] && this.p[i3 + 1] < k * ly * 0.45) this.p[i3 + 1] = k * ly * 0.45;
+      this._a.set(this.ax[i3], this.ax[i3 + 1], this.ax[i3 + 2]);
+      this._q.setFromAxisAngle(this._a, this.siemen[i] + this.kv[i] * this.ika[i]);
+      this._m.compose(this._v.set(this.p[i3], this.p[i3 + 1], this.p[i3 + 2]), this._q, this._s.set(k, k * ly, k));
+      this.mesh.setMatrixAt(i, this._m);
+      const h = this.hav[i];
+      const fo = t > h ? 1 - (t - h) / (1 - h) : 1;
+      if (t > h && !this.luovutettu[i] && this.haihtuu[i] && this.jalkeen) {
+        this.luovutettu[i] = 1;
+        const tt = t;
+        this.jalkeen(this.p[i3], this.p[i3 + 1], this.p[i3 + 2], k,
+          [this.c0[i3] + (this.c1[i3] - this.c0[i3]) * tt, this.c0[i3 + 1] + (this.c1[i3 + 1] - this.c0[i3 + 1]) * tt, this.c0[i3 + 2] + (this.c1[i3 + 2] - this.c0[i3 + 2]) * tt],
+          this.v[i3], this.v[i3 + 2]);
+      }
+      const i4 = i * 4;
+      V[i4] = this.c0[i3] + (this.c1[i3] - this.c0[i3]) * t;
+      V[i4 + 1] = this.c0[i3 + 1] + (this.c1[i3 + 1] - this.c0[i3 + 1]) * t;
+      V[i4 + 2] = this.c0[i3 + 2] + (this.c1[i3 + 2] - this.c0[i3 + 2]) * t;
+      V[i4 + 3] = this.a0[i] * fo * fo * (3 - 2 * fo);
+      const gt = Math.min(1, t * 2.2);
+      H[i * 2] = this.g0[i] + (this.g1[i] - this.g0[i]) * gt; H[i * 2 + 1] = this.siemen[i];
+      i++;
+    }
+    this.mesh.count = this.n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    this.aVari.needsUpdate = true; this.aHehku.needsUpdate = true;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- effects
+const Z_AKSELI = new THREE.Vector3(0, 0, 1);
+export class Efektit {
+  constructor(scene, aurinkoSuunta) {
+    this.scene = scene;
+    this.aurinkoView = new THREE.Vector3();
+    this.aurinkoMaailma = aurinkoSuunta.clone().normalize();
+    this.savu = new Hiukkaset(14000, SAVU_TEX(), false, this.aurinkoView);
+    this.tuli = new Hiukkaset(3500, TULI_TEX(), true, this.aurinkoView);
+    scene.add(this.savu.mesh, this.tuli.mesh);
+    this.pilvet = new Pilvet(scene);
+    // a fading 3D puff hands over to soft haze that thins out and drifts for seconds (no "magic vanish")
+    this.pilvet.jalkeen = (x, y, z, koko, c, vx, vz) => {
+      for (let j = 0; j < 2; j++) this.savu.lisaa({
+        x: x + (R() - 0.5) * koko * 0.5, y: y + (R() - 0.3) * koko * 0.4, z: z + (R() - 0.5) * koko * 0.5, vx: vx * 0.3, vy: 0.25, vz: vz * 0.3, vastus: 0.5, nousu: 0.06,
+        elin: 5 + R() * 4, k0: koko * 1.7, k1: koko * (2.6 + R() * 0.8), a: 0.3, hav: 0.18, c0: c, c1: [c[0] * 1.04, c[1] * 1.04, c[2] * 1.04], maa: true, tuuli: 1,
+      });
+    };
+    this.tulimassa = new Tulimassa(scene);
+    this.liekit = new Hiukkaset(3500, LIEKKI_TEX(), true, this.aurinkoView);
+    this.liekit.mesh.renderOrder = 9;   // before dust (10) and smoke (11): a fire sits in its smoke, not on top of it
+    scene.add(this.liekit.mesh);
+    // shock: translucent fresnel shells + ground rings (small fixed pools), screen waves for the post pass, flash
+    this.kuoret = []; this.renkaat = [];
+    const kuoriGeo = new THREE.SphereGeometry(1, 32, 16);
+    const rengasGeo = new THREE.PlaneGeometry(2, 2); rengasGeo.rotateX(-Math.PI / 2);
+    this.rengasTex = [RENGAS_TEX(), RENGAS_TEX(), RENGAS_TEX(), RENGAS_TEX()];
+    for (let i = 0; i < 10; i++) {
+      const km = new THREE.ShaderMaterial({
+        uniforms: { uA: { value: 0 }, uSiemen: { value: 0 } }, transparent: true, depthWrite: false,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+        vertexShader: PILVI_YLEINEN.replace('attribute vec4 aVari; attribute vec2 aHehku;', '').replace('varying vec4 vVari; varying float vHehku;', '') + `
+          uniform float uSiemen; varying vec3 vN; varying vec3 vV; varying vec3 vO;
+          void main(){
+            vec3 p = position * (1.0 + (pFbm(position * 2.3 + uSiemen) - 0.5) * 0.55);
+            vO = position;
+            vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: PILVI_YLEINEN.replace('attribute vec4 aVari; attribute vec2 aHehku;', '').replace('varying vec4 vVari; varying float vHehku;', '') + `
+          uniform float uA; uniform float uSiemen; varying vec3 vN; varying vec3 vV; varying vec3 vO;
+          void main(){
+            float f = pow(1.0 - abs(dot(vN, vV)), 2.6);
+            float laikku = smoothstep(0.38, 0.72, pFbm(vO * 3.4 + uSiemen * 1.7));
+            float a = f * laikku * uA; if (a < 0.004) discard; gl_FragColor = vec4(vec3(1.0, 0.93, 0.8) * a, min(a, 1.0)); }`,
+      });
+      const k = new THREE.Mesh(kuoriGeo, km); k.visible = false; k.renderOrder = 14; k.frustumCulled = false; scene.add(k);
+      this.kuoret.push({ m: k, t: 1, kesto: 1, R: 1 });
+      const rm = new THREE.MeshBasicMaterial({ map: this.rengasTex[i % 4], transparent: true, depthWrite: false, color: 0xf2e6d0, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3 });
+      const r = new THREE.Mesh(rengasGeo, rm); r.visible = false; r.renderOrder = 4; scene.add(r);
+      this.renkaat.push({ m: r, t: 1, kesto: 1, R: 1 });
+    }
+    this.aallot = [];     // screen-space shock waves for jalki.js
+    this.salamat = [];    // flashes for jalki.js
+    this.kraatterit = new Tarrat(1400, KRAATTERI_TEX(), scene, 0.035);
+    this.noki = new Tarrat(500, NOKI_TEX(), scene, 0.028);
+    this.veri = new Tarrat(1600, VERI_TEX(), scene, 0.045);
+    this.lennot = [];      // ejecta emitters (puff trails)
+    this.lahteet = [];     // continuous sources: fires, smoke grenades
+    this.tarisee = 0;
+    this.aani = null;      // set by main
+    // debris chunks
+    const g = new THREE.DodecahedronGeometry(0.5, 0);
+    this.romu = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }), 1500);
+    this.romu.count = 0; this.romu.castShadow = true; this.romu.receiveShadow = true; this.romu.frustumCulled = false;
+    scene.add(this.romu);
+    this.romut = [];
+    // tracers: thin glowing bars in HDR (the bloom pass picks them up), wider and hotter at night
+    this.jMax = 500;
+    const jg = new THREE.BoxGeometry(1, 1, 1);
+    this.jViivat = new THREE.InstancedMesh(jg, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, fog: false }), this.jMax);
+    this.jViivat.count = 0; this.jViivat.frustumCulled = false; this.jViivat.renderOrder = 13;
+    this.jViivat.setColorAt(0, new THREE.Color());
+    scene.add(this.jViivat);
+    this.jaljet = [];
+    // flash lights (fixed count -> no shader recompiles)
+    this.valot = [];
+    for (let i = 0; i < 4; i++) {
+      const l = new THREE.PointLight(0xffa860, 0, 45, 2);
+      l.position.set(0, -100, 0);
+      scene.add(l); this.valot.push({ l, t: 0, max: 0 });
+    }
+    this._v = new THREE.Vector3(); this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(); this._e = new THREE.Euler();
+  }
+
+  /** Flash lights fade in real time (also while the game is paused, so a paused frame is not lit white). */
+  valotHiipuvat(dt) {
+    for (const w of this.valot) {
+      if (w.t > 0) { w.t -= dt; w.l.intensity = Math.max(0, w.t / w.kesto) ** 1.5 * w.max; } else w.l.intensity = 0;
+    }
+  }
+
+  valo(x, y, z, teho, kesto = 0.25, vari = 0xffa860, yoHimmea = true) {
+    let v = this.valot[0];
+    for (const w of this.valot) if (w.t <= 0) { v = w; break; } else if (w.t < v.t) v = w;
+    v.l.position.set(x, y + 2, z); v.l.color.setHex(vari); v.max = teho * (yoHimmea ? (this.valoKerroin ?? 1) : 1); v.t = kesto; v.kesto = kesto;
+  }
+
+  // ---------------------------------------------------------------- explosion (see file header for the stages)
+  /**
+   * laji = key of RAJAHTEET. pinta: 'maa' (ground), 'talo' (wall/roof), 'ilma'. normaali = surface normal for walls.
+   * vari = dust colour for building hits.
+   */
+  rajahdys(x, y, z, laji, pinta = 'nurmi', normaali = null, vari = null, taloPinta = 'betoni') {
+    const k = RAJAHTEET[laji]?.voima ?? 1;
+    const sk = Math.sqrt(k);
+    if (pinta === 'vesi') { this._vesi(x, z, k); return; }
+    const pr = pinta === 'talo' ? null : (PINNAT[pinta] || PINNAT.nurmi);
+    const tp = pinta === 'talo' ? (TALOPINNAT[taloPinta] || TALOPINNAT.betoni) : null;
+    const multa = pinta === 'talo' ? (vari || [0.62, 0.6, 0.57]) : pr.multa;
+    const romuVari = pinta === 'talo' ? multa : pr.romu;
+    // sparks: asphalt, paving and sheet metal throw bright sparks
+    const nKip = Math.round((pr ? pr.kipinat : tp.kipinat) * (10 + 10 * k));
+    for (let i = 0; i < nKip; i++) {
+      const a = R() * 6.283, el = (10 + R() * 60) * Math.PI / 180, nop = (12 + R() * 22) * sk;
+      let vx = Math.cos(a) * Math.sin(el) * nop, vy = Math.cos(el) * nop, vz = Math.sin(a) * Math.sin(el) * nop;
+      if (normaali && pinta === 'talo') { vx += normaali.x * nop * 0.7; vz += normaali.z * nop * 0.7; }
+      this.tuli.lisaa({ x, y: y + 0.3, z, vx, vy, vz, nousu: -9.8, vastus: 0.8, elin: 0.3 + R() * 0.5, k0: 0.16, k1: 0.06, a: 1, hav: 0.5, c0: [1, 0.85, 0.55], c1: [1, 0.4, 0.1], tuuli: 0 });
+    }
+    // 0) IMPACT: flash, shock bubble, ground ring, screen-space wave, ground-hugging dust ring
+    this.tuli.lisaa({ x, y: y + 0.8 * sk, z, elin: 0.07, k0: 12 * sk, k1: 16 * sk, a: 1, hav: 0.05, c0: [1, 0.97, 0.9] });
+    this.tuli.lisaa({ x, y: y + 0.5, z, elin: 0.12, k0: 4 * sk, k1: 7 * sk, a: 1, hav: 0.2, c0: [1, 1, 1] });
+    this.salamat.push({ x, y: y + 1, z, t: 0, kesto: 0.09, voima: Math.min(1, 0.45 * k) });
+    this.aallot.push({ x, y: y + 1, z, t: 0, kesto: (0.32 + 0.08 * k) * (0.8 + R() * 0.4), R: (8 + R() * 3) * sk + 4, voima: (0.6 + 0.4 * k) * (0.7 + R() * 0.5), siemen: R() * 30 });
+    const kuori = this.kuoret.reduce((a, b) => (b.t / b.kesto > a.t / a.kesto ? b : a));
+    Object.assign(kuori, { t: 0, kesto: (0.1 + 0.04 * k) * (0.8 + R() * 0.5), R: (5 + R() * 2.5) * sk + 2, litea: 0.5 + R() * 0.35 }); kuori.m.position.set(x, y + 0.3, z); kuori.m.visible = true;
+    kuori.m.rotation.set(R() * 0.4, R() * 6.283, R() * 0.4); kuori.m.material.uniforms.uSiemen.value = R() * 40;
+    if (y < 2) {
+      const rengas = this.renkaat.reduce((a, b) => (b.t / b.kesto > a.t / a.kesto ? b : a));
+      Object.assign(rengas, { t: 0, kesto: (0.38 + 0.1 * k) * (0.8 + R() * 0.45), R: (9 + R() * 4) * sk + 3, sx: 0.8 + R() * 0.4, sz: 0.8 + R() * 0.4 }); rengas.m.position.set(x, 0.2, z); rengas.m.visible = true;
+      rengas.m.rotation.y = R() * 6.283; rengas.m.material.map = this.rengasTex[Math.floor(R() * 4)];
+      const nRengas = Math.round(12 + 8 * k);
+      for (let i = 0; i < nRengas; i++) {
+        const a = (i / nRengas) * 6.283 + R() * 0.3, nop = (16 + R() * 10) * sk;
+        this.savu.lisaa({ x: x + Math.cos(a) * 1.2, y: 0.4, z: z + Math.sin(a) * 1.2, vx: Math.cos(a) * nop, vy: 0.4, vz: Math.sin(a) * nop, vastus: 4.2,
+          elin: 1.4 + R() * 1, k0: 0.8 * sk, k1: (3.5 + R() * 1.5) * sk, a: 0.55, hav: 0.25, c0: [multa[0] * 1.15, multa[1] * 1.15, multa[2] * 1.15], c1: [multa[0] * 1.05, multa[1] * 1.05, multa[2] * 1.05], maa: true, tuuli: 0.4 });   // no white mush
+      }
+    }
+    // 1) the fireball
+    // the fireball: a hot core bursting outwards and upwards, then rolling into soot
+    const nTuli = Math.round(9 + 9 * k);
+    for (let i = 0; i < nTuli; i++) {
+      const a = R() * 6.283, u = R(), v = (3 + R() * 9) * sk, w = Math.sqrt(1 - u * u);
+      let vx = Math.cos(a) * w * v, vy = u * v * 1.15 + 1, vz = Math.sin(a) * w * v;
+      if (normaali && pinta === 'talo') { vx += normaali.x * 7 * sk; vz += normaali.z * 7 * sk; vy *= 0.7; }
+      this.tulimassa.lisaa({ x: x + (R() - 0.5) * sk, y: y + 0.5 * sk, z: z + (R() - 0.5) * sk, vx, vy, vz, vastus: 4.2, nousu: 3.2,
+        elin: (0.45 + R() * 0.75) * (0.75 + 0.25 * sk), k0: (1.1 + R()) * sk, k1: (3 + R() * 2.4) * sk, kuumuus: 0.9 + R() * 0.25 });
+    }
+    this.valo(x, y, z, 6000 * k, 0.3);
+    // 2) the yellowish dust ball that swallows the fireball (3D lumps)
+    for (let i = 0; i < 2 + Math.round(1.5 * k); i++) {
+      const a = R() * 6.283, d = R() * 1.6 * sk;
+      this.pilvet.lisaa({
+        x: x + Math.cos(a) * d, y: y + (0.7 + R()) * sk, z: z + Math.sin(a) * d, vx: Math.cos(a) * 4.5 * sk, vy: 1.5 + R() * 2, vz: Math.sin(a) * 4.5 * sk, vastus: 3, nousu: 0.25,
+        elin: 1.8 + R() * 1.2, k0: 1.5 * sk, k1: (3.1 + R() * 0.9) * sk, a: 0.45 + R() * 0.4, hav: 0.38, g0: 0.6, g1: 0, litea: 0.75,
+        c0: pinta === 'talo' ? [multa[0] * 0.95 + 0.04, multa[1] * 0.9 + 0.04, multa[2] * 0.85 + 0.03] : [0.55, 0.47, 0.34], c1: [0.42, 0.39, 0.35], maa: true,   // yellowish dirt, not white
+      });
+    }
+    // 3) ejecta: emitters that leave puff trails (radial bright streaks that grow into puff-tipped spikes)
+    const nLento = Math.round((14 + 11 * k) * (pr ? pr.lennot : 1));
+    for (let i = 0; i < nLento; i++) {
+      let dx, dy, dz;
+      if (normaali && pinta === 'talo') {
+        dx = normaali.x * 0.9 + (R() - 0.5) * 1.3; dy = normaali.y * 0.9 + 0.35 + (R() - 0.3) * 0.9; dz = normaali.z * 0.9 + (R() - 0.5) * 1.3;
+      } else {
+        const a = R() * 6.283, el = (8 + R() * 55) * Math.PI / 180;
+        dx = Math.cos(a) * Math.sin(el); dy = Math.cos(el); dz = Math.sin(a) * Math.sin(el);
+      }
+      const l = Math.hypot(dx, dy, dz) || 1;
+      const nop = (11 + R() * 15) * sk;
+      this.lennot.push({
+        x, y: y + 0.3, z, vx: dx / l * nop, vy: dy / l * nop, vz: dz / l * nop,
+        ika: 0, elin: 0.4 + R() * 0.5, vali: 0.026, aj: 0,
+        koko: (0.5 + R() * 0.4) * sk, kasvu: (1.7 + R() * 1.2) * sk, vari: multa, kipina: R() < 0.8,
+      });
+    }
+    // 4) the lingering column: lit 3D lumps + a few soft billboards around them
+    for (let i = 0; i < 3 + Math.round(3 * k); i++) {
+      const a = R() * 6.283, d = R() * 1.2 * sk;
+      const tum = 0.7 + R() * 0.35;
+      this.pilvet.lisaa({
+        x: x + Math.cos(a) * d, y: y + 0.8 + R() * 2 * sk, z: z + Math.sin(a) * d, vx: Math.cos(a) * 0.8, vy: (2.5 + R() * 5.5) * sk, vz: Math.sin(a) * 0.8, vastus: 0.9, nousu: 0.18,
+        elin: 8 + R() * 6, k0: 1.3 * sk, k1: (3 + R() * 1.4) * sk, a: 0.35 + R() * 0.55, hav: 0.45, litea: 1,
+        c0: [multa[0] * 0.55 * tum, multa[1] * 0.55 * tum, multa[2] * 0.55 * tum], c1: [multa[0] * 0.95, multa[1] * 0.95, multa[2] * 0.95], maa: true,
+      });
+    }
+    for (let i = 0; i < 3 + Math.round(2 * k); i++) {
+      const a = R() * 6.283, d = R() * 1.5 * sk;
+      this.savu.lisaa({
+        x: x + Math.cos(a) * d, y: y + 0.6, z: z + Math.sin(a) * d, vx: Math.cos(a) * 1.2, vy: (2 + R() * 4) * sk, vz: Math.sin(a) * 1.2, vastus: 0.9, nousu: 0.2,
+        elin: 8 + R() * 6, k0: 2 * sk, k1: (5 + R() * 2) * sk, a: 0.32, hav: 0.45,
+        c0: [multa[0] * 0.7, multa[1] * 0.7, multa[2] * 0.7], c1: [multa[0], multa[1], multa[2]], maa: true,
+      });
+    }
+    // 3b) fast streakers: thin bright heads racing out with long smoke trails behind them
+    const nNopea = Math.round(4 + 4 * k);
+    for (let i = 0; i < nNopea; i++) {
+      let dx, dy, dz;
+      if (normaali && pinta === 'talo') { dx = normaali.x + (R() - 0.5) * 1.2; dy = 0.3 + R() * 0.9; dz = normaali.z + (R() - 0.5) * 1.2; }
+      else { const a = R() * 6.283, el = (10 + R() * 45) * Math.PI / 180; dx = Math.cos(a) * Math.sin(el); dy = Math.cos(el); dz = Math.sin(a) * Math.sin(el); }
+      const l = Math.hypot(dx, dy, dz) || 1, nop = (22 + R() * 20) * sk;
+      this.lennot.push({
+        x, y: y + 0.4, z, vx: dx / l * nop, vy: dy / l * nop, vz: dz / l * nop, ika: 0, elin: 0.45 + R() * 0.5, vali: 0.012, aj: 0,
+        koko: (0.2 + R() * 0.2) * sk, kasvu: (0.8 + R() * 0.7) * sk, vari: [0.33, 0.3, 0.26], kipina: true, nopea: true, vastus: 1.1,
+      });
+    }
+    // 5) debris: small chunks + big real-physics blocks that bounce off the ground and walls
+    if (this.fys) {
+      const nIso = Math.round((4 + 6 * k) * (tp ? tp.palat : 1));
+      for (let i = 0; i < nIso; i++) {
+        const a = R() * 6.283, el = (15 + R() * 55) * Math.PI / 180, nop = (7 + R() * 13) * sk;
+        let vx = Math.cos(a) * Math.sin(el) * nop, vy = Math.cos(el) * nop, vz = Math.sin(a) * Math.sin(el) * nop;
+        if (normaali && pinta === 'talo') { vx += normaali.x * nop * 0.7; vz += normaali.z * nop * 0.7; }
+        const hk = (0.1 + R() * 0.22) * (pinta === 'talo' ? 1.5 : 1);
+        const tm = 0.55 + R() * 0.5;
+        const vari = [romuVari[0] * tm, romuVari[1] * tm, romuVari[2] * tm];
+        const laatta = pr && pr.laatta;
+        this.fys.pala({ x: x + (normaali ? normaali.x : 0) * 0.6, y: y + 0.6, z: z + (normaali ? normaali.z : 0) * 0.6, hx: hk * (laatta ? 1.3 : 1), hy: hk * (laatta ? 0.25 : 0.5 + R() * 0.6), hz: hk * (0.7 + R() * 0.6), vx, vy, vz, vari });
+      }
+    }
+    const nRomu = Math.round(6 + 9 * k);
+    for (let i = 0; i < nRomu; i++) {
+      const a = R() * 6.283, el = (10 + R() * 60) * Math.PI / 180, nop = (8 + R() * 16) * sk;
+      let vx = Math.cos(a) * Math.sin(el) * nop, vy = Math.cos(el) * nop, vz = Math.sin(a) * Math.sin(el) * nop;
+      if (normaali && pinta === 'talo') { vx += normaali.x * nop * 0.6; vz += normaali.z * nop * 0.6; }
+      this.romuKappale(x, y + 0.4, z, vx, vy, vz, (0.12 + R() * 0.3) * (pinta === 'talo' ? 1.6 : 1), romuVari);
+    }
+    // 6) crater
+    if (pr && y < 1.2) {
+      this.kraatterit.lisaa(x, z, (2.4 + 3.6 * k + R() * 1.5) * pr.kraatteri * (laji === 'raketti' ? 1.8 : 1));
+      if (laji === 'raketti') this.noki.lisaa(x, z, 13 + R() * 6);
+    }
+    this.tarisee = Math.min(2.5, this.tarisee + 0.55 * k);
+    if (this.aani) this.aani.rajahdys(x, z, k, pinta, laji, taloPinta);
+  }
+
+  /** Blast in water: white column, falling spray, mist ring; no crater, no dust. */
+  _vesi(x, z, k) {
+    const sk = Math.sqrt(k);
+    this.tuli.lisaa({ x, y: 1, z, elin: 0.06, k0: 6 * sk, k1: 8 * sk, a: 0.8, hav: 0.1, c0: [1, 0.95, 0.85] });
+    this.salamat.push({ x, y: 1, z, t: 0, kesto: 0.08, voima: 0.25 * k });
+    this.aallot.push({ x, y: 0.5, z, t: 0, kesto: 0.4, R: 8 * sk + 3, voima: 0.5 + 0.3 * k });
+    const rengas = this.renkaat.reduce((a, b) => (b.t / b.kesto > a.t / a.kesto ? b : a));
+    Object.assign(rengas, { t: 0, kesto: 0.9, R: 12 * sk + 3 }); rengas.m.position.set(x, 0.25, z); rengas.m.visible = true;
+    for (let i = 0; i < 45 + 30 * k; i++) {
+      const a = R() * 6.283, r = R() * 1.4 * sk, ylos = (10 + R() * 16) * sk;
+      this.savu.lisaa({ x: x + Math.cos(a) * r, y: 0.5, z: z + Math.sin(a) * r, vx: Math.cos(a) * (1 + R() * 3), vy: ylos, vz: Math.sin(a) * (1 + R() * 3), nousu: -9.8, vastus: 0.25,
+        elin: 1.6 + R() * 1.4, k0: 0.4 * sk, k1: (1.6 + R()) * sk, a: 0.85, hav: 0.55, c0: [0.92, 0.95, 0.97], c1: [0.8, 0.84, 0.86], tuuli: 0.3 });
+    }
+    for (let i = 0; i < 14; i++) {
+      const a = R() * 6.283;
+      this.savu.lisaa({ x, y: 0.6, z, vx: Math.cos(a) * 7 * sk, vy: 0.5, vz: Math.sin(a) * 7 * sk, vastus: 1.8, elin: 4 + R() * 3, k0: 1.5, k1: 5 * sk, a: 0.45, hav: 0.3, c0: [0.9, 0.92, 0.94], maa: true });
+    }
+    this.tarisee = Math.min(2.5, this.tarisee + 0.3 * k);
+    if (this.aani) this.aani.rajahdys(x, z, k, 'vesi');
+  }
+
+  romuKappale(x, y, z, vx, vy, vz, koko, vari, elin = 18) {
+    if (this.romut.length >= 1500) this.romut.shift();
+    this.romut.push({ x, y, z, vx, vy, vz, rx: R() * 6, ry: R() * 6, wx: (R() - 0.5) * 14, wz: (R() - 0.5) * 14, koko, vari, ika: 0, elin, lepo: false });
+  }
+
+  suuliekki(x, y, z, suunta, iso = false) {
+    this.tuli.lisaa({ x: x + suunta.x * 0.5, y, z: z + suunta.z * 0.5, elin: this.yo ? 0.06 : 0.045, k0: (iso ? 1.6 : 0.65) * (this.yo ? 1.8 : 1), a: 1, hav: 0.2, c0: [1, 0.85, 0.5] });
+    if (y < 2.6) this.yovalot?.valahdys(x + suunta.x * 0.6, z + suunta.z * 0.6, iso ? 5 : 2.6, iso ? 0.12 : 0.06, iso ? 1.4 : 0.8);   // night: lights the ground
+    if (R() < 0.5) this.savu.lisaa({ x: x + suunta.x * 0.7, y, z: z + suunta.z * 0.7, vx: suunta.x, vy: 0.4, vz: suunta.z, vastus: 2, elin: 1.2, k0: 0.25, k1: iso ? 2.5 : 1.1, a: 0.28, hav: 0.2, c0: [0.85, 0.84, 0.82] });
+  }
+
+  luoti(ax, ay, az, bx, by, bz, jaljite, vari = [1, 0.75, 0.38]) {
+    if (jaljite) {
+      const d = Math.hypot(bx - ax, by - ay, bz - az);
+      if (this.jaljet.length < this.jMax) this.jaljet.push({ ax, ay, az, bx, by, bz, d, t: 0, kesto: Math.max(0.11, d / 380), vari });
+    }
+  }
+
+  osumaPolly(x, y, z, talo = false) {
+    if (this.aani) this.aani.osuma(x, y, z, talo);
+    this.savu.lisaa({ x, y: y + 0.15, z, vx: (R() - 0.5), vy: 1 + R(), vz: (R() - 0.5), vastus: 3, elin: 0.7 + R() * 0.5, k0: 0.2, k1: 0.9, a: 0.55, hav: 0.2, c0: talo ? [0.75, 0.72, 0.68] : [0.5, 0.44, 0.37], maa: true });
+    if (talo && R() < 0.4) this.tuli.lisaa({ x, y, z, elin: 0.05, k0: 0.3, a: 1, c0: [1, 0.8, 0.5] });
+  }
+
+  verta(x, y, z, maara = 1) {
+    for (let i = 0; i < 3 * maara; i++) this.savu.lisaa({ x, y, z, vx: (R() - 0.5) * 3, vy: 0.5 + R() * 2, vz: (R() - 0.5) * 3, nousu: -9, elin: 0.45, k0: 0.12, k1: 0.3, a: 0.9, hav: 0.4, c0: [0.45, 0.02, 0.02], tuuli: 0 });
+    this.veri.lisaa(x + (R() - 0.5) * 0.6, z + (R() - 0.5) * 0.6, 0.5 + R() * 0.8 * maara);
+  }
+
+  /** Long-lived source: {x,y,z, sade, teho 0..1, kesto, laji: 'palo'|'savu'|'savuverho'|'kytee'} */
+  lahde(o) { o.ika = 0; o.aj = 0; this.lahteet.push(o); return o; }
+
+  /** Pyroclastic dust when a building collapses: ground-hugging ring of big puffs + rolling column. */
+  romahdus(talo, vari, romuVari = vari) {
+    // dirtier, darker dust than the facade (no pink cotton balls): big overlapping translucent puffs that merge into
+    // one rolling surge, plus many 3D noise clouds for the dense core
+    vari = [vari[0] * 0.72 + 0.07, vari[1] * 0.72 + 0.075, vari[2] * 0.72 + 0.08];
+    const b = talo.bbox;
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+    const rx = (b.x1 - b.x0) / 2, rz = (b.z1 - b.z0) / 2;
+    const h = talo.korkeus;
+    const n = Math.round(clamp((rx + rz) * 2.2, 30, 140));
+    for (let i = 0; i < n; i++) {
+      const a = R() * 6.283;
+      const px = cx + Math.cos(a) * rx * (0.6 + R() * 0.5), pz = cz + Math.sin(a) * rz * (0.6 + R() * 0.5);
+      const nop = 6 + R() * 9;
+      this.savu.lisaa({
+        x: px, y: 1 + R() * 3, z: pz, vx: Math.cos(a) * nop, vy: R() * 1.5, vz: Math.sin(a) * nop, vastus: 0.55, nousu: 0.05,
+        elin: 14 + R() * 9, k0: 2.5 + R() * 2, k1: 8 + R() * 7, a: 0.22, hav: 0.45, c0: [vari[0] * 0.62, vari[1] * 0.62, vari[2] * 0.62], c1: vari, maa: true,
+      });
+    }
+    for (let i = 0; i < n * 0.6; i++) {
+      const px = cx + (R() - 0.5) * rx * 1.6, pz = cz + (R() - 0.5) * rz * 1.6;
+      this.savu.lisaa({
+        x: px, y: R() * h * 0.8, z: pz, vx: (R() - 0.5) * 2, vy: 2 + R() * 5, vz: (R() - 0.5) * 2, vastus: 0.7, nousu: 0.25,
+        elin: 12 + R() * 9, k0: 3, k1: 8 + R() * 6, a: 0.2, hav: 0.45, c0: [vari[0] * 0.7, vari[1] * 0.7, vari[2] * 0.7], c1: vari, maa: true,
+      });
+    }
+    for (let i = 0; i < Math.round(clamp((rx + rz) * 1.6, 24, 100)); i++) {
+      const a = R() * 6.283, nop = 3 + R() * 9, ydin = i % 11 === 0;   // only a few solid lumps
+      this.pilvet.lisaa({
+        x: cx + Math.cos(a) * rx * (0.3 + R() * 0.8), y: 1 + R() * h * 0.55, z: cz + Math.sin(a) * rz * (0.3 + R() * 0.8),
+        vx: Math.cos(a) * nop, vy: R() * 3, vz: Math.sin(a) * nop, vastus: 0.6 + R() * 0.3, nousu: 0.06 + R() * 0.08,
+        elin: (ydin ? 9 : 11) + R() * 9, k0: ydin ? 2.4 + R() : 0.9 + R() * 1.4, k1: ydin ? 5.5 + R() * 2.5 : 3 + R() * 4.5,
+        a: ydin ? 0.96 : 0.3 + R() * 0.35, hav: ydin ? 0.55 : 0.35, litea: 0.75, c0: [vari[0] * 0.66, vari[1] * 0.64, vari[2] * 0.58], c1: [vari[0] * 1.03, vari[1], vari[2] * 0.92], maa: true,
+      });
+    }
+    for (let i = 0; i < 70; i++) {
+      const a = R() * 6.283, nop = 5 + R() * 12;
+      const tm = 0.5 + R() * 0.5; this.romuKappale(cx + (R() - 0.5) * rx, 2 + R() * h * 0.6, cz + (R() - 0.5) * rz, Math.cos(a) * nop, 2 + R() * 8, Math.sin(a) * nop, 0.25 + R() * 0.7, [romuVari[0] * tm, romuVari[1] * tm, romuVari[2] * tm], 30);
+    }
+    // soot and crushed dust stay on the ground around the footprint
+    for (let i = 0; i < Math.round(clamp((rx + rz) / 3, 8, 24)); i++) {
+      const a = R() * 6.283;
+      this.noki.lisaa(cx + Math.cos(a) * (rx + R() * 4), cz + Math.sin(a) * (rz + R() * 4), 7 + R() * 9);
+    }
+    for (let i = 0; i < (this.yo ? 160 : 50); i++) {
+      this.tuli.lisaa({ x: cx + (R() - 0.5) * rx * 1.6, y: 1 + R() * h * 0.6, z: cz + (R() - 0.5) * rz * 1.6, vx: (R() - 0.5) * 8, vy: 2 + R() * 8, vz: (R() - 0.5) * 8, vastus: 0.5, nousu: -2,
+        elin: 1.5 + R() * 2.5, k0: 0.16, k1: 0.05, a: 1, hav: 0.5, c0: [1, 0.75, 0.35], c1: [1, 0.28, 0.05], tuuli: 1.4 });
+    }
+    this.tarisee = Math.min(3, this.tarisee + 1.6);
+  }
+
+  /** Second wave, when the building hits the ground: low dust front rolling far out along the streets. */
+  polyaalto(talo, vari) {
+    const b = talo.bbox;
+    const cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
+    const rx = (b.x1 - b.x0) / 2, rz = (b.z1 - b.z0) / 2;
+    const c = [vari[0] * 0.6 + 0.12, vari[1] * 0.6 + 0.115, vari[2] * 0.6 + 0.11];
+    const n = Math.round(clamp((rx + rz) * 2, 36, 120));
+    for (let i = 0; i < n; i++) {
+      const a = (i + R()) / n * 6.283, nop = 13 + R() * 8;
+      this.savu.lisaa({ x: cx + Math.cos(a) * rx, y: 0.6 + R(), z: cz + Math.sin(a) * rz, vx: Math.cos(a) * nop, vy: 0.2, vz: Math.sin(a) * nop, vastus: 0.62, nousu: 0.06,
+        elin: 8 + R() * 6, k0: 1.6, k1: 5 + R() * 5, a: 0.22, hav: 0.3, c0: [c[0] * 0.85, c[1] * 0.85, c[2] * 0.85], c1: c, maa: true, tuuli: 0.6 });
+      if (i % 9 === 0) this.pilvet.lisaa({ x: cx + Math.cos(a) * rx, y: 1, z: cz + Math.sin(a) * rz, vx: Math.cos(a) * nop * 0.8, vy: 0.3, vz: Math.sin(a) * nop * 0.8, vastus: 0.75, nousu: 0.05,
+        elin: 6 + R() * 4, k0: 1.2, k1: 3 + R() * 2, a: 0.4, hav: 0.3, litea: 0.55, c0: c, c1: c, maa: true });
+    }
+    const rengas = this.renkaat.reduce((p, q) => (q.t / q.kesto > p.t / p.kesto ? q : p));
+    Object.assign(rengas, { t: 0, kesto: 2.2, R: 34 }); rengas.m.position.set(cx, 0.3, cz); rengas.m.visible = true;
+    this.tarisee = Math.min(3, this.tarisee + 0.7);
+  }
+
+  // ---------------------------------------------------------------- per frame
+  paivita(dt, kamera) {
+    this.iskut?.paivita(dt);
+    this.tulimassa.paivita(dt);
+    this.aurinkoView.copy(this.aurinkoMaailma).transformDirection(kamera.matrixWorldInverse);
+    const taso = typeof window !== 'undefined' ? window.PELTOSAARI?.laatu?.taso ?? 0 : 0;
+    this.savu.karsi = taso >= 3 ? 0.6 : taso >= 2 ? 0.45 : 0;
+    this.savu.raja = this.savu.max * (taso >= 2 ? 0.3 : 0.55);
+    // ejecta emitters
+    for (let i = this.lennot.length - 1; i >= 0; i--) {
+      const e = this.lennot[i];
+      e.ika += dt;
+      if (e.ika > e.elin) { this.lennot.splice(i, 1); continue; }
+      const d = Math.exp(-(e.vastus ?? 1.6) * dt);
+      e.vx *= d; e.vy = e.vy * d - 9.8 * dt; e.vz *= d;
+      const px = e.x, py = e.y, pz = e.z;
+      e.x += e.vx * dt; e.y += e.vy * dt; e.z += e.vz * dt;
+      if (e.y < 0.1) { this.lennot.splice(i, 1); continue; }   // landed: the trail ends here (no dotted lines along the ground)
+      // puffs are laid by distance travelled, so fast streakers leave a continuous trail, slow clods puffy spikes
+      const matka = Math.hypot(e.x - px, e.y - py, e.z - pz);
+      e.matka = (e.matka || 0) + matka;
+      const vali = e.nopea ? 0.3 : 0.55;
+      const t = e.ika / e.elin;
+      while (e.matka >= vali) {
+        e.matka -= vali;
+        const f = matka > 0 ? 1 - e.matka / matka : 1;
+        const qx = px + (e.x - px) * f, qy = py + (e.y - py) * f, qz = pz + (e.z - pz) * f;
+        const tum = 0.75 + R() * 0.4;
+        this.savu.lisaa({
+          x: qx, y: qy, z: qz, vx: e.vx * 0.08, vy: e.vy * 0.08 + 0.3, vz: e.vz * 0.08, vastus: 1.4, nousu: 0.12,
+          elin: e.nopea ? 1.2 + R() * 1.2 : 3.5 + R() * 4, k0: e.koko * (0.7 + t * 0.6), k1: e.kasvu * (0.8 + t * 0.6), a: e.nopea ? 0.26 * (1 - t * 0.6) : 0.55 + R() * 0.25, hav: e.nopea ? 0.2 : 0.4,
+          c0: [e.vari[0] * tum * 0.92, e.vari[1] * tum * 0.92, e.vari[2] * tum * 0.92], c1: [e.vari[0] * tum * 0.78, e.vari[1] * tum * 0.78, e.vari[2] * tum * 0.78], maa: true, tuuli: 0.7,
+        });
+        if (e.kipina && (e.ika < 0.25 || e.nopea)) this.tuli.lisaa({ x: qx, y: qy, z: qz, elin: e.nopea ? 0.07 : 0.12, k0: e.nopea ? 0.32 : 0.45, k1: 0.15, a: 0.9, hav: 0.1, c0: [1, 0.86, 0.62], c1: [1, 0.5, 0.2] });
+      }
+    }
+    // continuous sources
+    for (let i = this.lahteet.length - 1; i >= 0; i--) {
+      const s = this.lahteet[i];
+      s.ika += dt;
+      if (s.kesto && s.ika > s.kesto) { this.lahteet.splice(i, 1); continue; }
+      if (s.poistettu) { this.lahteet.splice(i, 1); continue; }
+      s.aj -= dt;
+      const teho = s.teho ?? 1;
+      if (s.laji === 'palo') {
+        const iso = (s.sade || 0) >= 1.4;   // a burning building: big joined flames, not lone tongues
+        if (iso) {
+          s.ydin = (s.ydin ?? 0) - dt;
+          while (s.ydin <= 0) {   // a body of fire behind the tongues
+            s.ydin += 0.09;
+            const k = (1.5 + teho * 1.5) * (0.8 + R() * 0.4);
+            this.tulimassa.lisaa({ x: s.x + (R() - 0.5) * s.sade * 0.8, y: s.y + k * 0.25, z: s.z + (R() - 0.5) * s.sade * 0.8, vx: (R() - 0.5) + TUULI.x, vy: 1.6 + R() * 1.6, vz: (R() - 0.5) + TUULI.z, vastus: 0.9, nousu: 2.2,
+              elin: 0.6 + R() * 0.55, k0: k, k1: k * 1.5, kuumuus: 0.8 + R() * 0.2 });
+          }
+        }
+        while (s.aj <= 0) {
+          s.aj += 0.045 / Math.max(0.2, teho);
+          const a = R() * 6.283, d = Math.sqrt(R()) * s.sade * (iso ? 0.65 : 1);
+          const px = s.x + Math.cos(a) * d, pz = s.z + Math.sin(a) * d;
+          // licking flame tongues: upright, flickering, cooling from yellow to deep red
+          const kk = (0.8 + teho * 0.9) * (0.7 + R() * 0.6) * (iso ? 1.75 : 1);
+          this.liekit.lisaa({ x: px, y: s.y + kk * 0.4, z: pz, vx: (R() - 0.5) * 0.6, vy: iso ? 1.4 + R() * 1.6 : 1.8 + R() * 2.2, vastus: 1.4, elin: 0.38 + R() * 0.4, k0: kk, k1: kk * 0.35, a: 0.95, hav: 0.3,
+            c0: [1, 0.82, 0.42], c1: [0.9, 0.2, 0.03], tuuli: 0.9, kierto: (R() - 0.5) * 0.35, kv: (R() - 0.5) * 1.2 });
+          // embers drifting up
+          if (R() < (this.yo ? 0.5 : 0.22)) this.tuli.lisaa({ x: px, y: s.y + 0.6, z: pz, vx: (R() - 0.5) * 1.6, vy: 2.5 + R() * 3, vz: (R() - 0.5) * 1.6, vastus: 0.35, nousu: 0.4,
+            elin: 1.6 + R() * 2.2, k0: 0.11, k1: 0.05, a: 1, hav: 0.5, c0: [1, 0.75, 0.35], c1: [1, 0.28, 0.05], tuuli: 1.8 });
+          // thick black smoke: soft billboards + now and then a dense 3D lump
+          if (R() < 0.35) this.savu.lisaa({ x: px, y: s.y + 1.4 + kk * 0.5, z: pz, vy: 2.4 + R() * 1.6, vastus: 0.15, nousu: 0.3, elin: 11 + R() * 8, k0: 1.3 + teho, k1: 6 + teho * 6, a: 0.45 + R() * 0.3, hav: 0.45, c0: [0.06, 0.055, 0.05], c1: [0.3, 0.29, 0.28], tuuli: 1.7 });
+          if (R() < 0.025 * teho) this.pilvet.lisaa({ x: px, y: s.y + 2.5, z: pz, vy: 2.6 + R(), vastus: 0.15, nousu: 0.25, elin: 9 + R() * 5, k0: 1 + teho, k1: 3.5 + teho * 3, a: 0.55 + R() * 0.3, hav: 0.5, c0: [0.06, 0.055, 0.05], c1: [0.22, 0.21, 0.2] });
+        }
+        s.pylvas = (s.pylvas ?? R()) - dt;
+        if (s.pylvas <= 0 && teho > 0.45) {   // a tall dark column that can be seen from across the map
+          s.pylvas = 1.1;
+          this.savu.lisaa({ x: s.x, y: s.y + 4, z: s.z, vx: (R() - 0.5) * 0.6, vy: 4.2 + R(), vz: (R() - 0.5) * 0.6, vastus: 0.07, nousu: 0.12, elin: 24 + R() * 8, k0: 2.5, k1: 13 + teho * 6, a: 0.3, hav: 0.55, c0: [0.07, 0.065, 0.06], c1: [0.33, 0.32, 0.31], tuuli: 1.6 });
+        }
+        if (R() < dt * 8 && teho > 0.3) this.valo(s.x, s.y + 1, s.z, (500 + R() * 700) * teho, 0.18, 0xff7a2a, false);   // fires stay the main light at night
+      } else if (s.laji === 'kytee') {
+        while (s.aj <= 0) {
+          s.aj += 0.35;
+          this.savu.lisaa({ x: s.x + (R() - 0.5) * s.sade, y: s.y, z: s.z + (R() - 0.5) * s.sade, vy: 1.4, vastus: 0.2, nousu: 0.2, elin: 9, k0: 1, k1: 4.5, a: 0.5, hav: 0.4, c0: [0.25, 0.24, 0.23], c1: [0.45, 0.44, 0.43], tuuli: 1.5 });
+        }
+      } else if (s.laji === 'savuverho') {
+        const tehoNyt = s.ika < (s.kesto || 20) - 7 ? 1 : 0;
+        while (tehoNyt && s.aj <= 0) {
+          s.aj += 0.14;
+          const a = R() * 6.283, d = R() * 1.5;
+          this.savu.lisaa({ x: s.x + Math.cos(a) * d, y: 0.6, z: s.z + Math.sin(a) * d, vx: Math.cos(a) * 2.6, vy: 0.6 + R() * 0.8, vz: Math.sin(a) * 2.6, vastus: 0.35, nousu: 0.05,
+            elin: 12 + R() * 6, k0: 1.5, k1: 6.5 + R() * 3, a: 0.92, hav: 0.55, c0: [0.92, 0.92, 0.9], c1: [0.86, 0.87, 0.86], maa: true, tuuli: 0.5 });
+        }
+        if (!tehoNyt) s.aj = 1;
+      }
+    }
+    this.savu.paivita(dt);
+    this.tuli.paivita(dt);
+    this.pilvet.paivita(dt);
+    this.liekit.paivita(dt);
+    for (const k of this.kuoret) {
+      if (k.t >= k.kesto) { k.m.visible = false; continue; }
+      k.t += dt;
+      const u = Math.min(1, k.t / k.kesto), e = 1 - Math.pow(1 - u, 3);
+      k.m.scale.setScalar(0.6 + k.R * e); k.m.scale.y *= k.litea ?? 0.7;
+      k.m.material.uniforms.uA.value = 1.6 * (1 - u) * (1 - u);
+    }
+    for (const r of this.renkaat) {
+      if (r.t >= r.kesto) { r.m.visible = false; continue; }
+      r.t += dt;
+      const u = Math.min(1, r.t / r.kesto), e = 1 - Math.pow(1 - u, 2.5);
+      r.m.scale.set((0.5 + r.R * e) * (r.sx ?? 1), 1, (0.5 + r.R * e) * (r.sz ?? 1));
+      r.m.material.opacity = 0.85 * (1 - u);
+    }
+    for (const lista of [this.aallot, this.salamat]) for (let i = lista.length - 1; i >= 0; i--) { lista[i].t += dt; if (lista[i].t >= lista[i].kesto) lista.splice(i, 1); }
+    // debris
+    const M = this._m, q = this._q, sv = this._s, v = this._v, col = new THREE.Color();
+    let n = 0;
+    for (let i = this.romut.length - 1; i >= 0; i--) {
+      const r = this.romut[i];
+      r.ika += dt;
+      if (r.ika > r.elin) { this.romut.splice(i, 1); continue; }
+      if (!r.lepo) {
+        r.vy -= 9.8 * dt;
+        r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt;
+        r.rx += r.wx * dt; r.ry += r.wz * dt;
+        const pohja = r.koko * 0.35;
+        if (r.y < pohja) {
+          r.y = pohja; r.vy *= -0.3; r.vx *= 0.5; r.vz *= 0.5; r.wx *= 0.5; r.wz *= 0.5;
+          if (Math.abs(r.vy) < 1) { r.lepo = true; r.vy = 0; }
+        }
+      }
+    }
+    for (const r of this.romut) {
+      const vaj = r.ika > r.elin - 3 ? (r.elin - r.ika) / 3 * r.koko * 0.6 : 0;
+      v.set(r.x, r.y - vaj, r.z);
+      q.setFromEuler(this._e.set(r.rx, r.ry, 0));
+      sv.set(r.koko, r.koko * 0.7, r.koko * 0.9);
+      M.compose(v, q, sv);
+      this.romu.setMatrixAt(n, M);
+      this.romu.setColorAt(n, col.setRGB(r.vari[0], r.vari[1], r.vari[2]));
+      n++;
+    }
+    this.romu.count = n;
+    this.romu.instanceMatrix.needsUpdate = true;
+    if (this.romu.instanceColor) this.romu.instanceColor.needsUpdate = true;
+    // tracers
+    for (let i = this.jaljet.length - 1; i >= 0; i--) {
+      const t = this.jaljet[i];
+      t.t += dt;
+      if (t.t > t.kesto) this.jaljet.splice(i, 1);
+    }
+    const leveys = this.yo ? 0.11 : 0.07, hehku = this.yo ? 4 : 1.8;
+    let j = 0;
+    for (const t of this.jaljet) {
+      const u = clamp(t.t / t.kesto, 0, 1);
+      const u0 = Math.max(0, u - Math.min(9, t.d * 0.55) / (t.d || 1));
+      const um = (u + u0) / 2, pit = (u - u0) * t.d;
+      if (pit < 0.05) continue;
+      v.set(t.bx - t.ax, t.by - t.ay, t.bz - t.az).normalize();
+      q.setFromUnitVectors(Z_AKSELI, v);
+      v.set(t.ax + (t.bx - t.ax) * um, t.ay + (t.by - t.ay) * um, t.az + (t.bz - t.az) * um);
+      M.compose(v, q, sv.set(leveys, leveys, pit));
+      this.jViivat.setMatrixAt(j, M);
+      this.jViivat.setColorAt(j, col.setRGB(t.vari[0] * hehku, t.vari[1] * hehku, t.vari[2] * hehku));
+      j++;
+    }
+    this.jViivat.count = j;
+    this.jViivat.instanceMatrix.needsUpdate = true;
+    if (this.jViivat.instanceColor) this.jViivat.instanceColor.needsUpdate = true;
+    // lights
+    this.valotHiipuvat(dt);
+    this.tarisee = Math.max(0, this.tarisee - dt * 2.2);
+  }
+}

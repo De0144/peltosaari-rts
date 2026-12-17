@@ -1,0 +1,2009 @@
+{
+ "_kuvaus": "V2-äänierien promptit ja nykyinen miksaus (koottu GENEROINNIT_V2.json + src/aani.js AANET). Malli eleven_text_to_sound_v3, tiedostot rts/aanet/v2/<avain>_<n>.mp3.",
+ "malli": "eleven_text_to_sound_v3",
+ "krediitit": 7123,
+ "erat": {
+  "era1": 2234,
+  "pilotti": 611,
+  "era2": 4278
+ },
+ "aanet": [
+  {
+   "avain": "klikki",
+   "kerros": "ui",
+   "prompti": "Short muted click of a rugged military radio push button, dry, close-mic",
+   "duration_seconds": 0.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "klikki",
+     "bussi": "ui",
+     "db": -16
+    }
+   ]
+  },
+  {
+   "avain": "vaunu_moottori",
+   "kerros": "vaunu/tyhjakaynti",
+   "prompti": "Tank diesel engine idling: heavy low rumbling chug with a metallic rattle, steady, close, no music.",
+   "duration_seconds": 8,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 80,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "vaunu_moottori",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "vaunu_ajo",
+   "kerros": "vaunu/ajo",
+   "prompti": "Tank diesel engine under load while driving: deep growling roar with a turbine-like whine, steady, close, no tracks.",
+   "duration_seconds": 8,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 80,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "vaunu_ajo",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "vaunu_telat",
+   "kerros": "vaunu/telat",
+   "prompti": "Tank tracks rolling on asphalt: rhythmic squealing and clanking of steel track links, steady, close, no engine.",
+   "duration_seconds": 6,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 60,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "vaunu_telat",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "vaunu_torni",
+   "kerros": "vaunu/torni",
+   "prompti": "Tank turret rotating: steady electric servo whine with a low gear grind, close.",
+   "duration_seconds": 3,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 30,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "vaunu_torni",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "vaunu_tuho",
+   "kerros": "vaunu/tuho",
+   "prompti": "Tank hull exploding from inside: violent blast muffled by thick steel, heavy metallic clang of the turret lifting and crashing down, ringing steel.",
+   "duration_seconds": 5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 100,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "vaunu_tuho",
+     "bussi": "rajahdys",
+     "db": 3
+    }
+   ]
+  },
+  {
+   "avain": "vaunu_kypsyy",
+   "kerros": "vaunu/kypsyminen",
+   "prompti": "Ammunition cooking off inside a burning tank: irregular muffled bangs and pops, metallic rattles, crackling fire inside a steel hull.",
+   "duration_seconds": 8,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "versiot": 2,
+   "krediitit": 80,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "vaunu_kypsyy",
+     "bussi": "rajahdys",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "avain": "jyrays_puu",
+   "kerros": "jyrays/puu",
+   "prompti": "Heavy tank track crushing a wooden fence: boards splintering and snapping under a crunching steel weight, close.",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "jyrays_puu",
+     "bussi": "tuho",
+     "db": -13
+    }
+   ]
+  },
+  {
+   "avain": "jyrays_metalli",
+   "kerros": "jyrays/metalli",
+   "prompti": "Heavy tank crushing a bicycle and a metal bench: bending steel, crumpling tubes, scraping crunch on asphalt, close.",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "jyrays_metalli",
+     "bussi": "tuho",
+     "db": -13
+    }
+   ]
+  },
+  {
+   "avain": "kranaatti_sokka",
+   "kerros": "kasikranaatti/sokka",
+   "prompti": "Hand grenade pin pulled and the safety lever springing off: small metallic click and a sharp ping, close-mic.",
+   "duration_seconds": 0.6,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "kranaatti_sokka",
+     "bussi": "ase",
+     "db": -15
+    }
+   ]
+  },
+  {
+   "avain": "kranaatti_kolahdus",
+   "kerros": "kasikranaatti/kolahdus",
+   "prompti": "Hand grenade landing on asphalt: heavy metallic clunk and a short rolling rattle, close.",
+   "duration_seconds": 0.8,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 16,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "kranaatti_kolahdus",
+     "bussi": "ase",
+     "db": -3.5
+    }
+   ]
+  },
+  {
+   "avain": "pinta_asfaltti",
+   "kerros": "pinta/asfaltti",
+   "prompti": "Chunks of asphalt and gravel raining down onto a paved street after a blast, hard pattering and skittering, close, no explosion.",
+   "duration_seconds": 3,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "pinta_asfaltti",
+     "bussi": "tuho",
+     "db": -22.5
+    }
+   ]
+  },
+  {
+   "avain": "pinta_nurmi",
+   "kerros": "pinta/nurmi",
+   "prompti": "Clods of earth and turf thudding down onto grass after a blast, soft heavy thumps and pattering soil, close, no explosion.",
+   "duration_seconds": 3,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "pinta_nurmi",
+     "bussi": "tuho",
+     "db": -22.5
+    }
+   ]
+  },
+  {
+   "avain": "pinta_sora",
+   "kerros": "pinta/sora",
+   "prompti": "Sand and gravel showering down onto a dirt yard after a blast, hissing grainy patter, close, no explosion.",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "pinta_sora",
+     "bussi": "tuho",
+     "db": -23.5
+    }
+   ]
+  },
+  {
+   "avain": "seina_betoni",
+   "kerros": "seina/betoni",
+   "prompti": "Concrete wall blasted open: heavy chunks breaking off and crashing onto pavement, crumbling grit, close, no explosion.",
+   "duration_seconds": 3,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "seina_betoni",
+     "bussi": "tuho",
+     "db": -17
+    }
+   ]
+  },
+  {
+   "avain": "seina_tiili",
+   "kerros": "seina/tiili",
+   "prompti": "Brick wall blasted open: bricks cracking loose and tumbling onto pavement, clattering, crumbling mortar, close, no explosion.",
+   "duration_seconds": 3,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "seina_tiili",
+     "bussi": "tuho",
+     "db": -17
+    }
+   ]
+  },
+  {
+   "avain": "seina_pelti",
+   "kerros": "seina/pelti",
+   "prompti": "Corrugated sheet metal wall torn apart: tearing, buckling metal with rattling and a ringing clang, close, no explosion.",
+   "duration_seconds": 2,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "seina_pelti",
+     "bussi": "tuho",
+     "db": -18
+    }
+   ]
+  },
+  {
+   "avain": "seina_rapina",
+   "kerros": "seina/rapina",
+   "prompti": "Fine concrete grit and small pebbles trickling down a wall onto pavement, soft continuous patter, close.",
+   "duration_seconds": 3,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "seina_rapina",
+     "bussi": "tuho",
+     "db": -26
+    }
+   ]
+  },
+  {
+   "avain": "lasi",
+   "kerros": "lasi/rikkoutuu",
+   "prompti": "Large apartment window shattering: sharp crack, glass bursting, shards falling and smashing onto pavement, close.",
+   "duration_seconds": 2,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "lasi",
+     "bussi": "tuho",
+     "db": -20.5
+    }
+   ]
+  },
+  {
+   "avain": "lasi_paineaalto",
+   "kerros": "lasi/paineaalto",
+   "prompti": "Many windows of an apartment building blowing out at once from a blast wave, cascading glass bursts and shards raining onto asphalt, medium distance.",
+   "duration_seconds": 3,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "lasi_paineaalto",
+     "bussi": "tuho",
+     "db": -15.5
+    }
+   ]
+  },
+  {
+   "avain": "lasi_kilina",
+   "kerros": "lasi/kilina",
+   "prompti": "Small glass shards tinkling and skittering on asphalt, a few late pieces falling, close and quiet.",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "lasi_kilina",
+     "bussi": "tuho",
+     "db": -27
+    }
+   ]
+  },
+  {
+   "avain": "ikkunat_helisee",
+   "kerros": "ikkunat_helisee/perus",
+   "prompti": "Old window panes and metal balcony railings rattling and buzzing briefly from a distant blast wave, close, no explosion.",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "ikkunat_helisee",
+     "bussi": "tuho",
+     "db": -10
+    }
+   ]
+  },
+  {
+   "avain": "sirpaleet",
+   "kerros": "sirpaleet/perus",
+   "prompti": "Shrapnel fragments whizzing past and smacking into concrete and asphalt, quick buzzing zips and impacts, close, no explosion.",
+   "duration_seconds": 1,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "sirpaleet",
+     "bussi": "rajahdys",
+     "db": -5
+    }
+   ]
+  },
+  {
+   "avain": "savu",
+   "kerros": "savu/pop",
+   "prompti": "Smoke grenade igniting: a soft hollow pop and the first burst of hissing, close, no explosion.",
+   "duration_seconds": 1,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "savu",
+     "bussi": "ase",
+     "db": -15
+    }
+   ]
+  },
+  {
+   "avain": "savu_suhina",
+   "kerros": "savu/suhina",
+   "prompti": "Smoke grenade canister hissing steadily on the ground: harsh continuous gas spray with slight sputtering, close.",
+   "duration_seconds": 6,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 60,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "savu_suhina",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "savu_ilmaraja",
+   "kerros": "savu/ilmaraja",
+   "prompti": "Smoke shell bursting in the air: a soft muffled pop overhead, then small metal canisters thudding onto the ground.",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "savu_ilmaraja",
+     "bussi": "ase",
+     "db": -16
+    }
+   ]
+  },
+  {
+   "avain": "romu",
+   "kerros": "auto/romu_isku",
+   "prompti": "Car body slamming down onto asphalt after being thrown: heavy metal crunch, scraping, glass and plastic shattering, close.",
+   "duration_seconds": 2,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "romu",
+     "bussi": "tuho",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "avain": "auto_tankki",
+   "kerros": "auto/tankki",
+   "prompti": "Car fuel tank igniting: a deep rushing whoomph of burning petrol with a roaring gust, close, no blast crack.",
+   "duration_seconds": 3,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "auto_tankki",
+     "bussi": "rajahdys",
+     "db": -4
+    }
+   ]
+  },
+  {
+   "avain": "autohalytin",
+   "kerros": "auto/halytin",
+   "prompti": "Car alarm siren wailing outdoors in a parking lot, harsh electronic whooping pattern, close, dry",
+   "duration_seconds": 6,
+   "loop": true,
+   "prompt_influence": 0.5,
+   "versiot": 4,
+   "krediitit": 120,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "autohalytin",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "palo",
+   "kerros": "palo/lahi",
+   "prompti": "Fire burning inside a gutted concrete apartment, close: crackling flames, popping, roaring draft through broken windows, steady.",
+   "duration_seconds": 10,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 100,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "palo",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "palo_kauko",
+   "kerros": "palo/kauko",
+   "prompti": "Large building fire heard from 150 meters away: deep steady roar of flames with low rumbling and occasional crackles, echoing between apartment blocks.",
+   "duration_seconds": 10,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 100,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "palo_kauko",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "palo_poksahdus",
+   "kerros": "palo/poksahdus",
+   "prompti": "Window glass cracking and popping from heat in a burning building: sharp snap and falling shards, close.",
+   "duration_seconds": 1,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "palo_poksahdus",
+     "bussi": "tuho",
+     "db": -20
+    }
+   ]
+  },
+  {
+   "avain": "kytee",
+   "kerros": "palo/kytee",
+   "prompti": "Smoldering rubble after a fire: quiet ticking embers, faint hiss, small crackles and settling debris, close.",
+   "duration_seconds": 8,
+   "loop": true,
+   "prompt_influence": 0.4,
+   "versiot": 2,
+   "krediitit": 80,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "kytee",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "betoni_pala",
+   "kerros": "betoni_pala/pieni",
+   "prompti": "Small chunk of concrete dropping onto asphalt: a single hard knock with a short gritty skitter, close.",
+   "duration_seconds": 0.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "betoni_pala",
+     "bussi": "tuho",
+     "db": -14
+    }
+   ]
+  },
+  {
+   "avain": "betoni_pala_iso",
+   "kerros": "betoni_pala/iso",
+   "prompti": "Heavy slab of concrete crashing onto pavement: deep thud with cracking and crumbling grit, close.",
+   "duration_seconds": 1,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "betoni_pala_iso",
+     "bussi": "tuho",
+     "db": -9
+    }
+   ]
+  },
+  {
+   "avain": "puu_kaatuu",
+   "kerros": "puu/ratisee",
+   "prompti": "Birch tree trunk cracking and splintering as it starts to fall: loud woody snap and tearing fibers, close.",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "puu_kaatuu",
+     "bussi": "tuho",
+     "db": -7
+    }
+   ]
+  },
+  {
+   "avain": "puu_isku",
+   "kerros": "puu/iskee_maahan",
+   "prompti": "Tree crown crashing onto the ground: heavy whoosh of leaves, branches snapping and a deep thud, close.",
+   "duration_seconds": 2,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "puu_isku",
+     "bussi": "tuho",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "avain": "puu_lehdet",
+   "kerros": "puu/lehdet",
+   "prompti": "Leafy birch branches swishing and rustling violently through the air, close, no impact.",
+   "duration_seconds": 2,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "puu_lehdet",
+     "bussi": "tuho",
+     "db": -15
+    }
+   ]
+  },
+  {
+   "avain": "ruumis",
+   "kerros": "ruumis/putoaa",
+   "prompti": "Soldier collapsing onto pavement: dull body thud with gear and rifle clattering, close, no voice.",
+   "duration_seconds": 1,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "ruumis",
+     "bussi": "ihmiset",
+     "db": -13
+    }
+   ]
+  },
+  {
+   "avain": "ruumis_lentaa",
+   "kerros": "ruumis/lentaa",
+   "prompti": "Body thrown by a blast slamming hard onto the ground: heavy thud and rattling gear, close, no voice.",
+   "duration_seconds": 1,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "ruumis_lentaa",
+     "bussi": "ihmiset",
+     "db": -10
+    }
+   ]
+  },
+  {
+   "avain": "radio",
+   "kerros": "radio/kuittaus",
+   "prompti": "Military radio squelch: two short static breaks with a click and a brief crackle, no voice.",
+   "duration_seconds": 1.2,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 24,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "radio",
+     "bussi": "ui",
+     "db": -14
+    }
+   ]
+  },
+  {
+   "avain": "radio_hairio",
+   "kerros": "radio/hairio",
+   "prompti": "Harsh distorted radio static burst with crackling interference and an abrupt cut, no voice.",
+   "duration_seconds": 1.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "radio_hairio",
+     "bussi": "ui",
+     "db": -16
+    }
+   ]
+  },
+  {
+   "avain": "radio_halytys",
+   "kerros": "radio/halytys",
+   "prompti": "Rapid repeated military radio squelch breaks with urgent bursts of static, no voice.",
+   "duration_seconds": 2.5,
+   "loop": false,
+   "prompt_influence": 0.6,
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "radio_halytys",
+     "bussi": "ui",
+     "db": -13
+    }
+   ]
+  },
+  {
+   "avain": "koira",
+   "kerros": "ymparisto/koira_kaukana",
+   "prompti": "Dog barking frantically far away between apartment blocks, echoing off concrete walls.",
+   "duration_seconds": 4,
+   "loop": false,
+   "prompt_influence": 0.5,
+   "versiot": 4,
+   "krediitit": 80,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "koira",
+     "bussi": "ymparisto",
+     "db": -12
+    }
+   ]
+  },
+  {
+   "avain": "sireeni",
+   "kerros": "ymparisto/sireeni_kaukana",
+   "prompti": "Distant air raid siren wailing, slowly rising and falling, echoing over a town, no music.",
+   "duration_seconds": 12,
+   "loop": true,
+   "prompt_influence": 0.5,
+   "versiot": 2,
+   "krediitit": 120,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "sireeni",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "rk_runko_lahi",
+   "versiot": 12,
+   "krediitit": 60,
+   "kaytossa_pelissa": 12,
+   "miksaus": [
+    {
+     "avain": "rk",
+     "bussi": "ase",
+     "db": -7,
+     "etaisyys_m": [
+      0,
+      0,
+      85,
+      115
+     ],
+     "leikkaus_s": 0.35
+    }
+   ]
+  },
+  {
+   "avain": "rk_runko_lahi_a2",
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 0,
+   "miksaus": []
+  },
+  {
+   "avain": "kk_runko_lahi",
+   "versiot": 12,
+   "krediitit": 60,
+   "kaytossa_pelissa": 12,
+   "miksaus": [
+    {
+     "avain": "kk",
+     "bussi": "ase",
+     "db": -6,
+     "etaisyys_m": [
+      0,
+      0,
+      85,
+      115
+     ],
+     "leikkaus_s": 0.5
+    }
+   ]
+  },
+  {
+   "avain": "rk_keski_nakyva",
+   "versiot": 8,
+   "krediitit": 104,
+   "kaytossa_pelissa": 8,
+   "miksaus": [
+    {
+     "avain": "rk",
+     "bussi": "ase",
+     "db": -8,
+     "etaisyys_m": [
+      85,
+      115,
+      260,
+      340
+     ]
+    },
+    {
+     "avain": "pistooli",
+     "bussi": "ase",
+     "db": -15,
+     "etaisyys_m": [
+      70,
+      100,
+      "inf",
+      "inf"
+     ],
+     "nopeus": [
+      1.2,
+      1.32
+     ]
+    },
+    {
+     "avain": "kk",
+     "bussi": "ase",
+     "db": -8,
+     "etaisyys_m": [
+      85,
+      115,
+      260,
+      340
+     ],
+     "nopeus": [
+      0.84,
+      0.92
+     ]
+    },
+    {
+     "avain": "tark",
+     "bussi": "ase",
+     "db": -4,
+     "etaisyys_m": [
+      110,
+      150,
+      240,
+      320
+     ],
+     "nopeus": [
+      0.78,
+      0.86
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "rk_keski_takana",
+   "versiot": 8,
+   "krediitit": 104,
+   "kaytossa_pelissa": 7,
+   "miksaus": [
+    {
+     "avain": "rk",
+     "bussi": "ase",
+     "db": -7,
+     "etaisyys_m": [
+      85,
+      115,
+      260,
+      340
+     ]
+    },
+    {
+     "avain": "rk",
+     "bussi": "ase",
+     "db": -6,
+     "etaisyys_m": [
+      260,
+      340,
+      "inf",
+      "inf"
+     ],
+     "nopeus": [
+      0.84,
+      0.94
+     ]
+    },
+    {
+     "avain": "kk",
+     "bussi": "ase",
+     "db": -7,
+     "etaisyys_m": [
+      85,
+      115,
+      260,
+      340
+     ],
+     "nopeus": [
+      0.84,
+      0.92
+     ]
+    },
+    {
+     "avain": "kk",
+     "bussi": "ase",
+     "db": -6,
+     "etaisyys_m": [
+      260,
+      340,
+      "inf",
+      "inf"
+     ],
+     "nopeus": [
+      0.78,
+      0.86
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "rk_sarja_kauko",
+   "versiot": 4,
+   "krediitit": 72,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rk_sarja",
+     "bussi": "ase",
+     "db": -5,
+     "etaisyys_m": [
+      260,
+      340,
+      "inf",
+      "inf"
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_lahi",
+   "versiot": 12,
+   "krediitit": 120,
+   "kaytossa_pelissa": 12,
+   "miksaus": [
+    {
+     "avain": "rajahdys",
+     "bussi": "rajahdys",
+     "db": 0,
+     "etaisyys_m": [
+      0,
+      0,
+      90,
+      130
+     ],
+     "leikkaus_s": 1.4
+    },
+    {
+     "avain": "rajahdys_iso",
+     "bussi": "rajahdys",
+     "db": -3,
+     "etaisyys_m": [
+      0,
+      0,
+      110,
+      160
+     ],
+     "leikkaus_s": 1.4,
+     "nopeus": [
+      0.78,
+      0.86
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_keski_takana",
+   "versiot": 4,
+   "krediitit": 120,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rajahdys_pieni",
+     "bussi": "rajahdys",
+     "db": -5,
+     "etaisyys_m": [
+      80,
+      120,
+      280,
+      380
+     ],
+     "nopeus": [
+      1.08,
+      1.18
+     ]
+    },
+    {
+     "avain": "rajahdys",
+     "bussi": "rajahdys",
+     "db": -1,
+     "etaisyys_m": [
+      90,
+      130,
+      300,
+      420
+     ]
+    },
+    {
+     "avain": "rajahdys_iso",
+     "bussi": "rajahdys",
+     "db": 1,
+     "etaisyys_m": [
+      110,
+      160,
+      320,
+      450
+     ],
+     "nopeus": [
+      0.86,
+      0.94
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "heitin_tulo",
+   "versiot": 4,
+   "krediitit": 28,
+   "kaytossa_pelissa": 3,
+   "miksaus": [
+    {
+     "avain": "heitin_tulo",
+     "bussi": "rajahdys",
+     "db": -10
+    }
+   ]
+  },
+  {
+   "avain": "vihu_rynnakko",
+   "versiot": 4,
+   "krediitit": 100,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rynnakko_vihu",
+     "bussi": "ihmiset",
+     "db": -6
+    }
+   ]
+  },
+  {
+   "avain": "luoti_snap",
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "luoti_snap",
+     "bussi": "ase",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "avain": "matto_kivaari",
+   "versiot": 1,
+   "krediitit": 75,
+   "kaytossa_pelissa": 1,
+   "miksaus": [
+    {
+     "avain": "matto_kivaari",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "tark_runko_lahi",
+   "versiot": 4,
+   "krediitit": 24,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "tark",
+     "bussi": "ase",
+     "db": -4.5,
+     "etaisyys_m": [
+      0,
+      0,
+      110,
+      150
+     ],
+     "leikkaus_s": 0.6
+    }
+   ]
+  },
+  {
+   "avain": "pistooli_runko_lahi",
+   "versiot": 4,
+   "krediitit": 16,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "pistooli",
+     "bussi": "ase",
+     "db": -12,
+     "etaisyys_m": [
+      0,
+      0,
+      70,
+      100
+     ],
+     "leikkaus_s": 0.3
+    }
+   ]
+  },
+  {
+   "avain": "rk_sarja_keski",
+   "versiot": 4,
+   "krediitit": 60,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rk_sarja",
+     "bussi": "ase",
+     "db": -5,
+     "etaisyys_m": [
+      0,
+      0,
+      260,
+      340
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "kk_sarja_keski_nakyva",
+   "versiot": 8,
+   "krediitit": 120,
+   "kaytossa_pelissa": 8,
+   "miksaus": [
+    {
+     "avain": "kk_sarja",
+     "bussi": "ase",
+     "db": -4,
+     "etaisyys_m": [
+      0,
+      0,
+      260,
+      340
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "kk_sarja_kauko",
+   "versiot": 4,
+   "krediitit": 72,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "kk_sarja",
+     "bussi": "ase",
+     "db": -4,
+     "etaisyys_m": [
+      260,
+      340,
+      "inf",
+      "inf"
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "tark_kauko",
+   "versiot": 4,
+   "krediitit": 80,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "tark",
+     "bussi": "ase",
+     "db": -5,
+     "etaisyys_m": [
+      240,
+      320,
+      "inf",
+      "inf"
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "osuma_maa",
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "osuma",
+     "bussi": "ase",
+     "db": -18
+    }
+   ]
+  },
+  {
+   "avain": "osuma_asfaltti",
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "osuma",
+     "bussi": "ase",
+     "db": -18
+    }
+   ]
+  },
+  {
+   "avain": "osuma_metalli",
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "osuma",
+     "bussi": "ase",
+     "db": -17
+    }
+   ]
+  },
+  {
+   "avain": "osuma_keho",
+   "versiot": 4,
+   "krediitit": 12,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "osuma_keho",
+     "bussi": "ihmiset",
+     "db": -17
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_pieni_lahi",
+   "versiot": 8,
+   "krediitit": 64,
+   "kaytossa_pelissa": 8,
+   "miksaus": [
+    {
+     "avain": "rajahdys_pieni",
+     "bussi": "rajahdys",
+     "db": -3,
+     "etaisyys_m": [
+      0,
+      0,
+      80,
+      120
+     ],
+     "leikkaus_s": 1.3
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_iso_lahi",
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rajahdys_iso",
+     "bussi": "rajahdys",
+     "db": 2.5,
+     "etaisyys_m": [
+      0,
+      0,
+      110,
+      160
+     ],
+     "leikkaus_s": 1.9
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_sisalla",
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rajahdys",
+     "bussi": "rajahdys",
+     "db": -5,
+     "etaisyys_m": [
+      0,
+      0,
+      110,
+      160
+     ],
+     "leikkaus_s": 1.4
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_keski_nakyva",
+   "versiot": 8,
+   "krediitit": 240,
+   "kaytossa_pelissa": 8,
+   "miksaus": [
+    {
+     "avain": "rajahdys_pieni",
+     "bussi": "rajahdys",
+     "db": -5,
+     "etaisyys_m": [
+      80,
+      120,
+      280,
+      380
+     ],
+     "nopeus": [
+      1.08,
+      1.18
+     ]
+    },
+    {
+     "avain": "rajahdys",
+     "bussi": "rajahdys",
+     "db": -1,
+     "etaisyys_m": [
+      90,
+      130,
+      300,
+      420
+     ]
+    },
+    {
+     "avain": "rajahdys_iso",
+     "bussi": "rajahdys",
+     "db": 1,
+     "etaisyys_m": [
+      110,
+      160,
+      320,
+      450
+     ],
+     "nopeus": [
+      0.86,
+      0.94
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_kauko",
+   "versiot": 4,
+   "krediitit": 140,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rajahdys_pieni",
+     "bussi": "rajahdys",
+     "db": -6,
+     "etaisyys_m": [
+      280,
+      380,
+      "inf",
+      "inf"
+     ],
+     "nopeus": [
+      1.05,
+      1.15
+     ]
+    },
+    {
+     "avain": "rajahdys",
+     "bussi": "rajahdys",
+     "db": -1,
+     "etaisyys_m": [
+      300,
+      420,
+      "inf",
+      "inf"
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "rajahdys_iso_kauko",
+   "versiot": 4,
+   "krediitit": 160,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rajahdys_iso",
+     "bussi": "rajahdys",
+     "db": 3,
+     "etaisyys_m": [
+      320,
+      450,
+      "inf",
+      "inf"
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "sinko_laukaisu_lahi",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "sinko",
+     "bussi": "ase",
+     "db": -5,
+     "leikkaus_s": 1.4
+    }
+   ]
+  },
+  {
+   "avain": "sinko_lento",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "sinko_lento",
+     "bussi": "ase",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "avain": "sinko_osuma_panssari",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "sinko_osuma",
+     "bussi": "rajahdys",
+     "db": -2
+    }
+   ]
+  },
+  {
+   "avain": "tykki_laukaisu_lahi",
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "tykki",
+     "bussi": "ase",
+     "db": 1,
+     "etaisyys_m": [
+      0,
+      0,
+      150,
+      220
+     ],
+     "leikkaus_s": 1.6
+    }
+   ]
+  },
+  {
+   "avain": "tykki_lataus",
+   "versiot": 4,
+   "krediitit": 40,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "tykki_lataus",
+     "bussi": "ase",
+     "db": -15
+    }
+   ]
+  },
+  {
+   "avain": "tykki_kauko",
+   "versiot": 4,
+   "krediitit": 120,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "tykki",
+     "bussi": "ase",
+     "db": -1,
+     "etaisyys_m": [
+      150,
+      220,
+      "inf",
+      "inf"
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "grad_salvo_kauko",
+   "versiot": 4,
+   "krediitit": 120,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "raketit",
+     "bussi": "rajahdys",
+     "db": -3
+    }
+   ]
+  },
+  {
+   "avain": "grad_iskusarja_kauko",
+   "versiot": 4,
+   "krediitit": 140,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "grad_isku",
+     "bussi": "rajahdys",
+     "db": 0
+    }
+   ]
+  },
+  {
+   "avain": "talo_seinaisku_betoni",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "talo_seinaisku_betoni",
+     "bussi": "tuho",
+     "db": -8,
+     "leikkaus_s": 1
+    }
+   ]
+  },
+  {
+   "avain": "talo_seinaisku_tiili",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "talo_seinaisku_tiili",
+     "bussi": "tuho",
+     "db": -8,
+     "leikkaus_s": 1
+    }
+   ]
+  },
+  {
+   "avain": "talo_sisasortuma",
+   "versiot": 4,
+   "krediitit": 80,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "talo_sisasortuma",
+     "bussi": "tuho",
+     "db": -8
+    }
+   ]
+  },
+  {
+   "avain": "talo_raudoitus",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "talo_raudoitus",
+     "bussi": "tuho",
+     "db": -14
+    }
+   ]
+  },
+  {
+   "avain": "talo_narina",
+   "versiot": 8,
+   "krediitit": 120,
+   "kaytossa_pelissa": 8,
+   "miksaus": [
+    {
+     "avain": "narina",
+     "bussi": "tuho",
+     "db": -17
+    },
+    {
+     "avain": "narina",
+     "bussi": "tuho",
+     "db": -12
+    }
+   ]
+  },
+  {
+   "avain": "romahdus_murtuma",
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "romahdus_murtuma",
+     "bussi": "tuho",
+     "db": -3,
+     "etaisyys_m": [
+      0,
+      0,
+      180,
+      260
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "romahdus_jyry",
+   "versiot": 8,
+   "krediitit": 320,
+   "kaytossa_pelissa": 8,
+   "miksaus": [
+    {
+     "avain": "romahdus",
+     "bussi": "tuho",
+     "db": 2,
+     "etaisyys_m": [
+      0,
+      0,
+      200,
+      300
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "romahdus_isku",
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "romahdus_isku",
+     "bussi": "tuho",
+     "db": 0,
+     "etaisyys_m": [
+      0,
+      0,
+      200,
+      300
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "romahdus_kauko",
+   "versiot": 4,
+   "krediitit": 160,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "romahdus",
+     "bussi": "tuho",
+     "db": 2,
+     "etaisyys_m": [
+      200,
+      300,
+      "inf",
+      "inf"
+     ]
+    }
+   ]
+  },
+  {
+   "avain": "palo_leimahdus",
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "palo_leimahdus",
+     "bussi": "tuho",
+     "db": -9
+    }
+   ]
+  },
+  {
+   "avain": "vaunu_osuma_luodit",
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "vaunu_kipinat",
+     "bussi": "tuho",
+     "db": -12
+    }
+   ]
+  },
+  {
+   "avain": "vihu_kuolinhuuto",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "kuolema_vihu",
+     "bussi": "ihmiset",
+     "db": -7
+    }
+   ]
+  },
+  {
+   "avain": "vihu_parahdus",
+   "versiot": 4,
+   "krediitit": 20,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "parahdus_vihu",
+     "bussi": "ihmiset",
+     "db": -4
+    }
+   ]
+  },
+  {
+   "avain": "vihu_karjunta",
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "karjunta_vihu",
+     "bussi": "ihmiset",
+     "db": -7
+    }
+   ]
+  },
+  {
+   "avain": "ihminen_yska",
+   "versiot": 4,
+   "krediitit": 52,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "yska",
+     "bussi": "ihmiset",
+     "db": -14
+    }
+   ]
+  },
+  {
+   "avain": "ihminen_porras",
+   "versiot": 4,
+   "krediitit": 80,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "porras",
+     "bussi": "ihmiset",
+     "db": -15
+    }
+   ]
+  },
+  {
+   "avain": "ihminen_lennatys",
+   "versiot": 4,
+   "krediitit": 24,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "lennatys",
+     "bussi": "ihmiset",
+     "db": -10
+    }
+   ]
+  },
+  {
+   "avain": "ovi_potku",
+   "versiot": 4,
+   "krediitit": 24,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "ovi_potku",
+     "bussi": "tuho",
+     "db": -9
+    }
+   ]
+  },
+  {
+   "avain": "ovi_rappu",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "ovi_rappu",
+     "bussi": "tuho",
+     "db": -13
+    }
+   ]
+  },
+  {
+   "avain": "matto_kk",
+   "versiot": 2,
+   "krediitit": 150,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "matto_kk",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "matto_raskas",
+   "versiot": 2,
+   "krediitit": 150,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "matto_raskas",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "ymparisto_tuuli",
+   "versiot": 2,
+   "krediitit": 120,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "tuuli",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "ymparisto_kortteli",
+   "versiot": 2,
+   "krediitit": 120,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "kortteli",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "ymparisto_linnut",
+   "versiot": 2,
+   "krediitit": 120,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "linnut",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "ymparisto_sade",
+   "versiot": 2,
+   "krediitit": 150,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "sade",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "ymparisto_juna",
+   "versiot": 2,
+   "krediitit": 120,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "juna",
+     "bussi": "ymparisto",
+     "db": -18
+    }
+   ]
+  },
+  {
+   "avain": "ymparisto_lipputanko",
+   "versiot": 2,
+   "krediitit": 80,
+   "kaytossa_pelissa": 2,
+   "miksaus": [
+    {
+     "avain": "lipputanko",
+     "bussi": "ymparisto",
+     "silmukka": true
+    }
+   ]
+  },
+  {
+   "avain": "rk_lipas",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "rk_lipas",
+     "bussi": "ase",
+     "db": -19
+    }
+   ]
+  },
+  {
+   "avain": "sinko_lataus",
+   "versiot": 4,
+   "krediitit": 32,
+   "kaytossa_pelissa": 4,
+   "miksaus": [
+    {
+     "avain": "sinko_lataus",
+     "bussi": "ase",
+     "db": -17
+    }
+   ]
+  }
+ ]
+}

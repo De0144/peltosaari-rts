@@ -1,0 +1,199 @@
+:root {
+  --pohja: rgba(14, 15, 15, 0.78);
+  --reuna: rgba(220, 214, 196, 0.16);
+  --teksti: #dcd7c9;
+  --himmea: #8d8a80;
+  --khaki: #b9b48a;
+  --p0: #7fb0d8;
+  --p1: #d8705a;
+  --fontti: "Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0d0d; color: var(--teksti); font-family: var(--fontti); user-select: none; }
+canvas#peli { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+body.tahtaa canvas#peli { cursor: crosshair; }
+button { font-family: inherit; }
+kbd { font-family: inherit; font-size: 10px; border: 1px solid var(--reuna); padding: 0 3px; color: var(--khaki); border-radius: 2px; }
+
+/* loading */
+#lataus { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(#1b1c1a, #0a0b0b); z-index: 50; }
+#lataus .logo { font-size: 46px; letter-spacing: 10px; font-weight: 700; color: #e6e0cf; display: flex; flex-direction: column; align-items: center; }
+#lataus .logo span { font-size: 15px; letter-spacing: 14px; color: var(--p1); }
+#lataus .palkki { width: 320px; height: 3px; background: #26272500; border: 1px solid var(--reuna); }
+#lataus .palkki i { display: block; height: 100%; width: 0; background: var(--khaki); transition: width .2s; }
+#lataus-teksti { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: var(--himmea); }
+.pieni { font-size: 11px; color: #6c6a63; letter-spacing: 1px; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+#hud button, #hud .paneeli, #hud .tagi, #hud #minikartta { pointer-events: auto; }
+.paneeli { background: var(--pohja); border: 1px solid var(--reuna); backdrop-filter: blur(3px); }
+
+/* top bar */
+#ylapalkki { position: absolute; top: 0; left: 0; right: 0; height: 30px; display: flex; justify-content: space-between; align-items: center; padding: 0 8px;
+  background: linear-gradient(rgba(10,11,11,0.85), rgba(10,11,11,0.55)); border-bottom: 1px solid var(--reuna); }
+.lohko { display: flex; align-items: center; gap: 6px; }
+.erotin { width: 1px; height: 14px; background: var(--reuna); margin: 0 6px; }
+#ylapalkki button { pointer-events: auto; background: transparent; color: var(--teksti); border: 1px solid var(--reuna); font-size: 11px; letter-spacing: 1px; padding: 2px 7px; cursor: pointer; }
+#ylapalkki button.on { background: var(--khaki); color: #121310; border-color: var(--khaki); }
+#kello { font-size: 15px; font-variant-numeric: tabular-nums; color: #f0ead8; }
+#tilanne { color: var(--himmea); font-size: 12px; }
+#tilanne b { font-size: 14px; } #tilanne span { color: #55534d; }
+.p0 { color: var(--p0); } .p1 { color: var(--p1); }
+.resurssit .arvo { font-size: 17px; color: #f2ecd9; font-variant-numeric: tabular-nums; }
+.resurssit .nimi { color: var(--himmea); font-size: 11px; }
+.resurssit .tulo { color: #9fd47a; font-size: 11px; }
+.fps { color: #55534d; font-size: 10px; margin-left: 10px; }
+/* narrow windows: the top bar never wraps; the middle status line shrinks with an ellipsis instead */
+.lohko { white-space: nowrap; flex-shrink: 0; }
+#tilanne { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; margin: 0 10px; }
+@media (max-width: 1250px) { .fps { display: none; } #tilanne { font-size: 11px; } #tilanne b { font-size: 12px; } }
+
+#varoitus { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); padding: 6px 18px; font-size: 15px; letter-spacing: 4px; color: #fff;
+  background: rgba(150, 30, 20, 0.8); border: 1px solid #ff6a50; animation: vilkku .5s steps(2) infinite; }
+@keyframes vilkku { 50% { opacity: .55; } }
+
+/* right column */
+#oikea { position: absolute; top: 38px; right: 8px; width: 304px; display: flex; flex-direction: column; gap: 6px; }
+#minikartta { padding: 2px; }
+#mk-kanvas { display: block; width: 300px; image-rendering: auto; cursor: pointer; }
+#kamerat { display: flex; align-items: center; gap: 4px; padding: 4px 3px 2px; }
+#kamerat button { width: 28px; height: 24px; padding: 0; background: rgba(40, 41, 38, .8); color: #e6e0cf; border: 1px solid var(--reuna); font-size: 14px; line-height: 1; cursor: pointer; }
+#kamerat button:hover, #kompassi:hover { border-color: var(--khaki); }
+#kamerat button:active { background: rgba(90, 88, 62, .9); }
+#kamerat button[data-kam="pohjoinen"] { width: 34px; font-size: 11px; letter-spacing: 0; }
+#kamerat .vali { width: 6px; }
+#kamerat .vihje { margin-left: auto; font-size: 9px; color: #6f6c63; letter-spacing: .5px; text-transform: none; white-space: nowrap; }
+#kompassi { position: relative; width: 26px; height: 26px; border: 1px solid var(--reuna); border-radius: 50%; background: rgba(40, 41, 38, .8); cursor: ew-resize; pointer-events: auto; touch-action: none; }
+#kompassi-neula { position: absolute; inset: 0; }
+#kompassi-neula::before { content: ''; position: absolute; left: 50%; top: 2px; margin-left: -4px; border: 4px solid transparent; border-bottom: 10px solid #e06a50; border-top-width: 0; }
+#kompassi-neula::after { content: ''; position: absolute; left: 50%; bottom: 2px; margin-left: -4px; border: 4px solid transparent; border-top: 10px solid #8a8678; border-bottom-width: 0; }
+#kompassi b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 8px; color: #f0ead8; pointer-events: none; text-shadow: 0 0 2px #000; }
+.otsake { padding: 6px 8px 4px; font-size: 11px; color: var(--khaki); letter-spacing: 2px; border-bottom: 1px solid var(--reuna); }
+.otsake span { color: #5f5d57; margin-left: 6px; letter-spacing: 1px; }
+.kortit { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px; }
+.kortti { position: relative; height: 62px; background: rgba(40, 41, 38, 0.8); border: 1px solid var(--reuna); color: var(--teksti); cursor: pointer; padding: 3px; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; }
+.kortti:hover:not(:disabled) { border-color: var(--khaki); background: rgba(70, 68, 52, 0.8); }
+.kortti:disabled { opacity: .45; cursor: default; }
+.kortti .ik { width: 24px; height: 24px; color: #e6e0cf; }
+.kortti .ik svg { width: 100%; height: 100%; }
+.kortti .ni { font-size: 9px; letter-spacing: .5px; line-height: 1.05; text-align: center; margin-top: 2px; }
+.kortti .hi { position: absolute; bottom: 2px; left: 4px; font-size: 10px; color: var(--khaki); }
+.kortti .na { position: absolute; top: 2px; left: 4px; font-size: 9px; color: #6f6c63; }
+.kortti .jo { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.kortti .jo i { position: absolute; left: 0; bottom: 0; height: 3px; background: #9fd47a; }
+.kortti .jo span { position: absolute; right: 3px; bottom: 3px; font-size: 11px; color: #9fd47a; }
+.kortti .aj { position: absolute; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, .55); pointer-events: none; }
+
+/* squad bar: every own squad, click = select (Shift adds), double click = select + camera */
+#joukot { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; padding: 5px; max-height: max(33px, calc(100vh - 724px)); overflow-y: auto; }
+.jchip { position: relative; height: 30px; background: rgba(40, 41, 38, .8); border: 1px solid var(--reuna); color: #e6e0cf; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.jchip:hover { border-color: var(--khaki); }
+.jchip .ik { width: 16px; height: 16px; } .jchip .ik svg { width: 100%; height: 100%; }
+.jchip .n { position: absolute; right: 2px; top: 0; font-size: 9px; color: var(--khaki); }
+.jchip .t { position: absolute; left: 2px; top: 0; font-size: 8px; color: var(--p0); display: none; }
+.jchip.talossa .t { display: block; }
+.jchip .g { position: absolute; right: 2px; bottom: 3px; font-size: 8px; color: #f0ead8; line-height: 1; }
+.jchip .vet { position: absolute; left: 2px; bottom: 2px; font-size: 7px; letter-spacing: 0; color: #e8c060; line-height: 1; }
+.tagi .vet { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-style: normal; color: #ffcf5a; font-size: 12px; line-height: 1; letter-spacing: 1px; white-space: nowrap; text-shadow: 0 1px 2px #000; }
+.jchip .hp { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(0, 0, 0, .6); }
+.jchip .hp b { display: block; height: 100%; background: var(--p0); }
+.jchip.joutilas { opacity: .55; }
+.jchip.valittu { border-color: #f0ead8; background: rgba(80, 100, 115, .6); opacity: 1; }
+.jchip.tulessa { border-color: #ff8a40; animation: tulessa .45s infinite alternate; }
+@keyframes tulessa { from { background: rgba(130, 45, 20, .8); } to { background: rgba(40, 41, 38, .8); } }
+
+/* selection */
+#valinta { position: absolute; left: 8px; bottom: 8px; width: 430px; padding: 6px 8px 8px; }
+#valinta .otsikko { color: #f0ead8; font-size: 13px; letter-spacing: 2px; margin-bottom: 4px; }
+#valinta .tyypit { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--reuna); padding: 1px 5px; background: rgba(40, 41, 38, 0.8); }
+.chip svg { width: 16px; height: 16px; } .chip b { font-size: 13px; } .chip em { font-style: normal; color: var(--himmea); font-size: 10px; }
+#valinta .rivi { display: flex; align-items: center; gap: 4px; margin-top: 4px; flex-wrap: wrap; }
+#valinta .rivi .nimi { width: 52px; color: var(--himmea); font-size: 10px; }
+#valinta button { background: rgba(40, 41, 38, 0.85); color: var(--teksti); border: 1px solid var(--reuna); font-size: 11px; letter-spacing: 1px; padding: 3px 7px; cursor: pointer; }
+#valinta button.on { background: var(--khaki); color: #121310; }
+#valinta button:hover:not(:disabled) { border-color: var(--khaki); }
+#valinta button:disabled { opacity: .35; }
+#valinta .toiminnot button { flex: 1 1 30%; }
+
+/* feed, hint, box */
+#viestit { position: absolute; left: 10px; bottom: 210px; display: flex; flex-direction: column; gap: 2px; }
+#viestit .v { font-size: 13px; letter-spacing: 1.5px; text-shadow: 0 1px 2px #000; background: rgba(10, 12, 10, .66); padding: 2px 8px; align-self: flex-start; border-left: 2px solid currentColor; }
+#viestit .v.h { color: #ffb26b; }
+#viestit .v.paikka { pointer-events: auto; cursor: pointer; }
+#viestit .v.paikka:hover { text-decoration: underline; }
+#vihje { position: absolute; top: 44px; left: 50%; transform: translateX(-50%); background: var(--pohja); border: 1px solid var(--khaki); padding: 5px 14px; color: #f0ead8; font-size: 12px; letter-spacing: 2px; }
+#opastus { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); max-width: min(640px, calc(100vw - 680px)); min-width: 300px; display: flex; align-items: center; gap: 10px;
+  background: rgba(18, 19, 18, .88); border: 1px solid var(--khaki); border-left: 4px solid var(--khaki); padding: 8px 10px 8px 12px; color: #f0ead8; font-size: 13px; letter-spacing: 1px; text-transform: none; line-height: 1.35; pointer-events: auto; }
+#opastus b { color: var(--khaki); font-size: 11px; letter-spacing: 2px; white-space: nowrap; }
+#opastus span { flex: 1; }
+#opastus button, #opastus-uudelleen { background: transparent; color: var(--himmea); border: 1px solid var(--reuna); font-size: 10px; letter-spacing: 1px; padding: 2px 6px; cursor: pointer; pointer-events: auto; }
+#opastus button:hover, #opastus-uudelleen:hover { color: #f0ead8; border-color: var(--khaki); }
+#laatikko { position: absolute; border: 1px solid rgba(240, 236, 220, .85); background: rgba(240, 236, 220, .08); }
+
+/* squad tags */
+.tagi { position: absolute; left: 0; top: 0; margin: -10px 0 0 -16px; height: 19px; display: flex; align-items: center; gap: 2px; padding: 0 4px 0 2px;
+  background: rgba(14, 15, 15, 0.82); border: 1px solid rgba(220, 214, 196, .25); cursor: pointer; will-change: transform; }
+.tagi .ik { width: 15px; height: 15px; } .tagi .ik svg { width: 100%; height: 100%; }
+.tagi .lk { font-size: 12px; min-width: 7px; } .tagi .lk em { font-style: normal; color: #e0b040; font-size: 10px; margin-left: 1px; }
+.tagi .kilpi { display: inline-flex; margin-left: 2px; } .tagi .kilpi svg { width: 10px; height: 12px; fill: rgba(159, 212, 122, .25); stroke: #9fd47a; stroke-width: 1.2; }
+.tagi .kilpi.taysi svg { fill: #9fd47a; }
+.tagi .hp { position: absolute; left: -1px; right: -1px; bottom: -3px; height: 2px; background: rgba(0, 0, 0, .7); }
+.tagi .hp b { display: block; height: 100%; }
+.tagi.p0 { color: #cfe3f2; } .tagi.p0 .hp b { background: var(--p0); }
+.tagi.p1 { color: #f3cfc4; border-color: rgba(216, 112, 90, .45); } .tagi.p1 .hp b { background: var(--p1); }
+.tagi.valittu { border-color: #fff; background: rgba(60, 80, 96, 0.9); }
+.tagi.tulessa { box-shadow: 0 0 0 1px rgba(255, 180, 60, .7); }
+
+/* building tags */
+.talotagi { position: absolute; left: 0; top: 0; margin: -8px 0 0 -18px; width: 36px; display: flex; flex-direction: column; align-items: center; gap: 2px; will-change: transform; }
+.talotagi .lippu { width: 10px; height: 10px; transform: rotate(45deg); border: 1px solid #111; box-shadow: 0 0 3px #000; }
+.talotagi .lippu.hq { width: 13px; height: 13px; border: 2px solid #f0ead8; }
+.talotagi .va { position: relative; width: 34px; height: 3px; background: rgba(0, 0, 0, .65); }
+.talotagi .va b { position: absolute; top: 0; height: 100%; }
+.talotagi .sis { font-size: 11px; display: flex; gap: 3px; text-shadow: 0 1px 2px #000; }
+.talotagi .sis u { text-decoration: none; color: var(--p0); } .talotagi .sis s { text-decoration: none; color: var(--p1); }
+.talotagi .thp { width: 34px; height: 3px; background: rgba(0, 0, 0, .65); display: none; }
+.talotagi.vaurio .thp { display: block; }
+.talotagi .thp b { display: block; height: 100%; background: #e0a040; }
+.talotagi.palaa .thp { display: block; box-shadow: 0 0 4px #ff4a1a; }
+.talotagi.palaa .thp b { background: #ff5a2a; animation: palaa .7s infinite alternate; }
+.talotagi.sortuu .thp { display: block; outline: 1px solid rgba(255, 70, 40, .8); }
+.talotagi.sortuu .thp b { background: #ff3020; animation: palaa .3s infinite alternate; }
+@keyframes palaa { from { opacity: .45; } to { opacity: 1; } }
+.talotagi.raunio { opacity: .55; }   /* a capture point in ruins: low and faint */
+.talotagi.raunio .thp { display: none; }
+.talotagi:not(.piste) .thp { width: 26px; }
+
+/* overlays */
+#ohje, #loppu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); pointer-events: auto; }
+#ohje[hidden], #loppu[hidden] { display: none; }
+.ruutu { background: rgba(16, 17, 16, .95); border: 1px solid var(--reuna); padding: 18px 26px; max-width: 900px; text-transform: none; letter-spacing: .5px; font-size: 14px; }
+.ruutu { max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; }   /* long help text on a low window: scroll, never cut */
+.ruutu h1 { font-size: 54px; letter-spacing: 12px; margin: 0 0 8px; text-align: center; }
+.ruutu h2 { letter-spacing: 6px; color: var(--khaki); margin: 0 0 10px; }
+.ruutu h3 { letter-spacing: 3px; color: var(--khaki); font-size: 12px; margin: 14px 0 4px; }
+.ruutu p { margin: 4px 0; color: #cfc9b9; }
+.ruutu .sarakkeet { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+#loppu .ruutu { text-align: center; }
+#b-joutilaat { background: transparent; border: 1px solid var(--reuna); color: var(--khaki); font: inherit; font-size: 10px; letter-spacing: 1px; padding: 1px 6px; cursor: pointer; }
+#b-joutilaat b { color: #e6e0cf; }
+#b-joutilaat.ei { opacity: .4; }
+#aloitus { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .5); pointer-events: auto; }
+#aloitus[hidden] { display: none; }
+#aloitus .ruutu { text-align: center; max-width: 620px; }
+#aloitus .alaotsikko { color: var(--punainen, #d8705a); letter-spacing: 10px; margin: -6px 0 14px; font-size: 13px; }
+#aloitus .valinnat { display: flex; gap: 10px; justify-content: center; margin: 10px 0 12px; }
+#aloitus button { background: transparent; color: #e6e0cf; border: 1px solid var(--reuna); padding: 9px 20px; font-size: 14px; letter-spacing: 3px; cursor: pointer; }
+#aloitus button:hover, #aloitus button.oletus { background: var(--khaki); color: #121310; }
+#loppu button { margin-top: 12px; background: var(--khaki); color: #121310; border: 0; padding: 8px 22px; font-size: 14px; letter-spacing: 3px; cursor: pointer; }
+
+/* behind the start screen only the map shows: no panels, tags or messages competing with the choices */
+#hud:has(> #aloitus:not([hidden])) > *:not(#aloitus):not(#ohje) { visibility: hidden; }
+#hud:has(> #aloitus:not([hidden])) #b-ohje { visibility: visible; }
+
+/* building health has to read from the overview height */
+.talotagi { width: 44px; margin-left: -22px; }
+.talotagi .va { width: 42px; height: 5px; border: 1px solid rgba(0, 0, 0, .8); border-radius: 1px; }

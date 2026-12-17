@@ -1,0 +1,74 @@
+/* Cinema mode (src/elokuva.js): 2.39:1 letterbox, title card, captions; the HUD steps aside. */
+#elokuva { position: fixed; inset: 0; pointer-events: none; z-index: 20; --palkki: max(6vh, calc((100vh - 100vw / 2.39) / 2)); }
+#elokuva .palkki { position: absolute; left: 0; right: 0; height: var(--palkki); background: #000; transition: transform .7s cubic-bezier(.6, 0, .2, 1); }
+#elokuva .yla { top: 0; transform: translateY(-101%); }
+#elokuva .ala { bottom: 0; transform: translateY(101%); }
+body.elokuva #elokuva .palkki { transform: none; }
+#elo-musta { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.4s; }
+#elokuva.lataa #elo-musta { opacity: 1; transition: none; }
+#elokuva.lataa #elo-musta::after { content: "TAISTELU KÄYNNISTYY…"; position: absolute; left: 0; right: 0; bottom: 22%; text-align: center; font-size: 13px; letter-spacing: 6px; color: #6c6a63; }
+
+#elo-kortti { position: absolute; left: 0; right: 0; top: 33%; text-align: center; opacity: 0; transition: opacity .9s; text-shadow: 0 2px 30px rgba(0, 0, 0, .85); }
+#elo-kortti.nakyy { opacity: 1; transition: opacity .05s; }
+#elo-kortti.nakyy h1 { animation: elo-isku 6s ease-out forwards; }
+#elo-kortti h1 { margin: 0; font-size: clamp(48px, 9vw, 150px); font-weight: 700; letter-spacing: .14em; color: #efe8d6; line-height: 1; }
+#elo-kortti h2 { text-shadow: 0 0 6px rgba(0, 0, 0, .95), 0 0 24px rgba(0, 0, 0, .9); margin: 6px 0 0; font-size: clamp(16px, 2.4vw, 38px); font-weight: 600; letter-spacing: 1.1em; text-indent: 1.1em; color: #e0583f; }
+#elo-kortti p { margin: 22px 0 0; font-size: clamp(12px, 1.3vw, 19px); letter-spacing: .35em; text-transform: uppercase; color: #cfc8b4; }
+@keyframes elo-isku { from { transform: scale(1.09); letter-spacing: .1em; } 12% { transform: scale(1); } to { transform: scale(1.03); letter-spacing: .2em; } }
+
+#elo-teksti { position: absolute; left: 4vw; bottom: calc(var(--palkki) / 2 - 9px); font-size: 14px; letter-spacing: 5px; text-transform: uppercase; color: #d9d2bd; opacity: 0; }
+body.elokuva #elo-teksti.nakyy { animation: elo-esiin .5s ease-out .25s forwards; }
+@keyframes elo-esiin { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+#elo-vihje { position: absolute; right: 4vw; bottom: calc(var(--palkki) / 2 - 7px); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #6c6a63; opacity: 0; }
+body.elokuva #elo-vihje { animation: elo-vilahdus 6s forwards; }
+@keyframes elo-vilahdus { 0%, 100% { opacity: 0; } 12%, 70% { opacity: 1; } }
+
+/* the HUD steps aside (the end screen stays) */
+body.elokuva #hud > *:not(#loppu) { display: none !important; }
+body.elokuva #loppu { opacity: .0; animation: elo-loppu 1s 5s forwards; z-index: 30; }
+@keyframes elo-loppu { to { opacity: 1; } }
+body.elokuva canvas#peli { cursor: none; }
+
+#elo-botti { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); pointer-events: auto; background: var(--pohja); color: var(--khaki);
+  border: 1px solid var(--reuna); font-size: 11px; letter-spacing: 3px; padding: 5px 12px; cursor: pointer; }
+#aloitus .valinnat button.elo { border-color: #e0583f; color: #f0ead8; letter-spacing: 3px; width: 100%; }
+
+/* quality setting in the help panel (src/laatu.js) */
+#laatu { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; letter-spacing: 2px; color: var(--khaki); }
+#laatu button { background: transparent; color: var(--teksti); border: 1px solid var(--reuna); font-size: 11px; letter-spacing: 1px; padding: 3px 9px; cursor: pointer; pointer-events: auto; }
+#laatu button.on { background: var(--khaki); color: #121310; border-color: var(--khaki); }
+#laatu span { color: #6c6a63; font-size: 11px; letter-spacing: 1px; text-transform: none; }
+
+/* window point of view: a dark frame and one mullion */
+#elokuva.ikkunasta::before { content: ""; position: absolute; left: 0; right: 0; top: var(--palkki); bottom: var(--palkki);
+  border: solid #07080a; border-width: 2.2vh 4.5vw 4vh; box-shadow: inset 0 0 60px 18px rgba(0, 0, 0, .75); }
+#elokuva.ikkunasta::after { content: ""; position: absolute; left: 21%; width: 1.3vw; top: var(--palkki); bottom: var(--palkki); background: #07080a; box-shadow: 0 0 30px 6px rgba(0, 0, 0, .6); }
+
+/* end of the battle (src/loppu.js): the card sits to the right, the camera keeps circling behind it */
+.tilastot { margin: 10px 0 4px; }
+.tilastot table { margin: 0 auto; border-collapse: collapse; }
+.tilastot td, .tilastot th { padding: 1px 14px; text-align: right; font-variant-numeric: tabular-nums; }
+.tilastot td:first-child { text-align: left; color: var(--himmea); }
+.tilastot h3 { font-size: 11px; letter-spacing: 3px; color: var(--khaki); margin: 10px 0 2px; }
+.tilastot p { margin: 2px 0; }
+#loppu .tilastot button.koho { background: transparent; color: #f0ead8; border: 1px solid #e0583f; }
+body.elokuva #loppu { justify-content: flex-end; background: transparent; padding-right: 4vw; }
+body.elokuva #loppu .ruutu { max-width: 400px; max-height: calc(100vh - 2 * max(6vh, calc((100vh - 100vw / 2.39) / 2)) - 16px); }
+#kohokohdat { position: fixed; inset: 0; z-index: 40; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#kohokohdat video { width: 100vw; height: min(100vh, calc(100vw / 2.39)); object-fit: cover; }
+#kohokohdat h2 { position: absolute; left: 4vw; bottom: 3vh; margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 5px; text-transform: uppercase; color: #d9d2bd; }
+#kohokohdat p { position: absolute; right: 4vw; bottom: 3vh; margin: 0; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: #6c6a63; }
+
+/* photo mode (src/kuvaus.js) */
+body.kuvaus #elo-teksti, body.kuvaus #elo-vihje, body.kuvaus #elo-kortti, body.kuvaus #loppu { display: none; }
+body.kuvaus canvas#peli { cursor: grab; }
+body.eirajaus #elokuva .palkki { display: none; }
+#kuvaus { position: fixed; inset: 0; pointer-events: none; z-index: 30; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+#kuvaus.valahdys { background: rgba(255, 255, 255, .55); }
+#kuvaus .paneeli { pointer-events: auto; position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 14px; padding: 7px 14px; width: max-content; max-width: calc(100vw - 16px); }
+#kuvaus b { color: #e0583f; letter-spacing: 3px; }
+#kuvaus label { display: flex; align-items: center; gap: 6px; color: var(--himmea); }
+#kuvaus input[type=range] { width: 90px; accent-color: #b9b48a; }
+#kuvaus button { background: transparent; color: var(--teksti); border: 1px solid var(--reuna); font: inherit; font-size: 11px; padding: 3px 9px; cursor: pointer; text-transform: uppercase; }
+#kuvaus button.paa { background: var(--khaki); color: #121310; border-color: var(--khaki); }
+#kuvaus .ilmoitus { width: 100%; text-align: center; font-size: 10px; color: #6c6a63; }

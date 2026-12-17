@@ -1,0 +1,1711 @@
+{
+ "_kuvaus": "Materiaalit, joita peltosaari_ue_meshit.glb käyttää. vari = sRGB-lineaarinen perusväri (RGBA). tekstuuri = tiedosto repossa (textures/), laatta_m = yhden toiston koko metreinä (UV:t ovat metreinä, glb:ssä KHR_texture_transform 1/laatta). hehku = valaisevat pinnat (Kit_Lasi_valo* = valoikkunat: sytytä yöllä).",
+ "materiaalit": {
+  "Ase_Aita_valkoinen": {
+   "vari": [
+    0.86,
+    0.86,
+    0.83,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Ase_Betoni": {
+   "vari": [
+    0.45,
+    0.44,
+    0.42,
+    1.0
+   ],
+   "karheus": 0.95,
+   "metalli": 0.0
+  },
+  "Ase_Lasi_ruskea": {
+   "vari": [
+    0.2,
+    0.09,
+    0.02,
+    1.0
+   ],
+   "karheus": 0.15,
+   "metalli": 0.0
+  },
+  "Ase_Messinki": {
+   "vari": [
+    0.65,
+    0.48,
+    0.15,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 1.0
+  },
+  "Ase_Musta": {
+   "vari": [
+    0.02,
+    0.02,
+    0.022,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Ase_Punainen": {
+   "vari": [
+    0.55,
+    0.03,
+    0.03,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Ase_Puu": {
+   "vari": [
+    0.28,
+    0.16,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Ase_Puu_vaalea": {
+   "vari": [
+    0.62,
+    0.45,
+    0.25,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Ase_Rauta": {
+   "vari": [
+    0.1,
+    0.09,
+    0.085,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.8
+  },
+  "Ase_Ruoste": {
+   "vari": [
+    0.25,
+    0.12,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.3
+  },
+  "Ase_Sininen": {
+   "vari": [
+    0.0,
+    0.2,
+    0.58,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Ase_Teras": {
+   "vari": [
+    0.55,
+    0.56,
+    0.58,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 1.0
+  },
+  "Ase_Valkoinen": {
+   "vari": [
+    0.93,
+    0.93,
+    0.9,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Kit_Aita_harmaa": {
+   "vari": [
+    0.4,
+    0.38,
+    0.35,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Aita_valkoinen": {
+   "vari": [
+    0.86,
+    0.86,
+    0.83,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Kit_Allaspohja": {
+   "vari": [
+    0.18,
+    0.32,
+    0.36,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Kit_Allasvesi": {
+   "vari": [
+    0.12,
+    0.27,
+    0.3,
+    1.0
+   ],
+   "karheus": 0.04,
+   "metalli": 0.0,
+   "lapaisy": 0.3
+  },
+  "Kit_Asfaltti": {
+   "vari": [
+    0.1,
+    0.1,
+    0.105,
+    1.0
+   ],
+   "karheus": 0.75,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Asfaltti.jpg",
+   "laatta_m": [
+    2.0,
+    2.0
+   ]
+  },
+  "Kit_Auto_lasi": {
+   "vari": [
+    0.025,
+    0.035,
+    0.045,
+    1.0
+   ],
+   "karheus": 0.05,
+   "metalli": 0.2
+  },
+  "Kit_Auto_maali_0": {
+   "vari": [
+    0.82,
+    0.82,
+    0.8,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_maali_1": {
+   "vari": [
+    0.82,
+    0.82,
+    0.8,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_maali_2": {
+   "vari": [
+    0.02,
+    0.02,
+    0.022,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_maali_3": {
+   "vari": [
+    0.52,
+    0.53,
+    0.54,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_maali_4": {
+   "vari": [
+    0.52,
+    0.53,
+    0.54,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_maali_5": {
+   "vari": [
+    0.22,
+    0.23,
+    0.24,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_maali_6": {
+   "vari": [
+    0.03,
+    0.06,
+    0.18,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_maali_7": {
+   "vari": [
+    0.33,
+    0.27,
+    0.19,
+    1.0
+   ],
+   "karheus": 0.28,
+   "metalli": 0.55
+  },
+  "Kit_Auto_takavalo": {
+   "vari": [
+    0.6,
+    0.02,
+    0.02,
+    1.0
+   ],
+   "karheus": 0.3,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     0.6,
+     0.02,
+     0.02
+    ],
+    "voima": 0.25
+   }
+  },
+  "Kit_Auto_valo": {
+   "vari": [
+    1.0,
+    0.95,
+    0.85,
+    1.0
+   ],
+   "karheus": 0.2,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     1.0,
+     0.95,
+     0.85
+    ],
+    "voima": 0.3
+   }
+  },
+  "Kit_Betoni_vaalea": {
+   "vari": [
+    0.62,
+    0.57,
+    0.47,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Betoni_vaalea.jpg",
+   "laatta_m": [
+    3.6,
+    2.98
+   ]
+  },
+  "Kit_Betoni_valkoinen": {
+   "vari": [
+    0.8,
+    0.8,
+    0.77,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Kit_Betonikiveys": {
+   "vari": [
+    0.3,
+    0.15,
+    0.13,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0,
+   "tekstuuri": "textures/betonikiveys_foto.jpg",
+   "laatta_m": [
+    1.1,
+    1.1
+   ]
+  },
+  "Kit_Graffiti": {
+   "vari": [
+    0.515,
+    0.505,
+    0.465,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Kit_Havu": {
+   "vari": [
+    0.02,
+    0.0575,
+    0.0225,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Kit_Hiekka": {
+   "vari": [
+    0.7,
+    0.6,
+    0.42,
+    1.0
+   ],
+   "karheus": 1.0,
+   "metalli": 0.0
+  },
+  "Kit_Huopa": {
+   "vari": [
+    0.07,
+    0.07,
+    0.07,
+    1.0
+   ],
+   "karheus": 0.95,
+   "metalli": 0.0
+  },
+  "Kit_Juliste": {
+   "vari": [
+    0.81,
+    0.675,
+    0.501,
+    1.0
+   ],
+   "karheus": 0.35,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "voima": 0.15
+   }
+  },
+  "Kit_Kaide_harmaa": {
+   "vari": [
+    0.4,
+    0.41,
+    0.42,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.6
+  },
+  "Kit_Karmi_valkoinen": {
+   "vari": [
+    0.86,
+    0.86,
+    0.83,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Kasvi": {
+   "vari": [
+    0.08,
+    0.22,
+    0.05,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Katto": {
+   "vari": [
+    0.13,
+    0.13,
+    0.14,
+    1.0
+   ],
+   "karheus": 0.95,
+   "metalli": 0.0
+  },
+  "Kit_Katto_sammal": {
+   "vari": [
+    0.12,
+    0.14,
+    0.07,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Katto_sammal.jpg",
+   "laatta_m": [
+    4.0,
+    4.0
+   ]
+  },
+  "Kit_Koivu_runko": {
+   "vari": [
+    0.45,
+    0.44,
+    0.415,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Kit_Kukka_pinkki": {
+   "vari": [
+    0.85,
+    0.25,
+    0.5,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Kit_Kukka_valkoinen": {
+   "vari": [
+    0.92,
+    0.9,
+    0.88,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Kit_Kukka_violetti": {
+   "vari": [
+    0.42,
+    0.12,
+    0.45,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Kit_Kulta": {
+   "vari": [
+    0.8,
+    0.6,
+    0.2,
+    1.0
+   ],
+   "karheus": 0.3,
+   "metalli": 1.0
+  },
+  "Kit_Kyltti_punainen": {
+   "vari": [
+    0.7,
+    0.05,
+    0.04,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     0.7,
+     0.05,
+     0.04
+    ],
+    "voima": 0.6
+   }
+  },
+  "Kit_Laituri": {
+   "vari": [
+    0.5,
+    0.49,
+    0.47,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Kit_Lamppu": {
+   "vari": [
+    1.0,
+    0.92,
+    0.75,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     1.0,
+     0.85,
+     0.6
+    ],
+    "voima": 4.0
+   }
+  },
+  "Kit_Lasi": {
+   "vari": [
+    0.05,
+    0.08,
+    0.11,
+    1.0
+   ],
+   "karheus": 0.06,
+   "metalli": 0.1
+  },
+  "Kit_Lasi_parveke": {
+   "vari": [
+    0.35,
+    0.42,
+    0.45,
+    1.0
+   ],
+   "karheus": 0.08,
+   "metalli": 0.2
+  },
+  "Kit_Lasi_parveke_sininen": {
+   "vari": [
+    0.09,
+    0.12,
+    0.16,
+    1.0
+   ],
+   "karheus": 0.04,
+   "metalli": 0.5
+  },
+  "Kit_Lasi_parveke_tumma": {
+   "vari": [
+    0.025,
+    0.03,
+    0.035,
+    1.0
+   ],
+   "karheus": 0.05,
+   "metalli": 0.35
+  },
+  "Kit_Lasi_valo": {
+   "vari": [
+    0.05,
+    0.08,
+    0.11,
+    1.0
+   ],
+   "karheus": 0.06,
+   "metalli": 0.1
+  },
+  "Kit_Lasi_valo2": {
+   "vari": [
+    0.05,
+    0.08,
+    0.11,
+    1.0
+   ],
+   "karheus": 0.06,
+   "metalli": 0.1
+  },
+  "Kit_Lauta_vaalea": {
+   "vari": [
+    0.74,
+    0.7,
+    0.62,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Kit_Lava": {
+   "vari": [
+    0.62,
+    0.52,
+    0.36,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Lehvasto_koivu": {
+   "vari": [
+    0.1667,
+    0.2067,
+    0.05,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Kit_Lehvasto_lehti": {
+   "vari": [
+    0.0933,
+    0.1333,
+    0.0267,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Kit_Leikkaus": {
+   "vari": [
+    0.03,
+    0.03,
+    0.035,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Leikki_keltainen": {
+   "vari": [
+    0.9,
+    0.68,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Leikki_punainen": {
+   "vari": [
+    0.75,
+    0.12,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Leikki_vihrea": {
+   "vari": [
+    0.15,
+    0.5,
+    0.15,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Lipputanko": {
+   "vari": [
+    0.9,
+    0.9,
+    0.88,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0
+  },
+  "Kit_Lista_punainen": {
+   "vari": [
+    0.2,
+    0.06,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.4
+  },
+  "Kit_Manty_runko": {
+   "vari": [
+    0.42,
+    0.2,
+    0.09,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Markiisi": {
+   "vari": [
+    0.02,
+    0.02,
+    0.022,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Kit_Merkki_keltainen": {
+   "vari": [
+    0.95,
+    0.72,
+    0.04,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0
+  },
+  "Kit_Merkki_punainen": {
+   "vari": [
+    0.75,
+    0.04,
+    0.04,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0
+  },
+  "Kit_Merkki_sininen": {
+   "vari": [
+    0.0,
+    0.2,
+    0.58,
+    1.0
+   ],
+   "karheus": 0.35,
+   "metalli": 0.0
+  },
+  "Kit_Merkki_valkoinen": {
+   "vari": [
+    0.93,
+    0.93,
+    0.9,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0
+  },
+  "Kit_Metalli_harmaa": {
+   "vari": [
+    0.38,
+    0.39,
+    0.4,
+    1.0
+   ],
+   "karheus": 0.45,
+   "metalli": 0.7
+  },
+  "Kit_Metalli_musta": {
+   "vari": [
+    0.03,
+    0.03,
+    0.035,
+    1.0
+   ],
+   "karheus": 0.45,
+   "metalli": 0.7
+  },
+  "Kit_Metalli_tumma": {
+   "vari": [
+    0.1,
+    0.1,
+    0.11,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.6
+  },
+  "Kit_Metsa": {
+   "vari": [
+    0.06,
+    0.13,
+    0.05,
+    1.0
+   ],
+   "karheus": 1.0,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Metsa.jpg",
+   "laatta_m": [
+    4.0,
+    4.0
+   ]
+  },
+  "Kit_Multa": {
+   "vari": [
+    0.08,
+    0.05,
+    0.03,
+    1.0
+   ],
+   "karheus": 1.0,
+   "metalli": 0.0
+  },
+  "Kit_Muovi_harmaa": {
+   "vari": [
+    0.16,
+    0.17,
+    0.18,
+    1.0
+   ],
+   "karheus": 0.55,
+   "metalli": 0.0
+  },
+  "Kit_Muovi_keltainen": {
+   "vari": [
+    0.75,
+    0.55,
+    0.05,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Muovi_musta": {
+   "vari": [
+    0.03,
+    0.03,
+    0.035,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Muovi_sininen": {
+   "vari": [
+    0.05,
+    0.17,
+    0.45,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Muovi_vihrea": {
+   "vari": [
+    0.06,
+    0.28,
+    0.1,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Muraali": {
+   "vari": [
+    0.565,
+    0.5487,
+    0.5119,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Kit_Naru": {
+   "vari": [
+    0.9,
+    0.9,
+    0.9,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Kit_Nauha_punainen": {
+   "vari": [
+    0.6,
+    0.03,
+    0.03,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Kit_Nayteikkuna": {
+   "vari": [
+    0.1,
+    0.13,
+    0.15,
+    1.0
+   ],
+   "karheus": 0.05,
+   "metalli": 0.2
+  },
+  "Kit_Nurmi": {
+   "vari": [
+    0.12,
+    0.22,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.95,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Nurmi.jpg",
+   "laatta_m": [
+    3.0,
+    3.0
+   ]
+  },
+  "Kit_Oletus": {
+   "vari": [
+    0.5,
+    0.5,
+    0.5,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Otsalauta": {
+   "vari": [
+    0.7,
+    0.66,
+    0.56,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Kit_Ovi_harmaa": {
+   "vari": [
+    0.38,
+    0.39,
+    0.4,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.3
+  },
+  "Kit_Ovi_musta": {
+   "vari": [
+    0.04,
+    0.04,
+    0.045,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.3
+  },
+  "Kit_Paju": {
+   "vari": [
+    0.13,
+    0.16,
+    0.0875,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Kit_Parveke_punainen_vanha": {
+   "vari": [
+    0.3,
+    0.11,
+    0.09,
+    1.0
+   ],
+   "karheus": 0.45,
+   "metalli": 0.3,
+   "tekstuuri": "textures/kit_Kit_Parveke_punainen_vanha.jpg",
+   "laatta_m": [
+    1.2,
+    1.2
+   ]
+  },
+  "Kit_Parveke_punaruskea": {
+   "vari": [
+    0.36,
+    0.12,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Kit_Pelituoli_punainen": {
+   "vari": [
+    0.6,
+    0.03,
+    0.03,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Kit_Pelti": {
+   "vari": [
+    0.45,
+    0.46,
+    0.47,
+    1.0
+   ],
+   "karheus": 0.35,
+   "metalli": 0.8
+  },
+  "Kit_Pensas": {
+   "vari": [
+    0.0833,
+    0.1267,
+    0.0333,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Kit_Pesubetoni_beige": {
+   "vari": [
+    0.36,
+    0.27,
+    0.21,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Pesubetoni_beige.jpg",
+   "laatta_m": [
+    2.0,
+    2.0
+   ]
+  },
+  "Kit_Pesubetoni_tumma": {
+   "vari": [
+    0.2,
+    0.16,
+    0.12,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Pesubetoni_tumma.jpg",
+   "laatta_m": [
+    3.6,
+    2.98
+   ]
+  },
+  "Kit_Poimupelti_keltainen": {
+   "vari": [
+    0.78,
+    0.6,
+    0.22,
+    1.0
+   ],
+   "karheus": 0.45,
+   "metalli": 0.3,
+   "tekstuuri": "textures/kit_Kit_Poimupelti_keltainen.jpg",
+   "laatta_m": [
+    1.2,
+    1.2
+   ]
+  },
+  "Kit_Poimupelti_vihrea": {
+   "vari": [
+    0.07,
+    0.2,
+    0.1,
+    1.0
+   ],
+   "karheus": 0.45,
+   "metalli": 0.3,
+   "tekstuuri": "textures/kit_Kit_Poimupelti_vihrea.jpg",
+   "laatta_m": [
+    1.2,
+    1.2
+   ]
+  },
+  "Kit_Posti_oranssi": {
+   "vari": [
+    0.95,
+    0.38,
+    0.02,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Kit_Puu_ruskea": {
+   "vari": [
+    0.28,
+    0.16,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Kit_Puu_vihrea": {
+   "vari": [
+    0.07,
+    0.14,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Kit_Pylvas_harmaa": {
+   "vari": [
+    0.1,
+    0.1,
+    0.11,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Kit_Pyora_punainen": {
+   "vari": [
+    0.55,
+    0.04,
+    0.03,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.5
+  },
+  "Kit_Pyora_sininen": {
+   "vari": [
+    0.04,
+    0.14,
+    0.45,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.5
+  },
+  "Kit_Pyora_valkoinen": {
+   "vari": [
+    0.8,
+    0.8,
+    0.78,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.3
+  },
+  "Kit_Raide": {
+   "vari": [
+    0.18,
+    0.15,
+    0.13,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.4
+  },
+  "Kit_Rengas": {
+   "vari": [
+    0.02,
+    0.02,
+    0.02,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Runko": {
+   "vari": [
+    0.2,
+    0.13,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Ruoste": {
+   "vari": [
+    0.25,
+    0.12,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.3
+  },
+  "Kit_Ruoste_punainen": {
+   "vari": [
+    0.42,
+    0.18,
+    0.16,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.2
+  },
+  "Kit_Sohva": {
+   "vari": [
+    0.32,
+    0.21,
+    0.15,
+    1.0
+   ],
+   "karheus": 1.0,
+   "metalli": 0.0
+  },
+  "Kit_Sokkeli": {
+   "vari": [
+    0.45,
+    0.44,
+    0.42,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Sora": {
+   "vari": [
+    0.4,
+    0.37,
+    0.33,
+    1.0
+   ],
+   "karheus": 0.95,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Sora.jpg",
+   "laatta_m": [
+    2.0,
+    2.0
+   ]
+  },
+  "Kit_Suihku": {
+   "vari": [
+    0.92,
+    0.96,
+    1.0,
+    1.0
+   ],
+   "karheus": 0.1,
+   "metalli": 0.0,
+   "alfa": 0.55,
+   "hehku": {
+    "vari": [
+     0.92,
+     0.96,
+     1.0
+    ],
+    "voima": 0.4
+   }
+  },
+  "Kit_Teksti_valkoinen": {
+   "vari": [
+    0.95,
+    0.93,
+    0.88,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     0.95,
+     0.93,
+     0.88
+    ],
+    "voima": 1.5
+   }
+  },
+  "Kit_Testi_keltainen": {
+   "vari": [
+    0.9,
+    0.7,
+    0.05,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Testi_punainen": {
+   "vari": [
+    0.85,
+    0.05,
+    0.05,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Kit_Tiemaali": {
+   "vari": [
+    0.88,
+    0.88,
+    0.85,
+    1.0
+   ],
+   "karheus": 0.65,
+   "metalli": 0.0
+  },
+  "Kit_Tiili_oranssi": {
+   "vari": [
+    0.55,
+    0.16,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Tiili_oranssi.jpg",
+   "laatta_m": [
+    2.4,
+    1.9
+   ]
+  },
+  "Kit_Tiili_punainen": {
+   "vari": [
+    0.3,
+    0.085,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Tiili_punainen.jpg",
+   "laatta_m": [
+    2.4,
+    1.9
+   ]
+  },
+  "Kit_Tv": {
+   "vari": [
+    0.06,
+    0.06,
+    0.065,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0
+  },
+  "Kit_Verkko": {
+   "vari": [
+    0.45,
+    0.47,
+    0.48,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.6,
+   "alfa": 0.35
+  },
+  "Kit_Vesi": {
+   "vari": [
+    0.03,
+    0.06,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.03,
+   "metalli": 0.0
+  },
+  "Sisa_hedelma_laari": {
+   "vari": [
+    0.45,
+    0.3,
+    0.16,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Sisa_hihna": {
+   "vari": [
+    0.04,
+    0.04,
+    0.04,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Sisa_huopa": {
+   "vari": [
+    0.05,
+    0.4,
+    0.18,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Sisa_hylly": {
+   "vari": [
+    0.78,
+    0.79,
+    0.8,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.6
+  },
+  "Sisa_kassa": {
+   "vari": [
+    0.18,
+    0.2,
+    0.22,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0
+  },
+  "Sisa_katto": {
+   "vari": [
+    0.8,
+    0.8,
+    0.8,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Sisa_katto_musta": {
+   "vari": [
+    0.03,
+    0.03,
+    0.03,
+    1.0
+   ],
+   "karheus": 0.9,
+   "metalli": 0.0
+  },
+  "Sisa_kylma_lasi": {
+   "vari": [
+    0.75,
+    0.85,
+    0.9,
+    1.0
+   ],
+   "karheus": 0.05,
+   "metalli": 0.0,
+   "lapaisy": 0.9
+  },
+  "Sisa_kylma_valo": {
+   "vari": [
+    0.9,
+    0.96,
+    1.0,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     0.9,
+     0.96,
+     1.0
+    ],
+    "voima": 6.0
+   }
+  },
+  "Sisa_lamppu_lammin": {
+   "vari": [
+    1.0,
+    0.72,
+    0.42,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     1.0,
+     0.72,
+     0.42
+    ],
+    "voima": 12.0
+   }
+  },
+  "Sisa_lattia_laatta": {
+   "vari": [
+    0.62,
+    0.62,
+    0.6,
+    1.0
+   ],
+   "karheus": 0.35,
+   "metalli": 0.0
+  },
+  "Sisa_lattia_puu": {
+   "vari": [
+    0.22,
+    0.13,
+    0.07,
+    1.0
+   ],
+   "karheus": 0.55,
+   "metalli": 0.0
+  },
+  "Sisa_lava": {
+   "vari": [
+    0.15,
+    0.15,
+    0.17,
+    1.0
+   ],
+   "karheus": 0.7,
+   "metalli": 0.0
+  },
+  "Sisa_naytto": {
+   "vari": [
+    0.2,
+    0.45,
+    0.95,
+    1.0
+   ],
+   "karheus": 0.3,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     0.2,
+     0.45,
+     0.95
+    ],
+    "voima": 3.0
+   }
+  },
+  "Sisa_neon_pinkki": {
+   "vari": [
+    1.0,
+    0.15,
+    0.75,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     1.0,
+     0.15,
+     0.75
+    ],
+    "voima": 25.0
+   }
+  },
+  "Sisa_neon_sininen": {
+   "vari": [
+    0.15,
+    0.55,
+    1.0,
+    1.0
+   ],
+   "karheus": 0.4,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     0.15,
+     0.55,
+     1.0
+    ],
+    "voima": 20.0
+   }
+  },
+  "Sisa_paneelivalo": {
+   "vari": [
+    1.0,
+    0.98,
+    0.94,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     1.0,
+     0.98,
+     0.94
+    ],
+    "voima": 8.0
+   }
+  },
+  "Sisa_pullo": {
+   "vari": [
+    0.5,
+    0.5,
+    0.5,
+    1.0
+   ],
+   "karheus": 0.15,
+   "metalli": 0.0,
+   "hehku": {
+    "vari": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "voima": 1.5
+   }
+  },
+  "Sisa_punainen": {
+   "vari": [
+    0.75,
+    0.08,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.5,
+   "metalli": 0.0
+  },
+  "Sisa_seina_tumma": {
+   "vari": [
+    0.12,
+    0.1,
+    0.1,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0
+  },
+  "Sisa_seina_valk": {
+   "vari": [
+    0.86,
+    0.86,
+    0.84,
+    1.0
+   ],
+   "karheus": 0.8,
+   "metalli": 0.0
+  },
+  "Sisa_teras": {
+   "vari": [
+    0.7,
+    0.7,
+    0.72,
+    1.0
+   ],
+   "karheus": 0.25,
+   "metalli": 1.0
+  },
+  "Sisa_tikka": {
+   "vari": [
+    0.1,
+    0.1,
+    0.1,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Sisa_tiski": {
+   "vari": [
+    0.3,
+    0.17,
+    0.08,
+    1.0
+   ],
+   "karheus": 0.35,
+   "metalli": 0.0
+  },
+  "Sisa_tuoli": {
+   "vari": [
+    0.06,
+    0.06,
+    0.06,
+    1.0
+   ],
+   "karheus": 0.6,
+   "metalli": 0.0
+  },
+  "Sisa_tuote": {
+   "vari": [
+    0.5,
+    0.5,
+    0.5,
+    1.0
+   ],
+   "karheus": 0.55,
+   "metalli": 0.0
+  }
+ }
+}

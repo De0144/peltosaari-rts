@@ -1,0 +1,4445 @@
+{
+ "_kuvaus": "Peltosaari-RTS V2-äänet (16.12.2026 yöllä, sessio rts-aanet-v2). Promptit ja miksausohjeet: PROMPTIT_V2.json, perustelut: AANISUUNNITTELU.md. Tiedostot rts/aanet/v2/<avain>_<n>.mp3.",
+ "flow_id": "S3sQkIryJyT2vgkgc3zj",
+ "malli": "eleven_text_to_sound_v3",
+ "krediitit": 9232,
+ "aanet": {
+  "klikki": {
+   "kerros": "ui",
+   "prompti": "Short muted click of a rugged military radio push button, dry, close-mic",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "EbqYrczH4LM3uPtGZG8B",
+   "generoinnit": [
+    "IHaitiJKSAINPMwaG3mu",
+    "CO9UXveZLfx9hFsdHqmW",
+    "WKtIyn5CZD7sMbHoMnUd",
+    "8eKEA3nLburbSATySzR8"
+   ],
+   "tiedostot": [
+    "v2/klikki_1",
+    "v2/klikki_2",
+    "v2/klikki_3",
+    "v2/klikki_4"
+   ],
+   "krediitit": 12
+  },
+  "vaunu_moottori": {
+   "kerros": "vaunu/tyhjakaynti",
+   "prompti": "Tank diesel engine idling: heavy low rumbling chug with a metallic rattle, steady, close, no music.",
+   "duration_seconds": 8.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "Ac5N6ynOr97cWATAM1m0",
+   "generoinnit": [
+    "iCvDmCgAxrcFCTtaKEsO",
+    "i4Qq9hzKl4HIEG0ZwuIH"
+   ],
+   "tiedostot": [
+    "v2/vaunu_moottori_1",
+    "v2/vaunu_moottori_2"
+   ],
+   "krediitit": 80,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "vaunu_ajo": {
+   "kerros": "vaunu/ajo",
+   "prompti": "Tank diesel engine under load while driving: deep growling roar with a turbine-like whine, steady, close, no tracks.",
+   "duration_seconds": 8.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "A07EqFrlPID5TwreLppH",
+   "generoinnit": [
+    "7eNS1gg4QInmiYcEmyAp",
+    "q0NDYYBJgWl9LdeD4Adz"
+   ],
+   "tiedostot": [
+    "v2/vaunu_ajo_1",
+    "v2/vaunu_ajo_2"
+   ],
+   "krediitit": 80,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "vaunu_telat": {
+   "kerros": "vaunu/telat",
+   "prompti": "Tank tracks rolling on asphalt: rhythmic squealing and clanking of steel track links, steady, close, no engine.",
+   "duration_seconds": 6.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "awvzHF2G3oupSvgYPw2q",
+   "generoinnit": [
+    "OCc6dQwWk1f4BhTucdlm",
+    "W5SVwA1fZOCN3Nn6Gagt"
+   ],
+   "tiedostot": [
+    "v2/vaunu_telat_1",
+    "v2/vaunu_telat_2"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "vaunu_torni": {
+   "kerros": "vaunu/torni",
+   "prompti": "Tank turret rotating: steady electric servo whine with a low gear grind, close.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "jancRxU87NCHWdWeaa9y",
+   "generoinnit": [
+    "qmT5B3ECOEO23IIz2ujr",
+    "yLylTjqY2z2Ao3XpE8NW"
+   ],
+   "tiedostot": [
+    "v2/vaunu_torni_1",
+    "v2/vaunu_torni_2"
+   ],
+   "krediitit": 30,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "vaunu_tuho": {
+   "kerros": "vaunu/tuho",
+   "prompti": "Tank hull exploding from inside: violent blast muffled by thick steel, heavy metallic clang of the turret lifting and crashing down, ringing steel.",
+   "duration_seconds": 5.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "Q0ddGDJ4nVvSZggj7QT5",
+   "generoinnit": [
+    "Qnen5bzltecHvqC7cARq",
+    "9PkzZeJps01RFxbFYQ4E",
+    "r0hEd4GgjpZiH1J8UgtY",
+    "ex7WeGhtbNzgAABnG0zf"
+   ],
+   "tiedostot": [
+    "v2/vaunu_tuho_1",
+    "v2/vaunu_tuho_2",
+    "v2/vaunu_tuho_3",
+    "v2/vaunu_tuho_4"
+   ],
+   "krediitit": 100,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "vaunu_kypsyy": {
+   "kerros": "vaunu/kypsyminen",
+   "prompti": "Ammunition cooking off inside a burning tank: irregular muffled bangs and pops, metallic rattles, crackling fire inside a steel hull.",
+   "duration_seconds": 8.0,
+   "prompt_influence": 0.5,
+   "loop": false,
+   "node_id": "0mHQtTgjk4YfmfWUKJim",
+   "generoinnit": [
+    "53atgkjRl1iCAF4f5Myz",
+    "8CgPy25GVNZ12Zkjk5Z7"
+   ],
+   "tiedostot": [
+    "v2/vaunu_kypsyy_1",
+    "v2/vaunu_kypsyy_2"
+   ],
+   "krediitit": 80,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "jyrays_puu": {
+   "kerros": "jyrays/puu",
+   "prompti": "Heavy tank track crushing a wooden fence: boards splintering and snapping under a crunching steel weight, close.",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "j15mVJU4rJagMPKzyFoi",
+   "generoinnit": [
+    "gFIRR73B9IbJ8b7wUF6A",
+    "fhL5yb2MdHPqgTDQv6Dg",
+    "rXf5B7Irr0JQbrji5nFV",
+    "U54EwLxRTT8NzY0ZcpYT"
+   ],
+   "tiedostot": [
+    "v2/jyrays_puu_1",
+    "v2/jyrays_puu_2",
+    "v2/jyrays_puu_3",
+    "v2/jyrays_puu_4"
+   ],
+   "krediitit": 32,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "jyrays_metalli": {
+   "kerros": "jyrays/metalli",
+   "prompti": "Heavy tank crushing a bicycle and a metal bench: bending steel, crumpling tubes, scraping crunch on asphalt, close.",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "IdoT0INYYaaiySipKwa1",
+   "generoinnit": [
+    "Ssw86pv5y0cZOOfhzPy4",
+    "kD12WWk5Uvyc0vfZDk1G",
+    "nUYJjzpIUrjl39hNzvfQ",
+    "IhEiQXoracRUNPV90YGM"
+   ],
+   "tiedostot": [
+    "v2/jyrays_metalli_1",
+    "v2/jyrays_metalli_2",
+    "v2/jyrays_metalli_3",
+    "v2/jyrays_metalli_4"
+   ],
+   "krediitit": 32,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "kranaatti_sokka": {
+   "kerros": "kasikranaatti/sokka",
+   "prompti": "Hand grenade pin pulled and the safety lever springing off: small metallic click and a sharp ping, close-mic.",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "t2tOcdtCyEl1ViHMMOft",
+   "generoinnit": [
+    "mykJ9paD7EtL9Qp73ooj",
+    "4ZAqPPmSbeyrptGyj6Aw",
+    "07fe6ESl7n3G9x6mD78O",
+    "h1OGwehLjrpBt7FrlpQy"
+   ],
+   "tiedostot": [
+    "v2/kranaatti_sokka_1",
+    "v2/kranaatti_sokka_2",
+    "v2/kranaatti_sokka_3",
+    "v2/kranaatti_sokka_4"
+   ],
+   "krediitit": 12,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "kranaatti_kolahdus": {
+   "kerros": "kasikranaatti/kolahdus",
+   "prompti": "Hand grenade landing on asphalt: heavy metallic clunk and a short rolling rattle, close.",
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "fJ3nizNFCBX7yPN7aDD7",
+   "generoinnit": [
+    "XrE3fTi7RRrd8kMfmDQP",
+    "frrT0fDZD0P88jgotSqs",
+    "88JuYmRZ6RzTwJjnzI5f",
+    "NJvR0Ib92uTlvkTn8yNC"
+   ],
+   "tiedostot": [
+    "v2/kranaatti_kolahdus_1",
+    "v2/kranaatti_kolahdus_2",
+    "v2/kranaatti_kolahdus_3",
+    "v2/kranaatti_kolahdus_4"
+   ],
+   "krediitit": 16,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "pinta_asfaltti": {
+   "kerros": "pinta/asfaltti",
+   "prompti": "Chunks of asphalt and gravel raining down onto a paved street after a blast, hard pattering and skittering, close, no explosion.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "qvYyXpu8OSsEfkHgwoGp",
+   "generoinnit": [
+    "kya4ZYS0exAmsgA8Kw2H",
+    "X5C6pwumJGuAA935GJIL",
+    "qDsmnoNGO96pplTwb0FF",
+    "U82uzF1VGcw2qh35fPQy"
+   ],
+   "tiedostot": [
+    "v2/pinta_asfaltti_1",
+    "v2/pinta_asfaltti_2",
+    "v2/pinta_asfaltti_3",
+    "v2/pinta_asfaltti_4"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "pinta_nurmi": {
+   "kerros": "pinta/nurmi",
+   "prompti": "Clods of earth and turf thudding down onto grass after a blast, soft heavy thumps and pattering soil, close, no explosion.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "2cM94ACcSdfH2xNZGPWl",
+   "generoinnit": [
+    "9lBwLAfbkfqjhtONq3Z1",
+    "Zfoyy73HNBa8wXX1oRTQ",
+    "OUhv3a4bEpyUcbZ10sFX",
+    "IxOUXYCZT6SpSCMSRjpL"
+   ],
+   "tiedostot": [
+    "v2/pinta_nurmi_1",
+    "v2/pinta_nurmi_2",
+    "v2/pinta_nurmi_3",
+    "v2/pinta_nurmi_4"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "pinta_sora": {
+   "kerros": "pinta/sora",
+   "prompti": "Sand and gravel showering down onto a dirt yard after a blast, hissing grainy patter, close, no explosion.",
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "9pZNlLfwXifDgOkNYvWD",
+   "generoinnit": [
+    "pkQGiyzkyFL5siasUf1l",
+    "iTnW0ZhkvnmXofRhyNxI",
+    "WNPNbB74wzCcy247Rvj5",
+    "xBNQ2ZRujfwx4GrkpApL"
+   ],
+   "tiedostot": [
+    "v2/pinta_sora_1",
+    "v2/pinta_sora_2",
+    "v2/pinta_sora_3",
+    "v2/pinta_sora_4"
+   ],
+   "krediitit": 52,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "seina_betoni": {
+   "kerros": "seina/betoni",
+   "prompti": "Concrete wall blasted open: heavy chunks breaking off and crashing onto pavement, crumbling grit, close, no explosion.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "iTGRy6OA176vNFKo2BPg",
+   "generoinnit": [
+    "VLaY2AzsVuJevpU2eSi4",
+    "CX1SJtOu0Fft0JyGHDBB",
+    "573WkBWhu1yhkb5NvEop",
+    "lmHX1QxjfaYEow341LVK"
+   ],
+   "tiedostot": [
+    "v2/seina_betoni_1",
+    "v2/seina_betoni_2",
+    "v2/seina_betoni_3",
+    "v2/seina_betoni_4"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "seina_tiili": {
+   "kerros": "seina/tiili",
+   "prompti": "Brick wall blasted open: bricks cracking loose and tumbling onto pavement, clattering, crumbling mortar, close, no explosion.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "lr2H9dCfaFFx5dwoyN0o",
+   "generoinnit": [
+    "sk96WUocWMb3Mm88Mud0",
+    "OwvzNfGiSM8c4opnWqI7",
+    "JE17ltfddXcChX9S767C",
+    "LZ5BGUnQ9tOPe1ZmcZV9"
+   ],
+   "tiedostot": [
+    "v2/seina_tiili_1",
+    "v2/seina_tiili_2",
+    "v2/seina_tiili_3",
+    "v2/seina_tiili_4"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "seina_pelti": {
+   "kerros": "seina/pelti",
+   "prompti": "Corrugated sheet metal wall torn apart: tearing, buckling metal with rattling and a ringing clang, close, no explosion.",
+   "duration_seconds": 2.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "tHGkAQVnWTU9jKaAArZO",
+   "generoinnit": [
+    "UY7aYJZM9bvv119uGeVR",
+    "QpmIUMMFK3pRzHT0PKBF",
+    "bjB2pWqMTCzCttJy98jv",
+    "sikbyS4v7tD2GhJavcMw"
+   ],
+   "tiedostot": [
+    "v2/seina_pelti_1",
+    "v2/seina_pelti_2",
+    "v2/seina_pelti_3",
+    "v2/seina_pelti_4"
+   ],
+   "krediitit": 40,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "seina_rapina": {
+   "kerros": "seina/rapina",
+   "prompti": "Fine concrete grit and small pebbles trickling down a wall onto pavement, soft continuous patter, close.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.5,
+   "loop": false,
+   "node_id": "1wL9Q9jaNAZPMcBz23Tc",
+   "generoinnit": [
+    "zqqNUMmkvX5FRZxmvlpA",
+    "z6Ox6S0pG3V7KhQlraco",
+    "lChZvUh59AqbkYDmLW31",
+    "C9cUkao13h8329NRv0Xc"
+   ],
+   "tiedostot": [
+    "v2/seina_rapina_1",
+    "v2/seina_rapina_2",
+    "v2/seina_rapina_3",
+    "v2/seina_rapina_4"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "lasi": {
+   "kerros": "lasi/rikkoutuu",
+   "prompti": "Large apartment window shattering: sharp crack, glass bursting, shards falling and smashing onto pavement, close.",
+   "duration_seconds": 2.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "65P5eiloVn2PxweWjbjn",
+   "generoinnit": [
+    "JsCHMSYUkfiCBt8WT5fF",
+    "wh81BTieQmbd5Y7kfQ4S",
+    "WCJpmqyZrTlwJwA0zHJE",
+    "4N4qga8g2Kw5cKDmVjie"
+   ],
+   "tiedostot": [
+    "v2/lasi_1",
+    "v2/lasi_2",
+    "v2/lasi_3",
+    "v2/lasi_4"
+   ],
+   "krediitit": 40,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "lasi_paineaalto": {
+   "kerros": "lasi/paineaalto",
+   "prompti": "Many windows of an apartment building blowing out at once from a blast wave, cascading glass bursts and shards raining onto asphalt, medium distance.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "axn3QrXxV1Pv5VeXzZf7",
+   "generoinnit": [
+    "UxVuao8lJt8yHFlwzrL4",
+    "8rqIASRm3iFcn5Zpfl1t",
+    "ZWQLtElIbZdPydHkN3va",
+    "oDcInFQttNPDsKnaWx7f"
+   ],
+   "tiedostot": [
+    "v2/lasi_paineaalto_1",
+    "v2/lasi_paineaalto_2",
+    "v2/lasi_paineaalto_3",
+    "v2/lasi_paineaalto_4"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "lasi_kilina": {
+   "kerros": "lasi/kilina",
+   "prompti": "Small glass shards tinkling and skittering on asphalt, a few late pieces falling, close and quiet.",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5,
+   "loop": false,
+   "node_id": "V8DFt3XMOaKXEpPmkZwP",
+   "generoinnit": [
+    "kgOH9co6QPHCrmttftJl",
+    "CeDZzVaycIR9wtzHpUvB",
+    "Zm4mehhjguJ26ymgig78",
+    "qv3UGWWZ6Y5L3CpaRC6b"
+   ],
+   "tiedostot": [
+    "v2/lasi_kilina_1",
+    "v2/lasi_kilina_2",
+    "v2/lasi_kilina_3",
+    "v2/lasi_kilina_4"
+   ],
+   "krediitit": 32,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "ikkunat_helisee": {
+   "kerros": "ikkunat_helisee/perus",
+   "prompti": "Old window panes and metal balcony railings rattling and buzzing briefly from a distant blast wave, close, no explosion.",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "2g3eE73gHheRc98sTMVm",
+   "generoinnit": [
+    "pTzcwstRnkHGKommnYRC",
+    "LwZ6dQpTW7W5ldqDplKM",
+    "xWUgqzHsoVE5x7zUVbN5",
+    "Z7rp4M7ySmu0Crh2n92W"
+   ],
+   "tiedostot": [
+    "v2/ikkunat_helisee_1",
+    "v2/ikkunat_helisee_2",
+    "v2/ikkunat_helisee_3",
+    "v2/ikkunat_helisee_4"
+   ],
+   "krediitit": 32,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "sirpaleet": {
+   "kerros": "sirpaleet/perus",
+   "prompti": "Shrapnel fragments whizzing past and smacking into concrete and asphalt, quick buzzing zips and impacts, close, no explosion.",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "TbELG403vk9n69BO2lW6",
+   "generoinnit": [
+    "JPUU7l8E6o9XApID4yyH",
+    "tgDIsFY1ih5Y0ROIfYGf",
+    "zaOnRkBigkr2mkVBaY05",
+    "vzeFDMbtSgqOiwuZoo0A"
+   ],
+   "tiedostot": [
+    "v2/sirpaleet_1",
+    "v2/sirpaleet_2",
+    "v2/sirpaleet_3",
+    "v2/sirpaleet_4"
+   ],
+   "krediitit": 20,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "savu": {
+   "kerros": "savu/pop",
+   "prompti": "Smoke grenade igniting: a soft hollow pop and the first burst of hissing, close, no explosion.",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "37cFrJFUQ4fDGnH7hpQm",
+   "generoinnit": [
+    "cX7CBTPPjADbguQhsZjV",
+    "gsmJc9TRzksvs9IgRcny",
+    "hS60pMdLdSIDYz1J3b0f",
+    "Ud6mKJOMvwFFz4OAOlkF"
+   ],
+   "tiedostot": [
+    "v2/savu_1",
+    "v2/savu_2",
+    "v2/savu_3",
+    "v2/savu_4"
+   ],
+   "krediitit": 20,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "savu_suhina": {
+   "kerros": "savu/suhina",
+   "prompti": "Smoke grenade canister hissing steadily on the ground: harsh continuous gas spray with slight sputtering, close.",
+   "duration_seconds": 6.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "PmL68LDMxjFPePMBPQLK",
+   "generoinnit": [
+    "YdPmKAzYROvTdXDpCkWK",
+    "oRxRfAD70EAIFU55dcBc"
+   ],
+   "tiedostot": [
+    "v2/savu_suhina_1",
+    "v2/savu_suhina_2"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "savu_ilmaraja": {
+   "kerros": "savu/ilmaraja",
+   "prompti": "Smoke shell bursting in the air: a soft muffled pop overhead, then small metal canisters thudding onto the ground.",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "v41eKcgfG2dHlZM6M3YS",
+   "generoinnit": [
+    "FV7EkY1lkHrbJxU4Eg8T",
+    "Vx5c1WiHdms0pEU17xM8",
+    "OeYLVe0aSTINv4xVoekZ",
+    "313F1v3grJg8uIxsgJdC"
+   ],
+   "tiedostot": [
+    "v2/savu_ilmaraja_1",
+    "v2/savu_ilmaraja_2",
+    "v2/savu_ilmaraja_3",
+    "v2/savu_ilmaraja_4"
+   ],
+   "krediitit": 32,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "romu": {
+   "kerros": "auto/romu_isku",
+   "prompti": "Car body slamming down onto asphalt after being thrown: heavy metal crunch, scraping, glass and plastic shattering, close.",
+   "duration_seconds": 2.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "IyAEYYwfvrgiicg0bMnS",
+   "generoinnit": [
+    "escT6MSVCFl6NrZXvCkt",
+    "oDqrJYQYj1UExfsxOlvM",
+    "mysuSfVdK8N0zehfH9D2",
+    "hPFbE1GPEqzhpWXfTodW"
+   ],
+   "tiedostot": [
+    "v2/romu_1",
+    "v2/romu_2",
+    "v2/romu_3",
+    "v2/romu_4"
+   ],
+   "krediitit": 40,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "auto_tankki": {
+   "kerros": "auto/tankki",
+   "prompti": "Car fuel tank igniting: a deep rushing whoomph of burning petrol with a roaring gust, close, no blast crack.",
+   "duration_seconds": 3.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "1uJlCBCrWK6itO8CA1Th",
+   "generoinnit": [
+    "MnPy6FrDrfizetyqsDPK",
+    "6w8otKDw2MiOmEgJCUtZ",
+    "RtTNFfcznmkNBiNPT0U9",
+    "qMOUEFsn4rPSJmKE8Pf0"
+   ],
+   "tiedostot": [
+    "v2/auto_tankki_1",
+    "v2/auto_tankki_2",
+    "v2/auto_tankki_3",
+    "v2/auto_tankki_4"
+   ],
+   "krediitit": 60,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "autohalytin": {
+   "kerros": "auto/halytin",
+   "prompti": "Car alarm siren wailing outdoors in a parking lot, harsh electronic whooping pattern, close, dry",
+   "duration_seconds": 6.0,
+   "prompt_influence": 0.5,
+   "loop": true,
+   "node_id": "pFNXTBRhYGdXZUztOBlI",
+   "generoinnit": [
+    "Wfze0PVLbu0ifcG0TwFo",
+    "vY8Xg3iaoUXzLZPj2ZwD",
+    "xiUHnLJn33ojY81g7Pgz",
+    "EgVRJ6Gh9nq8KDHlzW1u"
+   ],
+   "tiedostot": [
+    "v2/autohalytin_1",
+    "v2/autohalytin_2",
+    "v2/autohalytin_3",
+    "v2/autohalytin_4"
+   ],
+   "krediitit": 120,
+   "lahde": "B:n prompti muokattuna kuivaksi"
+  },
+  "palo": {
+   "kerros": "palo/lahi",
+   "prompti": "Fire burning inside a gutted concrete apartment, close: crackling flames, popping, roaring draft through broken windows, steady.",
+   "duration_seconds": 10.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "4iIIZx01N6QbnZCbeiPh",
+   "generoinnit": [
+    "VrnYR6pghT5w3qYQfmKL",
+    "AFHfxTF4h26r1HAm8WSp"
+   ],
+   "tiedostot": [
+    "v2/palo_1",
+    "v2/palo_2"
+   ],
+   "krediitit": 100,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "palo_kauko": {
+   "kerros": "palo/kauko",
+   "prompti": "Large building fire heard from 150 meters away: deep steady roar of flames with low rumbling and occasional crackles, echoing between apartment blocks.",
+   "duration_seconds": 10.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "MizpAUpz3faHecf7qMDN",
+   "generoinnit": [
+    "vQ2GpJovstGweikpPog1",
+    "v6XQ4MY0SoHfABIhUtsm"
+   ],
+   "tiedostot": [
+    "v2/palo_kauko_1",
+    "v2/palo_kauko_2"
+   ],
+   "krediitit": 100,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "palo_poksahdus": {
+   "kerros": "palo/poksahdus",
+   "prompti": "Window glass cracking and popping from heat in a burning building: sharp snap and falling shards, close.",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "jbIHo5A2XGW0wOnIyEfk",
+   "generoinnit": [
+    "GYaoD0B6OOTH4kQJDfvW",
+    "ozcoYr45gdD43CrVFxPn",
+    "k1zAqBrhgMmtTuQGkCpW",
+    "8Pq9hPee2W2O3C0LApG1"
+   ],
+   "tiedostot": [
+    "v2/palo_poksahdus_1",
+    "v2/palo_poksahdus_2",
+    "v2/palo_poksahdus_3",
+    "v2/palo_poksahdus_4"
+   ],
+   "krediitit": 20,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "kytee": {
+   "kerros": "palo/kytee",
+   "prompti": "Smoldering rubble after a fire: quiet ticking embers, faint hiss, small crackles and settling debris, close.",
+   "duration_seconds": 8.0,
+   "prompt_influence": 0.4,
+   "loop": true,
+   "node_id": "scgzBVeQ3wXU81KaKJWA",
+   "generoinnit": [
+    "NSvs1yvib3xb7dXUYTnZ",
+    "gP2niLSNapim5bjd46QU"
+   ],
+   "tiedostot": [
+    "v2/kytee_1",
+    "v2/kytee_2"
+   ],
+   "krediitit": 80,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "betoni_pala": {
+   "kerros": "betoni_pala/pieni",
+   "prompti": "Small chunk of concrete dropping onto asphalt: a single hard knock with a short gritty skitter, close.",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "Z6Jdw4m6dwvSQyCjxdh8",
+   "generoinnit": [
+    "hhfTVhxrm0ZdpLu7GGRP",
+    "a6Obb4PUMDMQ0pvfwkVP",
+    "agw14mKT6Xebwqs0LHZc",
+    "svUHN7LUNFBlUVIKm5Mi"
+   ],
+   "tiedostot": [
+    "v2/betoni_pala_1",
+    "v2/betoni_pala_2",
+    "v2/betoni_pala_3",
+    "v2/betoni_pala_4"
+   ],
+   "krediitit": 12,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "betoni_pala_iso": {
+   "kerros": "betoni_pala/iso",
+   "prompti": "Heavy slab of concrete crashing onto pavement: deep thud with cracking and crumbling grit, close.",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "4ZEUBRUToldNAJHUVWis",
+   "generoinnit": [
+    "2IKCKp1AmPxKutdqUSZO",
+    "Op6B4JSFP9MtbpbLHduB",
+    "seNclxYtAlK8NAndhl0O",
+    "scjfgGIdBWSCM4qKVCvo"
+   ],
+   "tiedostot": [
+    "v2/betoni_pala_iso_1",
+    "v2/betoni_pala_iso_2",
+    "v2/betoni_pala_iso_3",
+    "v2/betoni_pala_iso_4"
+   ],
+   "krediitit": 20,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "puu_kaatuu": {
+   "kerros": "puu/ratisee",
+   "prompti": "Birch tree trunk cracking and splintering as it starts to fall: loud woody snap and tearing fibers, close.",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "khrbpmCGLyAErvjvwLnm",
+   "generoinnit": [
+    "nxnLghJQHbk9yO5pnzl3",
+    "GmOfpQQXIVZhq4PjOuZT",
+    "F6p8cB26uXOS0wkfiC5x",
+    "1kU0kTRMwJEGEqKWRERX"
+   ],
+   "tiedostot": [
+    "v2/puu_kaatuu_1",
+    "v2/puu_kaatuu_2",
+    "v2/puu_kaatuu_3",
+    "v2/puu_kaatuu_4"
+   ],
+   "krediitit": 32,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "puu_isku": {
+   "kerros": "puu/iskee_maahan",
+   "prompti": "Tree crown crashing onto the ground: heavy whoosh of leaves, branches snapping and a deep thud, close.",
+   "duration_seconds": 2.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "Pm485gDdokdQP5saaGUM",
+   "generoinnit": [
+    "5wn7Mxq82LC39MucUCrZ",
+    "S3YqBqFongU9Bz5nGxCy",
+    "M3kohdsDTlYheeOuAqvS",
+    "DO4IfTxagJxRDvUeKCUn"
+   ],
+   "tiedostot": [
+    "v2/puu_isku_1",
+    "v2/puu_isku_2",
+    "v2/puu_isku_3",
+    "v2/puu_isku_4"
+   ],
+   "krediitit": 40,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "puu_lehdet": {
+   "kerros": "puu/lehdet",
+   "prompti": "Leafy birch branches swishing and rustling violently through the air, close, no impact.",
+   "duration_seconds": 2.0,
+   "prompt_influence": 0.5,
+   "loop": false,
+   "node_id": "9PQNRX1qg4jCypnQKTUn",
+   "generoinnit": [
+    "6fD1H2xn3JaROHKsthL5",
+    "R4wYFJklVEAlUgbBpvnV",
+    "twfHUXvOiyK7pTIOcP7R",
+    "gzbFPFbvywnKzJqxXh5j"
+   ],
+   "tiedostot": [
+    "v2/puu_lehdet_1",
+    "v2/puu_lehdet_2",
+    "v2/puu_lehdet_3",
+    "v2/puu_lehdet_4"
+   ],
+   "krediitit": 40,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "ruumis": {
+   "kerros": "ruumis/putoaa",
+   "prompti": "Soldier collapsing onto pavement: dull body thud with gear and rifle clattering, close, no voice.",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "KZ7jcW9W9kHYk73rJpY8",
+   "generoinnit": [
+    "31EPrr4ZxRQuT63ImXoc",
+    "B5ywVgpXk4U7xotMVL6h",
+    "OMaCOE4dcd2VchcsOTha",
+    "Jm4HBRzFOtVwdYAz83t9"
+   ],
+   "tiedostot": [
+    "v2/ruumis_1",
+    "v2/ruumis_2",
+    "v2/ruumis_3",
+    "v2/ruumis_4"
+   ],
+   "krediitit": 20,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "ruumis_lentaa": {
+   "kerros": "ruumis/lentaa",
+   "prompti": "Body thrown by a blast slamming hard onto the ground: heavy thud and rattling gear, close, no voice.",
+   "duration_seconds": 1.0,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "FZlcG90hUdyCrEbYINNY",
+   "generoinnit": [
+    "Ru4f6RbteFkTuKXPz6pC",
+    "15KburuOiFIkNSclhhWz",
+    "zkTYfcDuPrelTPfPT0Hj",
+    "4JGHibl4RjpYJYYftpEJ"
+   ],
+   "tiedostot": [
+    "v2/ruumis_lentaa_1",
+    "v2/ruumis_lentaa_2",
+    "v2/ruumis_lentaa_3",
+    "v2/ruumis_lentaa_4"
+   ],
+   "krediitit": 20,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "radio": {
+   "kerros": "radio/kuittaus",
+   "prompti": "Military radio squelch: two short static breaks with a click and a brief crackle, no voice.",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "o0Ng8MWMqCtTRfzmROP4",
+   "generoinnit": [
+    "JGCJl9KeocCjcpcnSFRk",
+    "iUntjNOvaTDQMAUUkhAk",
+    "kPHyg6cho56h1YHlb8gK",
+    "LYiRiPTrJeRyuiypqtJO"
+   ],
+   "tiedostot": [
+    "v2/radio_1",
+    "v2/radio_2",
+    "v2/radio_3",
+    "v2/radio_4"
+   ],
+   "krediitit": 24,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "radio_hairio": {
+   "kerros": "radio/hairio",
+   "prompti": "Harsh distorted radio static burst with crackling interference and an abrupt cut, no voice.",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "BQnupMcXlyHDfLiBw9HR",
+   "generoinnit": [
+    "LA6CR4RgeLPBlhUvVbdz",
+    "wVnptEMvUcLxYCQm4D0o",
+    "1wH2cE9352ZKCbedUmLC",
+    "2tWTaqvAktGp77xgwGBn"
+   ],
+   "tiedostot": [
+    "v2/radio_hairio_1",
+    "v2/radio_hairio_2",
+    "v2/radio_hairio_3",
+    "v2/radio_hairio_4"
+   ],
+   "krediitit": 32,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "radio_halytys": {
+   "kerros": "radio/halytys",
+   "prompti": "Rapid repeated military radio squelch breaks with urgent bursts of static, no voice.",
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.6,
+   "loop": false,
+   "node_id": "yo6IqQvg9cvpFiCOya6p",
+   "generoinnit": [
+    "tctfIZ1CxGrWz4JCPTrt",
+    "V7AfHjqP0I2wVtQFh5LK",
+    "iPb6vG5Kv1cVHCLSsNwe",
+    "APjP2fYCOAnXAGSzriQC"
+   ],
+   "tiedostot": [
+    "v2/radio_halytys_1",
+    "v2/radio_halytys_2",
+    "v2/radio_halytys_3",
+    "v2/radio_halytys_4"
+   ],
+   "krediitit": 52,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "koira": {
+   "kerros": "ymparisto/koira_kaukana",
+   "prompti": "Dog barking frantically far away between apartment blocks, echoing off concrete walls.",
+   "duration_seconds": 4.0,
+   "prompt_influence": 0.5,
+   "loop": false,
+   "node_id": "ukkdw93XQrUZ7DYnzv7d",
+   "generoinnit": [
+    "wO1erdd98CM8nCSHV58k",
+    "z1ngBRyD8GVFdI5yUzz3",
+    "S6tmq9ek5uG4ZWgB1jNh",
+    "zTP3xU39nb4OVHonbTCs"
+   ],
+   "tiedostot": [
+    "v2/koira_1",
+    "v2/koira_2",
+    "v2/koira_3",
+    "v2/koira_4"
+   ],
+   "krediitit": 80,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "sireeni": {
+   "kerros": "ymparisto/sireeni_kaukana",
+   "prompti": "Distant air raid siren wailing, slowly rising and falling, echoing over a town, no music.",
+   "duration_seconds": 12.0,
+   "prompt_influence": 0.5,
+   "loop": true,
+   "node_id": "nwwPEKGzo7fEMeM588Hv",
+   "generoinnit": [
+    "Kcg9skVUPYo82rCLmsUP",
+    "Feh1aFZGO4UmTzX4sDp3"
+   ],
+   "tiedostot": [
+    "v2/sireeni_1",
+    "v2/sireeni_2"
+   ],
+   "krediitit": 120,
+   "lahde": "suunnitelma B:n prompti (B_promptit.json)"
+  },
+  "rk_runko_lahi": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "XDUySBKIwXkMupT8PSoe",
+     "krediitit": 20,
+     "prompti": "One AKM rifle shot, close-mic at the shooter in an open field: hard harsh muzzle blast with a gritty mid-range bark and a short chest thump, tight and dry, very short decay, a single transient.",
+     "kesto": 0.9,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "7D8gQsy62mvFZ7bhCFNH",
+       "session_id": "AEEt7Ht1wryugfUysh3f",
+       "tiedosto": "v2/rk_runko_lahi_1.mp3"
+      },
+      {
+       "generation_id": "zSaSgmVXgr4iJR3t9VdR",
+       "session_id": "PlURqpZBU2OT9TEgJ7JL",
+       "tiedosto": "v2/rk_runko_lahi_2.mp3"
+      },
+      {
+       "generation_id": "SxkYMkYGgO3hCW0NuEOE",
+       "session_id": "4aVY8aiDvp3BsmRSghlN",
+       "tiedosto": "v2/rk_runko_lahi_3.mp3"
+      },
+      {
+       "generation_id": "h3wnJQOWzdfD8r3fmKMz",
+       "session_id": "7gGKzH13nKVSWIqb19zW",
+       "tiedosto": "v2/rk_runko_lahi_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "6duAsfhLRTcghPuVnGNi",
+     "krediitit": 20,
+     "prompti": "One AKM rifle shot, close-mic at the shooter in an open field: hard harsh muzzle blast with a gritty mid-range bark and a short chest thump, tight and dry, very short decay, a single transient.",
+     "lahde": "T1",
+     "kesto": 0.9,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "GwZqLXEMCp0fx5HTwi7C",
+       "session_id": "BXKSHDCFhXnb3U76PK2v",
+       "tiedosto": "v2/rk_runko_lahi_5.mp3"
+      },
+      {
+       "generation_id": "F74EM5utTyMoyoLAT09b",
+       "session_id": "jEyvSFb4FAgL5h1nSS4N",
+       "tiedosto": "v2/rk_runko_lahi_6.mp3"
+      },
+      {
+       "generation_id": "hAkXSoRQDOzOlG4Ekvfm",
+       "session_id": "zE69RSiD1zPSVYLSf4jC",
+       "tiedosto": "v2/rk_runko_lahi_7.mp3"
+      },
+      {
+       "generation_id": "TNQL4aQaWyY8Cait8gDA",
+       "session_id": "Tz7VOBd9joSSlgtjLSJ9",
+       "tiedosto": "v2/rk_runko_lahi_8.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "FTyGwmW6UwBRUVkKV37b",
+     "krediitit": 20,
+     "prompti": "One AKM rifle shot, close-mic at the shooter in an open field: hard harsh muzzle blast with a gritty mid-range bark and a short chest thump, tight and dry, very short decay, a single transient.",
+     "lahde": "T1",
+     "kesto": 0.9,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "MKNnvxJ30YgQubBfklEo",
+       "session_id": "57UUR2GR6vSkAt9zfGNO",
+       "tiedosto": "v2/rk_runko_lahi_9.mp3"
+      },
+      {
+       "generation_id": "eAhoBatyf2ePRaKvx5XP",
+       "session_id": "eBlpu4dBWxb7sjoa9WMT",
+       "tiedosto": "v2/rk_runko_lahi_10.mp3"
+      },
+      {
+       "generation_id": "znoMKfklI18ONJ4ehxL7",
+       "session_id": "b9HYvkHxYwgGpfmE7XO3",
+       "tiedosto": "v2/rk_runko_lahi_11.mp3"
+      },
+      {
+       "generation_id": "QmyOR80s7jkivDGDTJ85",
+       "session_id": "h1BzZSIk6FqLhcgreQAw",
+       "tiedosto": "v2/rk_runko_lahi_12.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 60,
+   "tiedostot": [
+    "v2/rk_runko_lahi_1.mp3",
+    "v2/rk_runko_lahi_2.mp3",
+    "v2/rk_runko_lahi_3.mp3",
+    "v2/rk_runko_lahi_4.mp3",
+    "v2/rk_runko_lahi_5.mp3",
+    "v2/rk_runko_lahi_6.mp3",
+    "v2/rk_runko_lahi_7.mp3",
+    "v2/rk_runko_lahi_8.mp3",
+    "v2/rk_runko_lahi_9.mp3",
+    "v2/rk_runko_lahi_10.mp3",
+    "v2/rk_runko_lahi_11.mp3",
+    "v2/rk_runko_lahi_12.mp3"
+   ]
+  },
+  "rk_runko_lahi_a2": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "9G35NnYc8WOIQ6ZDVtwo",
+     "krediitit": 20,
+     "prompti": "One Kalashnikov 7.62mm rifle shot at close range, hard snappy bang with gritty low-mid punch, dry, no echo, no reverb, very short decay",
+     "kesto": 1.0,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "oY8cuepndnydIOBaHO5z",
+       "session_id": "7VWgxAnwwGOkTSucGFEr",
+       "tiedosto": "v2/pilotti/rk_runko_lahi_a2_1.mp3"
+      },
+      {
+       "generation_id": "8zdiW14umqWbzmAgLkTB",
+       "session_id": "J2DufYFftcx37tIXUEe1",
+       "tiedosto": "v2/pilotti/rk_runko_lahi_a2_2.mp3"
+      },
+      {
+       "generation_id": "rGaV8MgO7BQNff1U7OCT",
+       "session_id": "pKErHeK5YY7WfdjI1aei",
+       "tiedosto": "v2/pilotti/rk_runko_lahi_a2_3.mp3"
+      },
+      {
+       "generation_id": "NFr6ejRkk1NeGGyPhyYb",
+       "session_id": "jCH9PD3LBVyHSkwqeWYR",
+       "tiedosto": "v2/pilotti/rk_runko_lahi_a2_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 20,
+   "tiedostot": [
+    "v2/pilotti/rk_runko_lahi_a2_1.mp3",
+    "v2/pilotti/rk_runko_lahi_a2_2.mp3",
+    "v2/pilotti/rk_runko_lahi_a2_3.mp3",
+    "v2/pilotti/rk_runko_lahi_a2_4.mp3"
+   ]
+  },
+  "kk_runko_lahi": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "48PDIofzryVfF8yGwpNx",
+     "krediitit": 20,
+     "prompti": "One round from a PKM 7.62 mm general-purpose machine gun, close-mic at the gunner in an open field: hard heavy bark with a deep chest punch, lower and fuller than an assault rifle, tight dry decay, a single transient.",
+     "kesto": 0.9,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "vBtS9BTx4eCEtUfLrDnf",
+       "session_id": "xGiJwpeuTnBrlhO54pbM",
+       "tiedosto": "v2/kk_runko_lahi_1.mp3"
+      },
+      {
+       "generation_id": "zLARq0yEuFlAttcU3wl7",
+       "session_id": "3qmLHiNWuayi7n6tgw5M",
+       "tiedosto": "v2/kk_runko_lahi_2.mp3"
+      },
+      {
+       "generation_id": "u9xdrowIjmBSxvfrhvFg",
+       "session_id": "gXje9SRaM92BqI65JReR",
+       "tiedosto": "v2/kk_runko_lahi_3.mp3"
+      },
+      {
+       "generation_id": "RhC7WkW42PqYdEVaJD1p",
+       "session_id": "1ReI7PFqRSfM9lNmAWCB",
+       "tiedosto": "v2/kk_runko_lahi_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "u47xpSCDOA1m9igzNPSA",
+     "krediitit": 20,
+     "prompti": "One round from a PKM 7.62 mm general-purpose machine gun, close-mic at the gunner in an open field: hard heavy bark with a deep chest punch, lower and fuller than an assault rifle, tight dry decay, a single transient.",
+     "lahde": "T6",
+     "kesto": 0.9,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "oBFWPcxueO53htYto4w7",
+       "session_id": "QyDeWSSfDCVR8GkhNEHh",
+       "tiedosto": "v2/kk_runko_lahi_5.mp3"
+      },
+      {
+       "generation_id": "ykySSQHAlqVbY03w8DN1",
+       "session_id": "Rv6oEkCnU70JxygP7Jo5",
+       "tiedosto": "v2/kk_runko_lahi_6.mp3"
+      },
+      {
+       "generation_id": "QuYckGx4x7Uzp0zlgy6V",
+       "session_id": "leImzEDw4kCU4Nb4FZYf",
+       "tiedosto": "v2/kk_runko_lahi_7.mp3"
+      },
+      {
+       "generation_id": "EgR5dotGb0S0gqoQliIo",
+       "session_id": "ISipu56lVAqyvLd0Uanx",
+       "tiedosto": "v2/kk_runko_lahi_8.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "THWRUJyFNDSMdA5IJbCx",
+     "krediitit": 20,
+     "prompti": "One round from a PKM 7.62 mm general-purpose machine gun, close-mic at the gunner in an open field: hard heavy bark with a deep chest punch, lower and fuller than an assault rifle, tight dry decay, a single transient.",
+     "lahde": "T6",
+     "kesto": 0.9,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "LLIWrCntwRGpq6FxmwAi",
+       "session_id": "Vnuw7rr1E2bDfjVehPcX",
+       "tiedosto": "v2/kk_runko_lahi_9.mp3"
+      },
+      {
+       "generation_id": "uhGeoNChGASkMSHXyeRV",
+       "session_id": "fH6ezGXMkKJqd9np9hS4",
+       "tiedosto": "v2/kk_runko_lahi_10.mp3"
+      },
+      {
+       "generation_id": "0CvPIQLgBeymu6TNCsxw",
+       "session_id": "FQbedbAuDZbd5DihAMsu",
+       "tiedosto": "v2/kk_runko_lahi_11.mp3"
+      },
+      {
+       "generation_id": "rUUokVBnqwlihxuWZmdV",
+       "session_id": "NZVAFnl368iXmmXpuTq4",
+       "tiedosto": "v2/kk_runko_lahi_12.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 60,
+   "tiedostot": [
+    "v2/kk_runko_lahi_1.mp3",
+    "v2/kk_runko_lahi_2.mp3",
+    "v2/kk_runko_lahi_3.mp3",
+    "v2/kk_runko_lahi_4.mp3",
+    "v2/kk_runko_lahi_5.mp3",
+    "v2/kk_runko_lahi_6.mp3",
+    "v2/kk_runko_lahi_7.mp3",
+    "v2/kk_runko_lahi_8.mp3",
+    "v2/kk_runko_lahi_9.mp3",
+    "v2/kk_runko_lahi_10.mp3",
+    "v2/kk_runko_lahi_11.mp3",
+    "v2/kk_runko_lahi_12.mp3"
+   ]
+  },
+  "rk_keski_nakyva": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "0jKB991PYHvqpcYEOKM0",
+     "krediitit": 52,
+     "prompti": "Single AK-47 rifle shot 150 meters away down a street of concrete apartment blocks: a softer pop with a thudding report and dulled highs, then two or three distinct echoes from the buildings fading within two seconds. One shot only.",
+     "kesto": 2.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "ba6FGIkGzXCGXy4h2xFN",
+       "session_id": "mEwSkFPpmhAenUGP1eAd",
+       "tiedosto": "v2/rk_keski_nakyva_1.mp3"
+      },
+      {
+       "generation_id": "8S3Lv4uftCi6sRD24K5S",
+       "session_id": "ZR3aNaspgU5GnkGt5uIc",
+       "tiedosto": "v2/rk_keski_nakyva_2.mp3"
+      },
+      {
+       "generation_id": "Cn30ZHXVuVAXv3JaPKgY",
+       "session_id": "RjHNftoQ4xcpG2zcsXUj",
+       "tiedosto": "v2/rk_keski_nakyva_3.mp3"
+      },
+      {
+       "generation_id": "XWuYAIHkRaDch5BDKHEA",
+       "session_id": "PDnDNOF3v2gWAk6gCR9C",
+       "tiedosto": "v2/rk_keski_nakyva_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "8f5ONTFRlaWrtQN6sr3q",
+     "krediitit": 52,
+     "prompti": "Single AK-47 rifle shot 150 meters away down a street of concrete apartment blocks: a softer pop with a thudding report and dulled highs, then two or three distinct echoes from the buildings fading within two seconds. One shot only.",
+     "lahde": "T10",
+     "kesto": 2.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "YTnIFrkboRVK6cux5R16",
+       "session_id": "PZEJo2vS9qzjppbNSHiZ",
+       "tiedosto": "v2/rk_keski_nakyva_5.mp3"
+      },
+      {
+       "generation_id": "vFWCTniQtGuSalvmteE0",
+       "session_id": "C3R3YS0txZ1O3lGw6iow",
+       "tiedosto": "v2/rk_keski_nakyva_6.mp3"
+      },
+      {
+       "generation_id": "sjb29DYNfNtah8Kp2Btx",
+       "session_id": "gHY1AWDUjlJKCqk7OZ7X",
+       "tiedosto": "v2/rk_keski_nakyva_7.mp3"
+      },
+      {
+       "generation_id": "nyyiikI4OkdZXucaaF1p",
+       "session_id": "EnrsZlGEoHhfDMc8LHWp",
+       "tiedosto": "v2/rk_keski_nakyva_8.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 104,
+   "tiedostot": [
+    "v2/rk_keski_nakyva_1.mp3",
+    "v2/rk_keski_nakyva_2.mp3",
+    "v2/rk_keski_nakyva_3.mp3",
+    "v2/rk_keski_nakyva_4.mp3",
+    "v2/rk_keski_nakyva_5.mp3",
+    "v2/rk_keski_nakyva_6.mp3",
+    "v2/rk_keski_nakyva_7.mp3",
+    "v2/rk_keski_nakyva_8.mp3"
+   ]
+  },
+  "rk_keski_takana": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "AhMYPuV8llxAZgth1VPU",
+     "krediitit": 52,
+     "prompti": "Single rifle shot heard from 150 meters away behind a concrete apartment building: muffled low thump without any crack, followed by a diffuse echo rolling over the rooftops. One shot only.",
+     "kesto": 2.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "ly40fzapF6I13zlJFIRn",
+       "session_id": "ZaYl1Z8h9R9kF2kDorXY",
+       "tiedosto": "v2/rk_keski_takana_1.mp3"
+      },
+      {
+       "generation_id": "WOgDT0rCXJGlbI8sw6wI",
+       "session_id": "Gh5Wv7gErTGnZXE9SDDK",
+       "tiedosto": "v2/rk_keski_takana_2.mp3"
+      },
+      {
+       "generation_id": "lY2jNmGNNsygejWdyyMJ",
+       "session_id": "gRf5hwEsQJ6sKT4PFobj",
+       "tiedosto": "v2/rk_keski_takana_3.mp3"
+      },
+      {
+       "generation_id": "dOGAVEwB0LMVCoOBEoxK",
+       "session_id": "TfuARfjq1323Jrk5FixY",
+       "tiedosto": "v2/rk_keski_takana_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "LcrPlSH3f7onzof67kQE",
+     "krediitit": 52,
+     "prompti": "Single rifle shot 150 meters away, heard from behind a five-storey concrete apartment block: a muffled low thump with no crack and no high frequencies, then a soft diffuse echo rolling over the rooftops. One shot only.",
+     "lahde": "B tummennettu",
+     "kesto": 2.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "qZ7RaU5QK2p2kYCIT7DV",
+       "session_id": "23C3vULHZ26KSEnyynmE",
+       "tiedosto": "v2/rk_keski_takana_5.mp3"
+      },
+      {
+       "generation_id": "04kLQjLEroxAt7f5EC7O",
+       "session_id": "mng3uO1XBqqOIiSTGjJq",
+       "tiedosto": "v2/rk_keski_takana_6.mp3"
+      },
+      {
+       "generation_id": "IHPchcYDj1VSySSmwzMb",
+       "session_id": "z37GAT18q92vWr8LfeIm",
+       "tiedosto": "v2/rk_keski_takana_7.mp3"
+      },
+      {
+       "generation_id": "1OHnJBgkvyDdK15iIfIa",
+       "session_id": "7jYRDnyFzGE8utUVUk24",
+       "tiedosto": "v2/rk_keski_takana_8.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 104,
+   "tiedostot": [
+    "v2/rk_keski_takana_1.mp3",
+    "v2/rk_keski_takana_2.mp3",
+    "v2/rk_keski_takana_3.mp3",
+    "v2/rk_keski_takana_4.mp3",
+    "v2/rk_keski_takana_5.mp3",
+    "v2/rk_keski_takana_6.mp3",
+    "v2/rk_keski_takana_7.mp3",
+    "v2/rk_keski_takana_8.mp3"
+   ]
+  },
+  "rk_sarja_kauko": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "QigUg2UH1EWhkEymvdNC",
+     "krediitit": 72,
+     "prompti": "Distant three-round rifle burst, 500 meters away across a town: three dull pops followed by a long rolling echo, muffled, low frequencies only, slightly wavering in the wind.",
+     "kesto": 3.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "5D9lXxuwYPHeEcIWrFIa",
+       "session_id": "MtWPmfem63veE9Rnm9vZ",
+       "tiedosto": "v2/rk_sarja_kauko_1.mp3"
+      },
+      {
+       "generation_id": "R5f5xF3sMq1eXNLWmq1I",
+       "session_id": "frigzYsHr5zOVBDc4Zus",
+       "tiedosto": "v2/rk_sarja_kauko_2.mp3"
+      },
+      {
+       "generation_id": "BMs48wjivXpa24wVgDfB",
+       "session_id": "hSeOefTrwCwmRpeSQiFc",
+       "tiedosto": "v2/rk_sarja_kauko_3.mp3"
+      },
+      {
+       "generation_id": "SMDGXjKXQ178f2P4RJng",
+       "session_id": "8QNYbfpmsrxAMrBM6mAL",
+       "tiedosto": "v2/rk_sarja_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 72,
+   "tiedostot": [
+    "v2/rk_sarja_kauko_1.mp3",
+    "v2/rk_sarja_kauko_2.mp3",
+    "v2/rk_sarja_kauko_3.mp3",
+    "v2/rk_sarja_kauko_4.mp3"
+   ]
+  },
+  "rajahdys_lahi": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "utqdZhhTv21sbpe15CoY",
+     "krediitit": 40,
+     "prompti": "One 82 mm mortar bomb exploding 20 meters away in an open field: a violent ear-splitting crack fused with a heavy chest-punching boom, short dry decay of about one second, a single blast.",
+     "kesto": 2.0,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "EgwEjyrJ3s09erQ4JQtH",
+       "session_id": "ovNhbQpAmJGEHQ0mUIt3",
+       "tiedosto": "v2/rajahdys_lahi_1.mp3"
+      },
+      {
+       "generation_id": "WT7QipS3kOrp0O7vTKbR",
+       "session_id": "MVqwNP1Aar0QHzmRKiDW",
+       "tiedosto": "v2/rajahdys_lahi_2.mp3"
+      },
+      {
+       "generation_id": "rGliVICnIRezczrIV4dv",
+       "session_id": "kBvXVCa7L4LA8DWwniRP",
+       "tiedosto": "v2/rajahdys_lahi_3.mp3"
+      },
+      {
+       "generation_id": "4UTZjuaZJYyDcXndcV7M",
+       "session_id": "hIAEM8vPG8TVwhPhSKAo",
+       "tiedosto": "v2/rajahdys_lahi_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "5gZ2n4LYnRzl2uPJB6xm",
+     "krediitit": 40,
+     "prompti": "One 82 mm mortar bomb exploding 20 meters away in an open field: a violent ear-splitting crack fused with a heavy chest-punching boom, short dry decay of about one second, a single blast.",
+     "lahde": "T4",
+     "kesto": 2.0,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "YNAuXmwCcEuQd4eSyJvS",
+       "session_id": "uLMcBcw9vbznW4eq8rF5",
+       "tiedosto": "v2/rajahdys_lahi_5.mp3"
+      },
+      {
+       "generation_id": "tbqh3Wsa3YwwCdqU9v9o",
+       "session_id": "cEWD6ra9vTwDuLALx3B7",
+       "tiedosto": "v2/rajahdys_lahi_6.mp3"
+      },
+      {
+       "generation_id": "i2THqvj9MFjyait6fD5s",
+       "session_id": "cQU3jnrsT3azpLpyveWA",
+       "tiedosto": "v2/rajahdys_lahi_7.mp3"
+      },
+      {
+       "generation_id": "2vIg9n78woIH1W9C6LV9",
+       "session_id": "P4xD1EfYI5hmXyCs7Ea2",
+       "tiedosto": "v2/rajahdys_lahi_8.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "AsN9X40ozBqwUSJ1k9Sp",
+     "krediitit": 40,
+     "prompti": "One 82 mm mortar bomb exploding 20 meters away in an open field: a violent ear-splitting crack fused with a heavy chest-punching boom, short dry decay of about one second, a single blast.",
+     "lahde": "T4",
+     "kesto": 2.0,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "HqbRJfb0nncx3L0Xhqql",
+       "session_id": "ofmmznIbSS5i0oGYCuTV",
+       "tiedosto": "v2/rajahdys_lahi_9.mp3"
+      },
+      {
+       "generation_id": "U939DK756WIX9ocEzdpd",
+       "session_id": "RvbO5MMQ5BiEs8dqS7IK",
+       "tiedosto": "v2/rajahdys_lahi_10.mp3"
+      },
+      {
+       "generation_id": "UrrxMtxRJUv3mkNjGvOa",
+       "session_id": "4CbartZSpCLIVyDQVpbH",
+       "tiedosto": "v2/rajahdys_lahi_11.mp3"
+      },
+      {
+       "generation_id": "riTB361IevzvXH3TUAhj",
+       "session_id": "ABSRtnlwvbDNCsou13UI",
+       "tiedosto": "v2/rajahdys_lahi_12.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/rajahdys_lahi_1.mp3",
+    "v2/rajahdys_lahi_2.mp3",
+    "v2/rajahdys_lahi_3.mp3",
+    "v2/rajahdys_lahi_4.mp3",
+    "v2/rajahdys_lahi_5.mp3",
+    "v2/rajahdys_lahi_6.mp3",
+    "v2/rajahdys_lahi_7.mp3",
+    "v2/rajahdys_lahi_8.mp3",
+    "v2/rajahdys_lahi_9.mp3",
+    "v2/rajahdys_lahi_10.mp3",
+    "v2/rajahdys_lahi_11.mp3",
+    "v2/rajahdys_lahi_12.mp3"
+   ]
+  },
+  "rajahdys_keski_takana": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "YM9pPoFM9y56sukFgH9C",
+     "krediitit": 120,
+     "prompti": "Large explosion heard 200 meters away from behind apartment buildings: muffled deep whump without any crack, then a long low rumble over the rooftops.",
+     "kesto": 6.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "Pg3C8YddRJ15YOPE1v3M",
+       "session_id": "Kn35PZGTJ0D4meAzsRl0",
+       "tiedosto": "v2/rajahdys_keski_takana_1.mp3"
+      },
+      {
+       "generation_id": "e1rs7l3hu9WUvGsxUU6h",
+       "session_id": "cghANHoWHK2wKHwWXKtD",
+       "tiedosto": "v2/rajahdys_keski_takana_2.mp3"
+      },
+      {
+       "generation_id": "BP8Qv66uwJLgiyrNNl3l",
+       "session_id": "HAEee0bP0grJ0FEa5JCp",
+       "tiedosto": "v2/rajahdys_keski_takana_3.mp3"
+      },
+      {
+       "generation_id": "USZc04x6LIpmzLXRDXar",
+       "session_id": "en1WVllM2Cnn2jVpEExG",
+       "tiedosto": "v2/rajahdys_keski_takana_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/rajahdys_keski_takana_1.mp3",
+    "v2/rajahdys_keski_takana_2.mp3",
+    "v2/rajahdys_keski_takana_3.mp3",
+    "v2/rajahdys_keski_takana_4.mp3"
+   ]
+  },
+  "heitin_tulo": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "a5try2ogOkAYPp9uxnEz",
+     "krediitit": 28,
+     "prompti": "Incoming 82 mm mortar bomb in its last second before impact: a short tearing rush of air like ripping cloth, swelling fast and cutting off abruptly, no explosion.",
+     "kesto": 1.4,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "uT29CdhEHBaNHKIpdIlG",
+       "session_id": "NS9XqVYPxulXZoARTkzI",
+       "tiedosto": "v2/heitin_tulo_1.mp3"
+      },
+      {
+       "generation_id": "GBGX89KkfIk6oDC2Wl5r",
+       "session_id": "eWwPf0AmzXLoUR6zrtJx",
+       "tiedosto": "v2/heitin_tulo_2.mp3"
+      },
+      {
+       "generation_id": "ktxcvnjoXXTkyZSEpK0v",
+       "session_id": "HhFLVcWRzfXIiidKeF7n",
+       "tiedosto": "v2/heitin_tulo_3.mp3"
+      },
+      {
+       "generation_id": "o2oqIVLMrqtzVnJNMnaf",
+       "session_id": "G9JQt8jMYfq1E6gtHVDj",
+       "tiedosto": "v2/heitin_tulo_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 28,
+   "tiedostot": [
+    "v2/heitin_tulo_1.mp3",
+    "v2/heitin_tulo_2.mp3",
+    "v2/heitin_tulo_3.mp3",
+    "v2/heitin_tulo_4.mp3"
+   ]
+  },
+  "vihu_rynnakko": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "ICG1lAYPFfG12rqXmh4N",
+     "krediitit": 100,
+     "prompti": "Six men screaming a raw wordless battle howl while running, open-throated aaargh yells overlapping, hoarse and savage, outdoors, no speech, no language, no music.",
+     "kesto": 5.0,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "4OIi5ywTOPr7AhqkRoFP",
+       "session_id": "vnTP6nGEET7V3Ny3bD5f",
+       "tiedosto": "v2/vihu_rynnakko_1.mp3"
+      },
+      {
+       "generation_id": "fgDuT2BVK07ye9ja0xt1",
+       "session_id": "uo7e3CromU98hVQRChrF",
+       "tiedosto": "v2/vihu_rynnakko_2.mp3"
+      },
+      {
+       "generation_id": "SkojCsBzZXSGJjlS8yPH",
+       "session_id": "VKzSRUR9s1RbEHQayjyw",
+       "tiedosto": "v2/vihu_rynnakko_3.mp3"
+      },
+      {
+       "generation_id": "f5HQsFYcqQgTOtmfnwgp",
+       "session_id": "q1Rfhsj6HRpT03XCq1Gz",
+       "tiedosto": "v2/vihu_rynnakko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 100,
+   "tiedostot": [
+    "v2/vihu_rynnakko_1.mp3",
+    "v2/vihu_rynnakko_2.mp3",
+    "v2/vihu_rynnakko_3.mp3",
+    "v2/vihu_rynnakko_4.mp3"
+   ]
+  },
+  "luoti_snap": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "dglgpDC7XTRj6NlGd812",
+     "krediitit": 12,
+     "prompti": "A rifle bullet passing one meter from the ear: one extremely short, hard, dry crack like a bullwhip or a sharp hand clap, then a tiny airy zip, no whistle, no gunshot.",
+     "kesto": 0.5,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "Vtq3L0xuVi857hNgzzMp",
+       "session_id": "v8wkfPcN3cOCWzy026Jb",
+       "tiedosto": "v2/luoti_snap_1.mp3"
+      },
+      {
+       "generation_id": "5CYyHBWQb8V5EPzuaPcI",
+       "session_id": "1lRqKXWAjifJZd7HA6hn",
+       "tiedosto": "v2/luoti_snap_2.mp3"
+      },
+      {
+       "generation_id": "eSBVe7BsLrTgesvY588Q",
+       "session_id": "ecfbTTFLvp46NIOkY95P",
+       "tiedosto": "v2/luoti_snap_3.mp3"
+      },
+      {
+       "generation_id": "1iH2fXT1yLVv9Uwiy52i",
+       "session_id": "zV4c6ep7iewUFcEhSirN",
+       "tiedosto": "v2/luoti_snap_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 12,
+   "tiedostot": [
+    "v2/luoti_snap_1.mp3",
+    "v2/luoti_snap_2.mp3",
+    "v2/luoti_snap_3.mp3",
+    "v2/luoti_snap_4.mp3"
+   ]
+  },
+  "matto_kivaari": {
+   "kutsut": [
+    {
+     "era": "pilotti",
+     "node_id": "77wrcjpCYmTPbaolraig",
+     "krediitit": 75,
+     "prompti": "Distant scattered rifle fire across a town: many separate shots and short bursts popping far away, echoing between apartment blocks, no explosions, no music, no voices.",
+     "kesto": 15.0,
+     "prompt_influence": 0.5,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "Nub3zpm06AAI7HHq9uOf",
+       "session_id": "j282Hbx9R5FK0VZzPCj0",
+       "tiedosto": "v2/matto_kivaari_1.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 75,
+   "tiedostot": [
+    "v2/matto_kivaari_1.mp3"
+   ]
+  },
+  "tark_runko_lahi": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "Q3SHhO5gjlZpHt7pTJen",
+     "krediitit": 24,
+     "prompti": "One Dragunov SVD sniper rifle shot, close-mic at the shooter in an open field: a very loud whip-like crack fused with a hard deep boom, heavier and longer than an assault rifle, tight and dry, short decay, a single transient.",
+     "lahde": "A#17 T-muoto",
+     "kesto": 1.2,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "scHMK7r6gAd9MPOJN567",
+       "session_id": "wvOF7WoLUnHX0uj6kmXr",
+       "tiedosto": "v2/tark_runko_lahi_1.mp3"
+      },
+      {
+       "generation_id": "FoFofERcDwnijYTaJmhP",
+       "session_id": "fEzQ5hQ2GLqwHZYS3qYp",
+       "tiedosto": "v2/tark_runko_lahi_2.mp3"
+      },
+      {
+       "generation_id": "BO5mttdPaZw837cEmL2O",
+       "session_id": "4bSKBX8wpH66aCy2lwtL",
+       "tiedosto": "v2/tark_runko_lahi_3.mp3"
+      },
+      {
+       "generation_id": "ioJJYSUDUjkaystRubV3",
+       "session_id": "yuAsFxwxUebPkhK7q9p1",
+       "tiedosto": "v2/tark_runko_lahi_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 24,
+   "tiedostot": [
+    "v2/tark_runko_lahi_1.mp3",
+    "v2/tark_runko_lahi_2.mp3",
+    "v2/tark_runko_lahi_3.mp3",
+    "v2/tark_runko_lahi_4.mp3"
+   ]
+  },
+  "pistooli_runko_lahi": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "J4UvbHq7Q88hGmqy72Ey",
+     "krediitit": 16,
+     "prompti": "One Makarov 9 mm pistol shot, close-mic at the shooter in an open field: a flat sharp pop with a light snap, much smaller than a rifle, tight and dry, very short decay, a single transient.",
+     "lahde": "A#22 T-muoto",
+     "kesto": 0.8,
+     "prompt_influence": 0.75,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "KxCwNCXpqPJf3QAi4TFg",
+       "session_id": "AkMu65cJc8UsdlzJo4iu",
+       "tiedosto": "v2/pistooli_runko_lahi_1.mp3"
+      },
+      {
+       "generation_id": "rATW29AGUm7C6uw0OrHn",
+       "session_id": "zHIVUXQM13B6hCbMMJUe",
+       "tiedosto": "v2/pistooli_runko_lahi_2.mp3"
+      },
+      {
+       "generation_id": "AigkZbvBNtnRClrzH3Lu",
+       "session_id": "klDMIUIZhvBOZUfD0KaX",
+       "tiedosto": "v2/pistooli_runko_lahi_3.mp3"
+      },
+      {
+       "generation_id": "CqyzNTvJ6birM3YVTC1h",
+       "session_id": "B6DsXgEIl5VTUhIIBSsk",
+       "tiedosto": "v2/pistooli_runko_lahi_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 16,
+   "tiedostot": [
+    "v2/pistooli_runko_lahi_1.mp3",
+    "v2/pistooli_runko_lahi_2.mp3",
+    "v2/pistooli_runko_lahi_3.mp3",
+    "v2/pistooli_runko_lahi_4.mp3"
+   ]
+  },
+  "rk_sarja_keski": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "8sT1zR4SBgAaBCL69Pbv",
+     "krediitit": 60,
+     "prompti": "Three-round burst from an AK-47 rifle, 150 meters away between concrete apartment blocks: three quick popping shots with overlapping echoes ringing off the walls.",
+     "lahde": "B",
+     "kesto": 3.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "saYw02vkGOz1UK8chCxd",
+       "session_id": "gd9Y04Vo3rxzKBc5ORrm",
+       "tiedosto": "v2/rk_sarja_keski_1.mp3"
+      },
+      {
+       "generation_id": "FyzflL8BRIfcL1cKIoFX",
+       "session_id": "RolVZDO8DclcpVfwfi9F",
+       "tiedosto": "v2/rk_sarja_keski_2.mp3"
+      },
+      {
+       "generation_id": "tSNDMpddqgCDJWtir4cL",
+       "session_id": "EX9rBQxPrxi5wKCwRsqA",
+       "tiedosto": "v2/rk_sarja_keski_3.mp3"
+      },
+      {
+       "generation_id": "50rKFnajswopWtSnDQwq",
+       "session_id": "ozrkiVrvrtY2zwxWFkbk",
+       "tiedosto": "v2/rk_sarja_keski_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 60,
+   "tiedostot": [
+    "v2/rk_sarja_keski_1.mp3",
+    "v2/rk_sarja_keski_2.mp3",
+    "v2/rk_sarja_keski_3.mp3",
+    "v2/rk_sarja_keski_4.mp3"
+   ]
+  },
+  "kk_sarja_keski_nakyva": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "1rPMEtJgE9cPIHHjbQQO",
+     "krediitit": 60,
+     "prompti": "Machine gun burst of about nine rapid shots, 150 meters away between concrete apartment blocks: fast rattling thuds with echoes ringing between the buildings.",
+     "lahde": "B",
+     "kesto": 3.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "ETKbTNuGKT4fa9dtdudi",
+       "session_id": "Alzwh84Uuttcx7mT1i3q",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_1.mp3"
+      },
+      {
+       "generation_id": "vwtlE8t0dF1S23TezI2B",
+       "session_id": "hQyaEZdjzhobRHyn1Tkg",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_2.mp3"
+      },
+      {
+       "generation_id": "mVNDKnZu0Dwh4GYzZjcp",
+       "session_id": "eQKrv9RPS2FTAoHONrIq",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_3.mp3"
+      },
+      {
+       "generation_id": "dd2XzqBIjBcgAgjwGsUw",
+       "session_id": "91uuBrcV9OJrlFM1AX0r",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "5RcLlamIX0yN4XRAsP25",
+     "krediitit": 60,
+     "prompti": "Machine gun burst of about nine rapid shots, 150 meters away between concrete apartment blocks: fast rattling thuds with echoes ringing between the buildings.",
+     "lahde": "B",
+     "kesto": 3.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "O0JeIhhH95tSIFDddPd1",
+       "session_id": "DUFTwe3ocyYBCLBg6Qrg",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_5.mp3"
+      },
+      {
+       "generation_id": "3aKJUIENkHKKJ20avykQ",
+       "session_id": "dyhwh1ydBjV9MaSxgy9P",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_6.mp3"
+      },
+      {
+       "generation_id": "csa9722v86JwdHMaFKBh",
+       "session_id": "zlT6RZQTXw6faPwAWH62",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_7.mp3"
+      },
+      {
+       "generation_id": "dZxaJUb5TaqShzZ3XncG",
+       "session_id": "TpeVYc0nNUxJCllsy4ZQ",
+       "tiedosto": "v2/kk_sarja_keski_nakyva_8.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/kk_sarja_keski_nakyva_1.mp3",
+    "v2/kk_sarja_keski_nakyva_2.mp3",
+    "v2/kk_sarja_keski_nakyva_3.mp3",
+    "v2/kk_sarja_keski_nakyva_4.mp3",
+    "v2/kk_sarja_keski_nakyva_5.mp3",
+    "v2/kk_sarja_keski_nakyva_6.mp3",
+    "v2/kk_sarja_keski_nakyva_7.mp3",
+    "v2/kk_sarja_keski_nakyva_8.mp3"
+   ]
+  },
+  "kk_sarja_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "5Hx0IztOvKdiW9CQd33S",
+     "krediitit": 72,
+     "prompti": "Distant machine gun burst, 500 meters away across a town: a quick string of dull thuds, low and muffled, with a long rolling echo wavering in the wind.",
+     "lahde": "B",
+     "kesto": 3.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "c5Zrt6NCuaZSZ4Y8JKGc",
+       "session_id": "PHWzpygiZrZ0aJfBjE33",
+       "tiedosto": "v2/kk_sarja_kauko_1.mp3"
+      },
+      {
+       "generation_id": "JuzRuE2Goz5GstozfOwq",
+       "session_id": "rJgXm242D2uRhf8WARWn",
+       "tiedosto": "v2/kk_sarja_kauko_2.mp3"
+      },
+      {
+       "generation_id": "cxq61QrVnN1d9ubi6vGt",
+       "session_id": "arwmYrqOu5udbkdjThur",
+       "tiedosto": "v2/kk_sarja_kauko_3.mp3"
+      },
+      {
+       "generation_id": "fFlyWfBr0tb3Y6buZ8eC",
+       "session_id": "Ku2Kq8w71FEJhumpbhk2",
+       "tiedosto": "v2/kk_sarja_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 72,
+   "tiedostot": [
+    "v2/kk_sarja_kauko_1.mp3",
+    "v2/kk_sarja_kauko_2.mp3",
+    "v2/kk_sarja_kauko_3.mp3",
+    "v2/kk_sarja_kauko_4.mp3"
+   ]
+  },
+  "tark_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "BOVjaWkbPeGrpuslkmgY",
+     "krediitit": 80,
+     "prompti": "Single distant sniper rifle shot, 600 meters away across a town: a deep dull boom with a long rolling echo, muffled, only low frequencies, wavering in the wind.",
+     "lahde": "B",
+     "kesto": 4.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "vIzgfhwk26NOs4kjFimz",
+       "session_id": "HSqz1gfLcfSLwCzWwrM7",
+       "tiedosto": "v2/tark_kauko_1.mp3"
+      },
+      {
+       "generation_id": "OOpvvVSVVqipA9lXmuj7",
+       "session_id": "dhywgkKkl5sk4rVHPR5o",
+       "tiedosto": "v2/tark_kauko_2.mp3"
+      },
+      {
+       "generation_id": "l3FZgCqX8Z2e8sPgcTKd",
+       "session_id": "rJbHO4jJlBVoHzutJTkC",
+       "tiedosto": "v2/tark_kauko_3.mp3"
+      },
+      {
+       "generation_id": "AMDHFCeVSgrobrZVrt0x",
+       "session_id": "d6ihWPU6Cc0yTj9jOZyg",
+       "tiedosto": "v2/tark_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 80,
+   "tiedostot": [
+    "v2/tark_kauko_1.mp3",
+    "v2/tark_kauko_2.mp3",
+    "v2/tark_kauko_3.mp3",
+    "v2/tark_kauko_4.mp3"
+   ]
+  },
+  "osuma_maa": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "SNjUYjERNEaDR1d32tKp",
+     "krediitit": 12,
+     "prompti": "A bullet thudding into soft dirt and grass, close-mic: a dull heavy thump with a short spray of soil, a single impact, no gunshot.",
+     "lahde": "A#30 T-muoto",
+     "kesto": 0.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "HIhm0N4Fzpd0g6G0XOUG",
+       "session_id": "yxCbwEAKEa0a2swyFLWm",
+       "tiedosto": "v2/osuma_maa_1.mp3"
+      },
+      {
+       "generation_id": "aAhkygQkSAHR9G7GjLry",
+       "session_id": "pgUPRyxzk9jkQjSumuwt",
+       "tiedosto": "v2/osuma_maa_2.mp3"
+      },
+      {
+       "generation_id": "ZauM4RAJdo1jdpMnNjVp",
+       "session_id": "JEEJdRGmo9nigh1ybK4u",
+       "tiedosto": "v2/osuma_maa_3.mp3"
+      },
+      {
+       "generation_id": "PekRA4C1OCnMFnecX17Z",
+       "session_id": "BLExXkwkQUjqTeMba0lc",
+       "tiedosto": "v2/osuma_maa_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 12,
+   "tiedostot": [
+    "v2/osuma_maa_1.mp3",
+    "v2/osuma_maa_2.mp3",
+    "v2/osuma_maa_3.mp3",
+    "v2/osuma_maa_4.mp3"
+   ]
+  },
+  "osuma_asfaltti": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "qPWapO9gIuXUhw1fhsCd",
+     "krediitit": 12,
+     "prompti": "A bullet smacking into asphalt pavement, close-mic: a sharp gritty smack with a spray of grit and a tiny ricochet buzz, a single impact, no gunshot.",
+     "lahde": "A#32 T-muoto",
+     "kesto": 0.6,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "m7QvDkMwCLhLCbDnOYmx",
+       "session_id": "68w6XNgUZZ5ndWzKtZJy",
+       "tiedosto": "v2/osuma_asfaltti_1.mp3"
+      },
+      {
+       "generation_id": "VG1RclS6B8quwGLFn5oB",
+       "session_id": "4gBTH0P5eOf2tVutbuPN",
+       "tiedosto": "v2/osuma_asfaltti_2.mp3"
+      },
+      {
+       "generation_id": "AqTtyVuriwUZRdpQwGRe",
+       "session_id": "UO29kaV9LBELKRNtXxDh",
+       "tiedosto": "v2/osuma_asfaltti_3.mp3"
+      },
+      {
+       "generation_id": "g0bTsgS2UVMNmy7cBjov",
+       "session_id": "ezNHlUmxc26Xq3fLxpdB",
+       "tiedosto": "v2/osuma_asfaltti_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 12,
+   "tiedostot": [
+    "v2/osuma_asfaltti_1.mp3",
+    "v2/osuma_asfaltti_2.mp3",
+    "v2/osuma_asfaltti_3.mp3",
+    "v2/osuma_asfaltti_4.mp3"
+   ]
+  },
+  "osuma_metalli": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "r9tjbSsRXJCGdTGcVLwI",
+     "krediitit": 12,
+     "prompti": "A bullet punching through a parked car door, close-mic: a hollow metallic thunk with a short ringing ping, a single impact, no gunshot.",
+     "lahde": "A#34 T-muoto",
+     "kesto": 0.6,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "0HbHSmpc09MVGH3m9L0J",
+       "session_id": "3TCMWdhEtK1EKzalHI7I",
+       "tiedosto": "v2/osuma_metalli_1.mp3"
+      },
+      {
+       "generation_id": "v9XcLlvbsxuKZVoK2L0b",
+       "session_id": "3MZKCHoYPkfLShSxLEEO",
+       "tiedosto": "v2/osuma_metalli_2.mp3"
+      },
+      {
+       "generation_id": "x538Bfz3wSqKgVUr7uzm",
+       "session_id": "GIMFmj4z1ommFNibuecp",
+       "tiedosto": "v2/osuma_metalli_3.mp3"
+      },
+      {
+       "generation_id": "dWE3PiWF73MkU5x5n6uy",
+       "session_id": "j9IWYC00ThtehgOn3vAv",
+       "tiedosto": "v2/osuma_metalli_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 12,
+   "tiedostot": [
+    "v2/osuma_metalli_1.mp3",
+    "v2/osuma_metalli_2.mp3",
+    "v2/osuma_metalli_3.mp3",
+    "v2/osuma_metalli_4.mp3"
+   ]
+  },
+  "osuma_keho": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "eiKN2Fgt5GBVlyJpYSI4",
+     "krediitit": 12,
+     "prompti": "A bullet hitting a man's body through thick clothing, close: a wet heavy thwack, a single impact, no gunshot, no voice.",
+     "lahde": "A#36 T-muoto",
+     "kesto": 0.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "MURsRwdjd6dZ2DtwstUv",
+       "session_id": "yRWrBX6g0xGjKfvrZybN",
+       "tiedosto": "v2/osuma_keho_1.mp3"
+      },
+      {
+       "generation_id": "YGjhY9H7tuwacw1ZtT6q",
+       "session_id": "bNx6eDNzNWbyGVTmXj1K",
+       "tiedosto": "v2/osuma_keho_2.mp3"
+      },
+      {
+       "generation_id": "uV2c79w60WjtfhdRoLr0",
+       "session_id": "zE7lqsVcak30Xfuj4vbB",
+       "tiedosto": "v2/osuma_keho_3.mp3"
+      },
+      {
+       "generation_id": "iIZw9mlZnj67sBkbUyX5",
+       "session_id": "vYFUIR6VSw6Q56Cak4IW",
+       "tiedosto": "v2/osuma_keho_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 12,
+   "tiedostot": [
+    "v2/osuma_keho_1.mp3",
+    "v2/osuma_keho_2.mp3",
+    "v2/osuma_keho_3.mp3",
+    "v2/osuma_keho_4.mp3"
+   ]
+  },
+  "rajahdys_pieni_lahi": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "3Xiqser88RaTxlg1234L",
+     "krediitit": 32,
+     "prompti": "Hand grenade detonating 15 meters away on open ground: a sharp ear-splitting crack fused with a tight punchy boom, short dry decay, a single blast.",
+     "lahde": "T8",
+     "kesto": 1.5,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "vlC3bVntbyUJMJ8IIqqV",
+       "session_id": "QkLd8EBixn854NlMj6un",
+       "tiedosto": "v2/rajahdys_pieni_lahi_1.mp3"
+      },
+      {
+       "generation_id": "IquKEJNmDl1bAqOpsbEJ",
+       "session_id": "Lcc6VBd7XX4E8XIYPtoA",
+       "tiedosto": "v2/rajahdys_pieni_lahi_2.mp3"
+      },
+      {
+       "generation_id": "h43jD0MFh7HCcmhWFZmL",
+       "session_id": "sof7lBI2xNW9oWkAsNkQ",
+       "tiedosto": "v2/rajahdys_pieni_lahi_3.mp3"
+      },
+      {
+       "generation_id": "UPL48dQifEfouCODXZ72",
+       "session_id": "n58LmAtFNQutaNeGG2oh",
+       "tiedosto": "v2/rajahdys_pieni_lahi_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "cvRS0YCEn2NkR7KK5Wx1",
+     "krediitit": 32,
+     "prompti": "Hand grenade detonating 15 meters away on open ground: a sharp ear-splitting crack fused with a tight punchy boom, short dry decay, a single blast.",
+     "lahde": "T8",
+     "kesto": 1.5,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "gEBkGXZ95GMf5YyGCtL4",
+       "session_id": "ZplBSscyFhXhBiRWIFSB",
+       "tiedosto": "v2/rajahdys_pieni_lahi_5.mp3"
+      },
+      {
+       "generation_id": "QPT96ht724vyNDpgs6fU",
+       "session_id": "ozcWPqLoFN3kDz5KJWx1",
+       "tiedosto": "v2/rajahdys_pieni_lahi_6.mp3"
+      },
+      {
+       "generation_id": "81W7hplOTAQc35pZ9TLy",
+       "session_id": "JPsBIT1GHxu2H003ulcB",
+       "tiedosto": "v2/rajahdys_pieni_lahi_7.mp3"
+      },
+      {
+       "generation_id": "5m16FEJNlSrpmipxq77e",
+       "session_id": "VPdXVzIHX5Dtt0bJQTrQ",
+       "tiedosto": "v2/rajahdys_pieni_lahi_8.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 64,
+   "tiedostot": [
+    "v2/rajahdys_pieni_lahi_1.mp3",
+    "v2/rajahdys_pieni_lahi_2.mp3",
+    "v2/rajahdys_pieni_lahi_3.mp3",
+    "v2/rajahdys_pieni_lahi_4.mp3",
+    "v2/rajahdys_pieni_lahi_5.mp3",
+    "v2/rajahdys_pieni_lahi_6.mp3",
+    "v2/rajahdys_pieni_lahi_7.mp3",
+    "v2/rajahdys_pieni_lahi_8.mp3"
+   ]
+  },
+  "rajahdys_iso_lahi": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "Hmr1EBiqz3KAYrlUqqRN",
+     "krediitit": 52,
+     "prompti": "Huge 122 mm rocket warhead detonating 30 meters away: a crushing ear-splitting blast with a massive low pressure boom that shakes the chest, decaying within two seconds, a single blast.",
+     "lahde": "T9",
+     "kesto": 2.5,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "hF2sobZHrnZ9d2efLUkY",
+       "session_id": "Y2VHvw8VObGkCSCrBqBD",
+       "tiedosto": "v2/rajahdys_iso_lahi_1.mp3"
+      },
+      {
+       "generation_id": "BCowtYQ0lwztFKWynYlx",
+       "session_id": "7IPMTPE4xzu2k7vtaSaE",
+       "tiedosto": "v2/rajahdys_iso_lahi_2.mp3"
+      },
+      {
+       "generation_id": "uQDTmyKbKJlnV1fwzpUn",
+       "session_id": "RHaYOW4t95dOY32XiQ4G",
+       "tiedosto": "v2/rajahdys_iso_lahi_3.mp3"
+      },
+      {
+       "generation_id": "bQFGJsgn6w7EIbToZrdU",
+       "session_id": "npju802lqv8MvTEXGy5n",
+       "tiedosto": "v2/rajahdys_iso_lahi_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 52,
+   "tiedostot": [
+    "v2/rajahdys_iso_lahi_1.mp3",
+    "v2/rajahdys_iso_lahi_2.mp3",
+    "v2/rajahdys_iso_lahi_3.mp3",
+    "v2/rajahdys_iso_lahi_4.mp3"
+   ]
+  },
+  "rajahdys_sisalla": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "WAlkz5QpahyNWelQWIO4",
+     "krediitit": 40,
+     "prompti": "A grenade exploding inside a small concrete apartment room, heard from the yard outside: a boxy muffled heavy boom with a hard thump and a short hollow room ring, a single blast.",
+     "lahde": "A#55 T-muoto",
+     "kesto": 2.0,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "4xZLXjNJuv3719vg3KaY",
+       "session_id": "iauAHvZum0UKFjH5w7K5",
+       "tiedosto": "v2/rajahdys_sisalla_1.mp3"
+      },
+      {
+       "generation_id": "ZloMify0SthqpvH0VIOr",
+       "session_id": "IN5ESfUIGAhQpqmypFa8",
+       "tiedosto": "v2/rajahdys_sisalla_2.mp3"
+      },
+      {
+       "generation_id": "74h7lnjN3rvwmA0N81OQ",
+       "session_id": "XX2tXMEqyDKEz9lDOdHJ",
+       "tiedosto": "v2/rajahdys_sisalla_3.mp3"
+      },
+      {
+       "generation_id": "MFdmexw1OWLlZmJPpk0s",
+       "session_id": "1pQR3xYKjrFShJ9CjWqQ",
+       "tiedosto": "v2/rajahdys_sisalla_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 40,
+   "tiedostot": [
+    "v2/rajahdys_sisalla_1.mp3",
+    "v2/rajahdys_sisalla_2.mp3",
+    "v2/rajahdys_sisalla_3.mp3",
+    "v2/rajahdys_sisalla_4.mp3"
+   ]
+  },
+  "rajahdys_keski_nakyva": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "JPoeWpyKAeu1mzgkEcF3",
+     "krediitit": 120,
+     "prompti": "Mortar shell explosion heard 200 meters away between concrete apartment blocks: deep heavy boom followed by long echoes rolling between buildings.",
+     "lahde": "B",
+     "kesto": 6.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "9Vx9M46Um1otllekiXmy",
+       "session_id": "s5guPGpEeiJyn99ByYRf",
+       "tiedosto": "v2/rajahdys_keski_nakyva_1.mp3"
+      },
+      {
+       "generation_id": "ij3tAemgqODK0gUQnv1I",
+       "session_id": "j3F8s0Q0xxk3U6PprtC8",
+       "tiedosto": "v2/rajahdys_keski_nakyva_2.mp3"
+      },
+      {
+       "generation_id": "uXxluPD2PF83i66UzD8d",
+       "session_id": "ggcBjImeygVNL2hDbtId",
+       "tiedosto": "v2/rajahdys_keski_nakyva_3.mp3"
+      },
+      {
+       "generation_id": "wLrnqetOsHPjHXSXfSDX",
+       "session_id": "WB75NuUR1wNs90DjyCd4",
+       "tiedosto": "v2/rajahdys_keski_nakyva_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "hlyQUdcRFt0nFrFc5CTb",
+     "krediitit": 120,
+     "prompti": "Mortar shell explosion heard 200 meters away between concrete apartment blocks: deep heavy boom followed by long echoes rolling between buildings.",
+     "lahde": "B",
+     "kesto": 6.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "Xjfser3XweXmFdJGKvda",
+       "session_id": "I1SnLWuErvhNvSrhSOYC",
+       "tiedosto": "v2/rajahdys_keski_nakyva_5.mp3"
+      },
+      {
+       "generation_id": "wbP1aEM9qEzdufT7m6qm",
+       "session_id": "pO8uDBn5uQvTwflanbXA",
+       "tiedosto": "v2/rajahdys_keski_nakyva_6.mp3"
+      },
+      {
+       "generation_id": "FfNx15EkZImGcc1qYGGl",
+       "session_id": "05kxEE8VGaM2gs9NDyyU",
+       "tiedosto": "v2/rajahdys_keski_nakyva_7.mp3"
+      },
+      {
+       "generation_id": "nMJX1B2DFABBMb4cjBLf",
+       "session_id": "QSO66ZNsPCwKYbB9qIfE",
+       "tiedosto": "v2/rajahdys_keski_nakyva_8.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 240,
+   "tiedostot": [
+    "v2/rajahdys_keski_nakyva_1.mp3",
+    "v2/rajahdys_keski_nakyva_2.mp3",
+    "v2/rajahdys_keski_nakyva_3.mp3",
+    "v2/rajahdys_keski_nakyva_4.mp3",
+    "v2/rajahdys_keski_nakyva_5.mp3",
+    "v2/rajahdys_keski_nakyva_6.mp3",
+    "v2/rajahdys_keski_nakyva_7.mp3",
+    "v2/rajahdys_keski_nakyva_8.mp3"
+   ]
+  },
+  "rajahdys_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "keIyOJzzHRjb2M53YXru",
+     "krediitit": 140,
+     "prompti": "Distant explosion 600 meters away across a town: a deep dull boom and a long rolling rumble like far thunder, only low frequencies, wavering in the wind.",
+     "lahde": "B",
+     "kesto": 7.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "vRpoN9Y5ERhXGzoXtEdR",
+       "session_id": "7hAN8W0Xv7QrzQ7Xc6Kw",
+       "tiedosto": "v2/rajahdys_kauko_1.mp3"
+      },
+      {
+       "generation_id": "slxMwXfsY20BXpBfPD1e",
+       "session_id": "uQnU8ov9pSSlaLNGDuKP",
+       "tiedosto": "v2/rajahdys_kauko_2.mp3"
+      },
+      {
+       "generation_id": "sFPyOgR5HQ7l0CYUKQZe",
+       "session_id": "q4iqXg4ggccgZPBnxi5s",
+       "tiedosto": "v2/rajahdys_kauko_3.mp3"
+      },
+      {
+       "generation_id": "EkduqqPsSsj6k03vt6hN",
+       "session_id": "u4XzutsMmJyEj6vUQBxN",
+       "tiedosto": "v2/rajahdys_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 140,
+   "tiedostot": [
+    "v2/rajahdys_kauko_1.mp3",
+    "v2/rajahdys_kauko_2.mp3",
+    "v2/rajahdys_kauko_3.mp3",
+    "v2/rajahdys_kauko_4.mp3"
+   ]
+  },
+  "rajahdys_iso_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "hpH2F7ZIqe5oaOAiR4a9",
+     "krediitit": 160,
+     "prompti": "Huge distant explosion 700 meters away across a town: a deep earth-shaking boom with a very long rolling thunder rumble, only low frequencies.",
+     "lahde": "B",
+     "kesto": 8.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "rTHGjyB3w1fH7mcYEgQy",
+       "session_id": "xNEmZezMowCQkJ6OVHPA",
+       "tiedosto": "v2/rajahdys_iso_kauko_1.mp3"
+      },
+      {
+       "generation_id": "TQvhEOP4Md9cVUTQ9yXz",
+       "session_id": "sEZhWA38JycADjeJpih0",
+       "tiedosto": "v2/rajahdys_iso_kauko_2.mp3"
+      },
+      {
+       "generation_id": "6QI0CTJmudXYEH9MTvf4",
+       "session_id": "GWqMtjKm8QHReilxIlVp",
+       "tiedosto": "v2/rajahdys_iso_kauko_3.mp3"
+      },
+      {
+       "generation_id": "BmR66goljBZLmKc44lHJ",
+       "session_id": "r3ivzh30QA9nt2Mw1zW4",
+       "tiedosto": "v2/rajahdys_iso_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 160,
+   "tiedostot": [
+    "v2/rajahdys_iso_kauko_1.mp3",
+    "v2/rajahdys_iso_kauko_2.mp3",
+    "v2/rajahdys_iso_kauko_3.mp3",
+    "v2/rajahdys_iso_kauko_4.mp3"
+   ]
+  },
+  "sinko_laukaisu_lahi": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "67zcFCYKGmRTTkS6WZeS",
+     "krediitit": 32,
+     "prompti": "RPG-7 launcher firing, close-mic at the gunner in an open field: a sharp hard bang with a roaring hiss of backblast and the rocket motor igniting away, short decay, no explosion.",
+     "lahde": "A#69 T-muoto",
+     "kesto": 1.5,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "TUST5JjXLUNlUCCt6uoY",
+       "session_id": "eHT572n01mDGzM4TDMWt",
+       "tiedosto": "v2/sinko_laukaisu_lahi_1.mp3"
+      },
+      {
+       "generation_id": "ylLrXskW0v2YwugL48Au",
+       "session_id": "IEQolVZo4gA5lL062hXn",
+       "tiedosto": "v2/sinko_laukaisu_lahi_2.mp3"
+      },
+      {
+       "generation_id": "JVMDLqVb56ju4mHlmThU",
+       "session_id": "LeZeNZIpPsWhPISLhaP2",
+       "tiedosto": "v2/sinko_laukaisu_lahi_3.mp3"
+      },
+      {
+       "generation_id": "aG8CVKWgUAfxbNLRS2Qb",
+       "session_id": "MPz9ry2X37gSiFq3iQdq",
+       "tiedosto": "v2/sinko_laukaisu_lahi_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/sinko_laukaisu_lahi_1.mp3",
+    "v2/sinko_laukaisu_lahi_2.mp3",
+    "v2/sinko_laukaisu_lahi_3.mp3",
+    "v2/sinko_laukaisu_lahi_4.mp3"
+   ]
+  },
+  "sinko_lento": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "FseDbnlaCnlLNJ5P3fFt",
+     "krediitit": 32,
+     "prompti": "RPG rocket flying close by: harsh fizzing roar of a rocket motor quickly approaching and passing, no explosion.",
+     "lahde": "B",
+     "kesto": 1.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "G2BtBa9PywjXtlbgHsNv",
+       "session_id": "pl9mx3Rhy8aNBa4QA57q",
+       "tiedosto": "v2/sinko_lento_1.mp3"
+      },
+      {
+       "generation_id": "hQniNhOb5qIL428Wqpkl",
+       "session_id": "ax7jg3NzOXPvhkhvTbLQ",
+       "tiedosto": "v2/sinko_lento_2.mp3"
+      },
+      {
+       "generation_id": "vS2XnVPjwxdPvow8vqqP",
+       "session_id": "W40d7fE8kivCnmagTWcu",
+       "tiedosto": "v2/sinko_lento_3.mp3"
+      },
+      {
+       "generation_id": "CIqRdyWr4qXdetvQ0P2e",
+       "session_id": "2kjfSVq5NkGqNoqO0ZHI",
+       "tiedosto": "v2/sinko_lento_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/sinko_lento_1.mp3",
+    "v2/sinko_lento_2.mp3",
+    "v2/sinko_lento_3.mp3",
+    "v2/sinko_lento_4.mp3"
+   ]
+  },
+  "sinko_osuma_panssari": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "PZsGf91HVBwm3QHMgD2d",
+     "krediitit": 32,
+     "prompti": "An anti-tank rocket slamming into the thick steel armor of a tank, close: a colossal metallic clang fused with a sharp explosive crack, ringing steel, a single impact.",
+     "lahde": "A#72 T-muoto",
+     "kesto": 1.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "WvKcwLvhI0K6oVygGwHb",
+       "session_id": "K03WhkKqrzluIZbImlS4",
+       "tiedosto": "v2/sinko_osuma_panssari_1.mp3"
+      },
+      {
+       "generation_id": "N0JFY9dmHmmS3SkF6x8w",
+       "session_id": "VzL82bL0rQNCSjTxICYy",
+       "tiedosto": "v2/sinko_osuma_panssari_2.mp3"
+      },
+      {
+       "generation_id": "EiCOg9zug7OHNqfVljv2",
+       "session_id": "PUREXaMfl7kk4DLj8kmJ",
+       "tiedosto": "v2/sinko_osuma_panssari_3.mp3"
+      },
+      {
+       "generation_id": "IYY8jyhBTHYHjym4Y3oH",
+       "session_id": "dh5yPXu1zteoVYpm0eBT",
+       "tiedosto": "v2/sinko_osuma_panssari_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/sinko_osuma_panssari_1.mp3",
+    "v2/sinko_osuma_panssari_2.mp3",
+    "v2/sinko_osuma_panssari_3.mp3",
+    "v2/sinko_osuma_panssari_4.mp3"
+   ]
+  },
+  "tykki_laukaisu_lahi": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "V3XdaURRmjxjC6fuHopA",
+     "krediitit": 40,
+     "prompti": "125 mm tank gun firing 20 meters away in an open field: a colossal concussive blast with a hard crack and a deep pressure wave that rattles the chest, short dry decay, a single shot.",
+     "lahde": "T13",
+     "kesto": 2.0,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "XtwL2f947ZFrEhjDfIXM",
+       "session_id": "YuFO2Y0PhOucmRi2uV9h",
+       "tiedosto": "v2/tykki_laukaisu_lahi_1.mp3"
+      },
+      {
+       "generation_id": "2Z1HHR61gZobubx3vzeP",
+       "session_id": "04nfbw8uWTXT2kK9jTzU",
+       "tiedosto": "v2/tykki_laukaisu_lahi_2.mp3"
+      },
+      {
+       "generation_id": "vva4KuHOAcVd9Nxl9pzJ",
+       "session_id": "lwb8LsB9GX5kmxyRqPBv",
+       "tiedosto": "v2/tykki_laukaisu_lahi_3.mp3"
+      },
+      {
+       "generation_id": "KPRT4f8VcBdbTsn4CpPq",
+       "session_id": "Q5FL8GB0Qzcfml0J6f1e",
+       "tiedosto": "v2/tykki_laukaisu_lahi_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 40,
+   "tiedostot": [
+    "v2/tykki_laukaisu_lahi_1.mp3",
+    "v2/tykki_laukaisu_lahi_2.mp3",
+    "v2/tykki_laukaisu_lahi_3.mp3",
+    "v2/tykki_laukaisu_lahi_4.mp3"
+   ]
+  },
+  "tykki_lataus": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "XD1PRABwPvD8BEziRC9E",
+     "krediitit": 40,
+     "prompti": "Tank autoloader cycling inside a turret: electric whir, heavy metallic clunk of a shell sliding into the breech, breech block slamming shut, close.",
+     "lahde": "B",
+     "kesto": 2.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "n0PWQ50jFo3TYacHdN74",
+       "session_id": "0FjKdHkBWXYEjQAaGzc1",
+       "tiedosto": "v2/tykki_lataus_1.mp3"
+      },
+      {
+       "generation_id": "VXtONhvzpJrN9F9VqeeV",
+       "session_id": "cCCPxn6yPY5PL36Vd6x5",
+       "tiedosto": "v2/tykki_lataus_2.mp3"
+      },
+      {
+       "generation_id": "nr2zD1d92UGNTL17LRpn",
+       "session_id": "1QKYoFyT1F2a9TKiLgpQ",
+       "tiedosto": "v2/tykki_lataus_3.mp3"
+      },
+      {
+       "generation_id": "6sbVQGtQ0hJx7Z593Kti",
+       "session_id": "JinRV9Gy98Hfqx9H74kX",
+       "tiedosto": "v2/tykki_lataus_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 40,
+   "tiedostot": [
+    "v2/tykki_lataus_1.mp3",
+    "v2/tykki_lataus_2.mp3",
+    "v2/tykki_lataus_3.mp3",
+    "v2/tykki_lataus_4.mp3"
+   ]
+  },
+  "tykki_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "SRSLHe7Qvk3jbcfPizP8",
+     "krediitit": 120,
+     "prompti": "Distant tank cannon shot, 600 meters away across a town: a deep thudding boom with a long rolling echo like far thunder, low frequencies only.",
+     "lahde": "B",
+     "kesto": 6.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "RCu0Q7EuzeT7dLQxtrNg",
+       "session_id": "bkxcmGubptl8jWzN3Z9h",
+       "tiedosto": "v2/tykki_kauko_1.mp3"
+      },
+      {
+       "generation_id": "LfFTlxjmeJYSKN8Vyw6L",
+       "session_id": "wogR0imyjYqK8MvrQqJU",
+       "tiedosto": "v2/tykki_kauko_2.mp3"
+      },
+      {
+       "generation_id": "84XwRBXDtW5S0kss6viv",
+       "session_id": "8E9lnZuxJKAyo7I33yyI",
+       "tiedosto": "v2/tykki_kauko_3.mp3"
+      },
+      {
+       "generation_id": "3LZGLm0618QkdNB7TVY0",
+       "session_id": "D0VG8jaacY2Pqopq69On",
+       "tiedosto": "v2/tykki_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/tykki_kauko_1.mp3",
+    "v2/tykki_kauko_2.mp3",
+    "v2/tykki_kauko_3.mp3",
+    "v2/tykki_kauko_4.mp3"
+   ]
+  },
+  "grad_salvo_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "MBvjF3RVDZUZv7z0r6Eo",
+     "krediitit": 120,
+     "prompti": "Distant multiple rocket launcher salvo, about one kilometer away: a rapid series of ripping, roaring rocket launches overlapping, low and rumbling, echoing over a town.",
+     "lahde": "B",
+     "kesto": 6.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "QMOuK7howrgChpcD2qoU",
+       "session_id": "btDB7EUrUEDvWOgY0qU8",
+       "tiedosto": "v2/grad_salvo_kauko_1.mp3"
+      },
+      {
+       "generation_id": "6WUuBxeantIWf5Hf880G",
+       "session_id": "KGE1OuQgd1FPmJeT2PpS",
+       "tiedosto": "v2/grad_salvo_kauko_2.mp3"
+      },
+      {
+       "generation_id": "M16HC2NrMkLnEpwB24E6",
+       "session_id": "b2ibxucKpsAoglr9H5sj",
+       "tiedosto": "v2/grad_salvo_kauko_3.mp3"
+      },
+      {
+       "generation_id": "emYXhANGpcwnaOodTwHr",
+       "session_id": "zx42dB3mRtjSCcjQwarS",
+       "tiedosto": "v2/grad_salvo_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/grad_salvo_kauko_1.mp3",
+    "v2/grad_salvo_kauko_2.mp3",
+    "v2/grad_salvo_kauko_3.mp3",
+    "v2/grad_salvo_kauko_4.mp3"
+   ]
+  },
+  "grad_iskusarja_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "nCGXYbs0CArYHUGkrKDL",
+     "krediitit": 140,
+     "prompti": "Distant barrage of heavy rocket impacts, 500 meters away across a town: a rapid uneven series of deep explosions rolling into each other, low rumbling thunder.",
+     "lahde": "B",
+     "kesto": 7.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "HbAcPcNo6c8ELF1vNTN5",
+       "session_id": "cyGDIMed8IBfsKhSZC6P",
+       "tiedosto": "v2/grad_iskusarja_kauko_1.mp3"
+      },
+      {
+       "generation_id": "XyPz42E0GzEmO2BEM4sd",
+       "session_id": "iRSGOxtq3nlIGTTxeUdx",
+       "tiedosto": "v2/grad_iskusarja_kauko_2.mp3"
+      },
+      {
+       "generation_id": "jawe6jPKklIRpZoK57jY",
+       "session_id": "6nvMkWWUsptBo37DrD03",
+       "tiedosto": "v2/grad_iskusarja_kauko_3.mp3"
+      },
+      {
+       "generation_id": "XtI0cjb10ZtnVDLUHHuT",
+       "session_id": "6TL6gO1QZWWuiPwIAKJp",
+       "tiedosto": "v2/grad_iskusarja_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 140,
+   "tiedostot": [
+    "v2/grad_iskusarja_kauko_1.mp3",
+    "v2/grad_iskusarja_kauko_2.mp3",
+    "v2/grad_iskusarja_kauko_3.mp3",
+    "v2/grad_iskusarja_kauko_4.mp3"
+   ]
+  },
+  "talo_seinaisku_betoni": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "J27Xhf6SDSeLJYQbXj1h",
+     "krediitit": 32,
+     "prompti": "An explosive shell punching through a concrete apartment wall, close: a violent crunch of shattering concrete with cracking and grinding chunks, a single impact.",
+     "lahde": "A#111 T-muoto",
+     "kesto": 1.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "mngETAiuAQaxkiirLYmA",
+       "session_id": "q129e18yFKa5ZJ3ZFy8F",
+       "tiedosto": "v2/talo_seinaisku_betoni_1.mp3"
+      },
+      {
+       "generation_id": "lQxkcjxuclNeWYfIQlou",
+       "session_id": "SltM6TI46BFQA8ycQzm0",
+       "tiedosto": "v2/talo_seinaisku_betoni_2.mp3"
+      },
+      {
+       "generation_id": "NUGmdmYNFoSlh2QVfP7k",
+       "session_id": "6iONcg7s5p2nk4NHEbTO",
+       "tiedosto": "v2/talo_seinaisku_betoni_3.mp3"
+      },
+      {
+       "generation_id": "3Vo3COQjawsjEqWsFvUL",
+       "session_id": "VENmyf3yrXzsDFZJhZZu",
+       "tiedosto": "v2/talo_seinaisku_betoni_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/talo_seinaisku_betoni_1.mp3",
+    "v2/talo_seinaisku_betoni_2.mp3",
+    "v2/talo_seinaisku_betoni_3.mp3",
+    "v2/talo_seinaisku_betoni_4.mp3"
+   ]
+  },
+  "talo_seinaisku_tiili": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "eK6GaAHd8kHyC76QMyHQ",
+     "krediitit": 32,
+     "prompti": "A shell punching through a red brick wall, close: bricks crunching and bursting apart with a heavy thud and clattering fragments, a single impact.",
+     "lahde": "A#113 T-muoto",
+     "kesto": 1.5,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "R9s8Fg1eoq3EaUBV9vZB",
+       "session_id": "pC78bvAGYapKxQhmayOD",
+       "tiedosto": "v2/talo_seinaisku_tiili_1.mp3"
+      },
+      {
+       "generation_id": "kfeA1n13wEPASK5ENJpa",
+       "session_id": "wj8K8oGTIdJ5ZBo51Uh5",
+       "tiedosto": "v2/talo_seinaisku_tiili_2.mp3"
+      },
+      {
+       "generation_id": "1AkRZISnVz9gZG6rLzkw",
+       "session_id": "I0aftHb8XfZuliu80iIp",
+       "tiedosto": "v2/talo_seinaisku_tiili_3.mp3"
+      },
+      {
+       "generation_id": "stqCJFVRVGkuObratGWz",
+       "session_id": "ZRHCZiKLbMjHn8CRMlxr",
+       "tiedosto": "v2/talo_seinaisku_tiili_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/talo_seinaisku_tiili_1.mp3",
+    "v2/talo_seinaisku_tiili_2.mp3",
+    "v2/talo_seinaisku_tiili_3.mp3",
+    "v2/talo_seinaisku_tiili_4.mp3"
+   ]
+  },
+  "talo_sisasortuma": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "xyEDL4eAvudVipiOe3xm",
+     "krediitit": 80,
+     "prompti": "Concrete floor slab collapsing inside a building, heavy muffled crash and rumble",
+     "lahde": "A#200",
+     "kesto": 4.0,
+     "prompt_influence": 0.55,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "act9LJ7mVGkJVImOrPP2",
+       "session_id": "IVekD4Jprmzer0TZGlNN",
+       "tiedosto": "v2/talo_sisasortuma_1.mp3"
+      },
+      {
+       "generation_id": "AHoKpKvcsyBvGY0EB3CJ",
+       "session_id": "EZzsYkHfo6BG2ENorEiz",
+       "tiedosto": "v2/talo_sisasortuma_2.mp3"
+      },
+      {
+       "generation_id": "nZRqsKgAFewKDEdmCNY3",
+       "session_id": "ppVuUFBsCDeVwl132O1Y",
+       "tiedosto": "v2/talo_sisasortuma_3.mp3"
+      },
+      {
+       "generation_id": "IhBoOWUbj3bZXRp9jv0x",
+       "session_id": "mGg3juMFOI1re4Q15FH9",
+       "tiedosto": "v2/talo_sisasortuma_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 80,
+   "tiedostot": [
+    "v2/talo_sisasortuma_1.mp3",
+    "v2/talo_sisasortuma_2.mp3",
+    "v2/talo_sisasortuma_3.mp3",
+    "v2/talo_sisasortuma_4.mp3"
+   ]
+  },
+  "talo_raudoitus": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "nTaUDCHfkbyDiNrbu2bG",
+     "krediitit": 32,
+     "prompti": "Thick steel rebar twisting and snapping inside broken concrete, close: a harsh metallic groan ending in a sharp pop.",
+     "lahde": "A#201 T-muoto",
+     "kesto": 1.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "ZUluRm7Sry0ocP18TAr9",
+       "session_id": "OrJ47EbWdFVmf29cuE3o",
+       "tiedosto": "v2/talo_raudoitus_1.mp3"
+      },
+      {
+       "generation_id": "nwYF7M8ePcbDmjkT2KRr",
+       "session_id": "GuiekAPo4tY1OD1vmvlZ",
+       "tiedosto": "v2/talo_raudoitus_2.mp3"
+      },
+      {
+       "generation_id": "eVBRds0dsVDz4en0ccQ7",
+       "session_id": "sBhdxvBMJZl75oiNLZMC",
+       "tiedosto": "v2/talo_raudoitus_3.mp3"
+      },
+      {
+       "generation_id": "xrFvSsVm5sMleczQ1O02",
+       "session_id": "KF8nBAMCzwFp0RCgcoSS",
+       "tiedosto": "v2/talo_raudoitus_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/talo_raudoitus_1.mp3",
+    "v2/talo_raudoitus_2.mp3",
+    "v2/talo_raudoitus_3.mp3",
+    "v2/talo_raudoitus_4.mp3"
+   ]
+  },
+  "talo_narina": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "zU9Koz4eGGcVAgYc3eqT",
+     "krediitit": 60,
+     "prompti": "A badly damaged concrete apartment block straining before it collapses: deep groaning creaks of stressed steel rebar, small cracking pops and trickling grit, close.",
+     "lahde": "A#122 T-muoto",
+     "kesto": 3.0,
+     "prompt_influence": 0.55,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "6q17sXXDVTPspSFP7vLC",
+       "session_id": "DtfmrDMJmlrBVfqScYBM",
+       "tiedosto": "v2/talo_narina_1.mp3"
+      },
+      {
+       "generation_id": "gO38jtoWFsmhQoq7cvql",
+       "session_id": "A151YIKAMKeJLDZ1HFLh",
+       "tiedosto": "v2/talo_narina_2.mp3"
+      },
+      {
+       "generation_id": "7PHoDfU8JqL7G2JjTZGT",
+       "session_id": "j07Ct2iS2pF3HkK1w1Su",
+       "tiedosto": "v2/talo_narina_3.mp3"
+      },
+      {
+       "generation_id": "1wWDjVKO0DF6KNSh8LqA",
+       "session_id": "fIIUWYilQFb1gke4YpEi",
+       "tiedosto": "v2/talo_narina_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "fJcbELUBCCQhZz3lYPiC",
+     "krediitit": 60,
+     "prompti": "A damaged building settling and moaning: slow deep creaks of bending steel, concrete grinding against concrete and dust trickling down, close, no voices.",
+     "lahde": "UUSI muunnelma",
+     "kesto": 3.0,
+     "prompt_influence": 0.55,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "3GnODHghTL1qKP7FtraY",
+       "session_id": "CcvwcZr10R9urZ0YwvHo",
+       "tiedosto": "v2/talo_narina_5.mp3"
+      },
+      {
+       "generation_id": "hz6eUv3YtKfzuKXl38i9",
+       "session_id": "RGUSUJqllzexltLNhMZY",
+       "tiedosto": "v2/talo_narina_6.mp3"
+      },
+      {
+       "generation_id": "icCZ3aFv6kgCItAbWr4I",
+       "session_id": "uMVq6jhB8b5bYDffE8aA",
+       "tiedosto": "v2/talo_narina_7.mp3"
+      },
+      {
+       "generation_id": "M7hTM07njZqvURrllSz8",
+       "session_id": "37ZIwHLPM32YskC3fKg7",
+       "tiedosto": "v2/talo_narina_8.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/talo_narina_1.mp3",
+    "v2/talo_narina_2.mp3",
+    "v2/talo_narina_3.mp3",
+    "v2/talo_narina_4.mp3",
+    "v2/talo_narina_5.mp3",
+    "v2/talo_narina_6.mp3",
+    "v2/talo_narina_7.mp3",
+    "v2/talo_narina_8.mp3"
+   ]
+  },
+  "romahdus_murtuma": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "KBTxEXmXgiamMUtWyXnI",
+     "krediitit": 52,
+     "prompti": "Reinforced concrete structure snapping before a collapse, close: massive cracking and tearing steel rebar, sharp loud pops, a single event.",
+     "lahde": "A#128 T-muoto",
+     "kesto": 2.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "dBZ1HmXramcUY0WzC9iJ",
+       "session_id": "zKxx3n7cSeDxNnsu52pi",
+       "tiedosto": "v2/romahdus_murtuma_1.mp3"
+      },
+      {
+       "generation_id": "PSHZqO3G7D4LwMEXP8ER",
+       "session_id": "LC47F4nYsr3zg88fResH",
+       "tiedosto": "v2/romahdus_murtuma_2.mp3"
+      },
+      {
+       "generation_id": "tvS6Ln9Fr8xgQl6wySio",
+       "session_id": "iEhjCpx2yetmiP70Qj4Z",
+       "tiedosto": "v2/romahdus_murtuma_3.mp3"
+      },
+      {
+       "generation_id": "r9vGgH5Ggx2T7vZchZay",
+       "session_id": "CcD0LjZB5rcPwDCsM4rx",
+       "tiedosto": "v2/romahdus_murtuma_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 52,
+   "tiedostot": [
+    "v2/romahdus_murtuma_1.mp3",
+    "v2/romahdus_murtuma_2.mp3",
+    "v2/romahdus_murtuma_3.mp3",
+    "v2/romahdus_murtuma_4.mp3"
+   ]
+  },
+  "romahdus_jyry": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "xAaCpy491O0XFFYEfRHo",
+     "krediitit": 160,
+     "prompti": "Five-storey precast concrete apartment block collapsing 40 meters away: floor slabs pancaking one after another in heavy crushing thuds, grinding roar of concrete and snapping steel, about six seconds, then sudden stillness.",
+     "lahde": "T15",
+     "kesto": 8.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "3Ee8CQePxtelnXN0G4HN",
+       "session_id": "27QUGf3WrIf0PNKqOcji",
+       "tiedosto": "v2/romahdus_jyry_1.mp3"
+      },
+      {
+       "generation_id": "sY7ZOSmXjKUNmLtaUAju",
+       "session_id": "n3M5Crsgubz6Uca4VIbg",
+       "tiedosto": "v2/romahdus_jyry_2.mp3"
+      },
+      {
+       "generation_id": "V3c3yBvNJMzYFbGjGctd",
+       "session_id": "MS6M8MwsGNfsSWGQEa2m",
+       "tiedosto": "v2/romahdus_jyry_3.mp3"
+      },
+      {
+       "generation_id": "mTodJtVCUKsNqtZKd9Ad",
+       "session_id": "M5qCGzGIVSxn1rZnm4JE",
+       "tiedosto": "v2/romahdus_jyry_4.mp3"
+      }
+     ]
+    },
+    {
+     "era": "era2",
+     "node_id": "3kbskkpsBQ743LobSEv7",
+     "krediitit": 160,
+     "prompti": "Five-storey precast concrete apartment block collapsing 40 meters away: floor slabs pancaking one after another in heavy crushing thuds, grinding roar of concrete and snapping steel, about six seconds, then sudden stillness.",
+     "lahde": "T15",
+     "kesto": 8.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "OqweODw5dqCCMpqJlrq4",
+       "session_id": "e2TQlwmXXbRzB7mllsRJ",
+       "tiedosto": "v2/romahdus_jyry_5.mp3"
+      },
+      {
+       "generation_id": "EqjWjoKi2oevRTwMYabW",
+       "session_id": "o0KXIA8sMbQvkaIMofT7",
+       "tiedosto": "v2/romahdus_jyry_6.mp3"
+      },
+      {
+       "generation_id": "5asURP3XXi6YnDuhZ9VX",
+       "session_id": "ah1cHK7b82SDYNjF1uo6",
+       "tiedosto": "v2/romahdus_jyry_7.mp3"
+      },
+      {
+       "generation_id": "W0mDxsQ5gGsRtPsJ7kef",
+       "session_id": "SFGT6emgGMrRrpgGEHNG",
+       "tiedosto": "v2/romahdus_jyry_8.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 320,
+   "tiedostot": [
+    "v2/romahdus_jyry_1.mp3",
+    "v2/romahdus_jyry_2.mp3",
+    "v2/romahdus_jyry_3.mp3",
+    "v2/romahdus_jyry_4.mp3",
+    "v2/romahdus_jyry_5.mp3",
+    "v2/romahdus_jyry_6.mp3",
+    "v2/romahdus_jyry_7.mp3",
+    "v2/romahdus_jyry_8.mp3"
+   ]
+  },
+  "romahdus_isku": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "mYpkhm9jSVwruGv6ggcI",
+     "krediitit": 52,
+     "prompti": "Massive concrete slabs slamming into the ground, close: a colossal crushing impact that shakes the ground, then debris settling.",
+     "lahde": "A#132 T-muoto",
+     "kesto": 2.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "0ZYaapN422JIPYWpzGb5",
+       "session_id": "7vxqYz0FD17UlmgOjRZl",
+       "tiedosto": "v2/romahdus_isku_1.mp3"
+      },
+      {
+       "generation_id": "f0QZOdFpaC4p2XBhZ1zr",
+       "session_id": "EE8Ao0uufVjDo3446UpR",
+       "tiedosto": "v2/romahdus_isku_2.mp3"
+      },
+      {
+       "generation_id": "SytSe9V6y4rBxMlEDpKw",
+       "session_id": "U29UmPLcU14TABlTi95M",
+       "tiedosto": "v2/romahdus_isku_3.mp3"
+      },
+      {
+       "generation_id": "v45nVVO8OygxhA8QOHEl",
+       "session_id": "3ORfdgZUr6z7PuRc0LAY",
+       "tiedosto": "v2/romahdus_isku_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 52,
+   "tiedostot": [
+    "v2/romahdus_isku_1.mp3",
+    "v2/romahdus_isku_2.mp3",
+    "v2/romahdus_isku_3.mp3",
+    "v2/romahdus_isku_4.mp3"
+   ]
+  },
+  "romahdus_kauko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "CASZvkMAykTsb97AFMVO",
+     "krediitit": 160,
+     "prompti": "Distant building collapse 600 meters away across a town: long low rumbling roar like an avalanche, muffled, only low frequencies.",
+     "lahde": "B",
+     "kesto": 8.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "cCswq0ioiCHnM0Hoh64G",
+       "session_id": "XOqi4k5DhU5LxP4UcTwl",
+       "tiedosto": "v2/romahdus_kauko_1.mp3"
+      },
+      {
+       "generation_id": "YJspxIHj1jTDkWGhsSce",
+       "session_id": "2yN0lwIfQBRcqHm4jskV",
+       "tiedosto": "v2/romahdus_kauko_2.mp3"
+      },
+      {
+       "generation_id": "fBch1eFGAEPWKoPOHcHp",
+       "session_id": "nyZbXBJTaUNKp6nezD1H",
+       "tiedosto": "v2/romahdus_kauko_3.mp3"
+      },
+      {
+       "generation_id": "TLRi9rAdNpYb82Co8fD0",
+       "session_id": "FSxwDLRtIrAiY6l4osF1",
+       "tiedosto": "v2/romahdus_kauko_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 160,
+   "tiedostot": [
+    "v2/romahdus_kauko_1.mp3",
+    "v2/romahdus_kauko_2.mp3",
+    "v2/romahdus_kauko_3.mp3",
+    "v2/romahdus_kauko_4.mp3"
+   ]
+  },
+  "palo_leimahdus": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "a9bjm0aXEYDirNUUFBrJ",
+     "krediitit": 52,
+     "prompti": "A fire flaring up suddenly inside a burning apartment, close: a roaring whoosh of flames bursting out of a window, crackling.",
+     "lahde": "A#188 T-muoto",
+     "kesto": 2.5,
+     "prompt_influence": 0.55,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "k6pW0KrEC2pEnROI9Y2j",
+       "session_id": "b1NhdX2eKWqZfm6juora",
+       "tiedosto": "v2/palo_leimahdus_1.mp3"
+      },
+      {
+       "generation_id": "2Hi2TkdTkRtwmvcuK9cA",
+       "session_id": "ZDupI05X39Iwvza9JsEJ",
+       "tiedosto": "v2/palo_leimahdus_2.mp3"
+      },
+      {
+       "generation_id": "XrWeO6qNxMr87di4XG8Y",
+       "session_id": "LUlrJPIalcGSkfzvThzw",
+       "tiedosto": "v2/palo_leimahdus_3.mp3"
+      },
+      {
+       "generation_id": "LmCk7NWuzl8fand620kU",
+       "session_id": "DYyPu52ywNPMtz9LdSZ8",
+       "tiedosto": "v2/palo_leimahdus_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 52,
+   "tiedostot": [
+    "v2/palo_leimahdus_1.mp3",
+    "v2/palo_leimahdus_2.mp3",
+    "v2/palo_leimahdus_3.mp3",
+    "v2/palo_leimahdus_4.mp3"
+   ]
+  },
+  "vaunu_osuma_luodit": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "kmBI8NgMqSqhi4SYPYjC",
+     "krediitit": 20,
+     "prompti": "Rifle bullets pinging and ricocheting off the thick steel armor of a tank, close: sharp metallic spangs and whines, no gunshots.",
+     "lahde": "A#97 T-muoto",
+     "kesto": 1.0,
+     "prompt_influence": 0.65,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "gvzbbH2KHBP67qkFqAmu",
+       "session_id": "kiB58quSa7d4JrhxGB4f",
+       "tiedosto": "v2/vaunu_osuma_luodit_1.mp3"
+      },
+      {
+       "generation_id": "gv79OkitqRgjMWcFyLXH",
+       "session_id": "u1CCGVhA51Wi8wG3JgI9",
+       "tiedosto": "v2/vaunu_osuma_luodit_2.mp3"
+      },
+      {
+       "generation_id": "TC0wnWzk64iDjJ5toELp",
+       "session_id": "0iidcfQ7BJ36e7Y4rIeQ",
+       "tiedosto": "v2/vaunu_osuma_luodit_3.mp3"
+      },
+      {
+       "generation_id": "ZGkdveG4epoWYpO1Mi49",
+       "session_id": "gGCdOYeY4oStBukD4GAP",
+       "tiedosto": "v2/vaunu_osuma_luodit_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 20,
+   "tiedostot": [
+    "v2/vaunu_osuma_luodit_1.mp3",
+    "v2/vaunu_osuma_luodit_2.mp3",
+    "v2/vaunu_osuma_luodit_3.mp3",
+    "v2/vaunu_osuma_luodit_4.mp3"
+   ]
+  },
+  "vihu_kuolinhuuto": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "AUJFGAN3A5Cv6RvNkVoI",
+     "krediitit": 32,
+     "prompti": "A man's brief guttural death cry, deep and hoarse, cut short, wordless, no speech, close.",
+     "lahde": "A#151",
+     "kesto": 1.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "GFqFMe6NVXv5eJGK5qFc",
+       "session_id": "lQQK9axfPNG3RaiX7nKn",
+       "tiedosto": "v2/vihu_kuolinhuuto_1.mp3"
+      },
+      {
+       "generation_id": "cBevAHCTknrxC572swTc",
+       "session_id": "Imn0oGH8ESY8kWdx1o0g",
+       "tiedosto": "v2/vihu_kuolinhuuto_2.mp3"
+      },
+      {
+       "generation_id": "SYRcvzeuUwY5vMfx5Y1C",
+       "session_id": "SPPsaMm0MYaurlydp4xE",
+       "tiedosto": "v2/vihu_kuolinhuuto_3.mp3"
+      },
+      {
+       "generation_id": "4GJHk7wTrkOlkjp5NGbi",
+       "session_id": "rbL6XQNBX2bSK7cUhFOk",
+       "tiedosto": "v2/vihu_kuolinhuuto_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/vihu_kuolinhuuto_1.mp3",
+    "v2/vihu_kuolinhuuto_2.mp3",
+    "v2/vihu_kuolinhuuto_3.mp3",
+    "v2/vihu_kuolinhuuto_4.mp3"
+   ]
+  },
+  "vihu_parahdus": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "AsNqo2DWKApB81KZnqL2",
+     "krediitit": 20,
+     "prompti": "A man yelping in sudden sharp pain, breathless and hoarse, wordless, no speech, close.",
+     "lahde": "A#153",
+     "kesto": 1.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "yWRGRbiTuht8HL2mZ7Q1",
+       "session_id": "Q3oJR01dG3J4qZNr5pVw",
+       "tiedosto": "v2/vihu_parahdus_1.mp3"
+      },
+      {
+       "generation_id": "r9d2RVcYLBkzfbNpxYlT",
+       "session_id": "qZTjp32C77FVss8cl53H",
+       "tiedosto": "v2/vihu_parahdus_2.mp3"
+      },
+      {
+       "generation_id": "MIsHgXcWDXJ1F6IJzexN",
+       "session_id": "qLE2MgR9TheHDfZ8BBXG",
+       "tiedosto": "v2/vihu_parahdus_3.mp3"
+      },
+      {
+       "generation_id": "ClJMIdgpBVgAwqGvIZKJ",
+       "session_id": "QpU7nvhFfDm5JeamNeAf",
+       "tiedosto": "v2/vihu_parahdus_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 20,
+   "tiedostot": [
+    "v2/vihu_parahdus_1.mp3",
+    "v2/vihu_parahdus_2.mp3",
+    "v2/vihu_parahdus_3.mp3",
+    "v2/vihu_parahdus_4.mp3"
+   ]
+  },
+  "vihu_karjunta": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "9uBPbpId0e090ZFxB968",
+     "krediitit": 52,
+     "prompti": "A man bellowing a savage guttural war roar, rough smoker's rasp, wordless, no speech, close.",
+     "lahde": "A#157",
+     "kesto": 2.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "6NupKN5lH5LaD3whlgiX",
+       "session_id": "LXNoGTdv777PlvzLpHCi",
+       "tiedosto": "v2/vihu_karjunta_1.mp3"
+      },
+      {
+       "generation_id": "1e74Ot48bscHj3pHsCFM",
+       "session_id": "DXZKiK0QThmUJ2X1NJ57",
+       "tiedosto": "v2/vihu_karjunta_2.mp3"
+      },
+      {
+       "generation_id": "7nSWvicwfOspEmqcipAm",
+       "session_id": "EymEODqhmSBLbmE2Qde4",
+       "tiedosto": "v2/vihu_karjunta_3.mp3"
+      },
+      {
+       "generation_id": "8mPVP6IRMiF4RSjRkFLF",
+       "session_id": "3hkEOw91ClZwHQii638O",
+       "tiedosto": "v2/vihu_karjunta_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 52,
+   "tiedostot": [
+    "v2/vihu_karjunta_1.mp3",
+    "v2/vihu_karjunta_2.mp3",
+    "v2/vihu_karjunta_3.mp3",
+    "v2/vihu_karjunta_4.mp3"
+   ]
+  },
+  "ihminen_yska": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "SaOmKaCSw6DtYuaROKpw",
+     "krediitit": 52,
+     "prompti": "A man coughing violently in thick dust and smoke, hoarse choking coughs, wordless, close.",
+     "lahde": "A#147",
+     "kesto": 2.5,
+     "prompt_influence": 0.55,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "OTr5gf6Yt15Po8r4nEwl",
+       "session_id": "HhDAfQosfxDVDpiFAqfm",
+       "tiedosto": "v2/ihminen_yska_1.mp3"
+      },
+      {
+       "generation_id": "SDAcrU3bxbFI0bSjDbXv",
+       "session_id": "Fqi4gE2uqQH8dDdqj8iD",
+       "tiedosto": "v2/ihminen_yska_2.mp3"
+      },
+      {
+       "generation_id": "gU1nE5jgJhnwwqYNd1P3",
+       "session_id": "XFOP19j8VJNqqWo3prK9",
+       "tiedosto": "v2/ihminen_yska_3.mp3"
+      },
+      {
+       "generation_id": "LXf4Sq7ihWRInNz69TvW",
+       "session_id": "1sWLR6cyj3K78FXyrNEG",
+       "tiedosto": "v2/ihminen_yska_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 52,
+   "tiedostot": [
+    "v2/ihminen_yska_1.mp3",
+    "v2/ihminen_yska_2.mp3",
+    "v2/ihminen_yska_3.mp3",
+    "v2/ihminen_yska_4.mp3"
+   ]
+  },
+  "ihminen_porras": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "f51ciL9boxF3DlMO42uj",
+     "krediitit": 80,
+     "prompti": "Several men in heavy boots running up a concrete stairwell, hard echoing footsteps and rattling gear inside a narrow staircase, no voices.",
+     "lahde": "UUSI",
+     "kesto": 4.0,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "ISVraf0drTxe2dUrTCw5",
+       "session_id": "CuKH4WVhQstcqbyvnoXe",
+       "tiedosto": "v2/ihminen_porras_1.mp3"
+      },
+      {
+       "generation_id": "PvG509tvVNwkIti2HzNn",
+       "session_id": "VBObnZKGijxJXm2NdK3M",
+       "tiedosto": "v2/ihminen_porras_2.mp3"
+      },
+      {
+       "generation_id": "LSPq761WDxaTWw2jZ1QG",
+       "session_id": "oDUfA4CwslGGgsQ2jWwY",
+       "tiedosto": "v2/ihminen_porras_3.mp3"
+      },
+      {
+       "generation_id": "rUHfazKldh2aoQzmQgJ8",
+       "session_id": "4mT2VutM1jN5GoigUlYE",
+       "tiedosto": "v2/ihminen_porras_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 80,
+   "tiedostot": [
+    "v2/ihminen_porras_1.mp3",
+    "v2/ihminen_porras_2.mp3",
+    "v2/ihminen_porras_3.mp3",
+    "v2/ihminen_porras_4.mp3"
+   ]
+  },
+  "ihminen_lennatys": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "5ZohGbiSjNoppublv3Z0",
+     "krediitit": 24,
+     "prompti": "A man thrown to the ground by a blast, the air knocked out of him: a short choked gasp and a heavy body thud, wordless, close.",
+     "lahde": "A#139",
+     "kesto": 1.2,
+     "prompt_influence": 0.55,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "dIVJtfBgRojohrmmgggF",
+       "session_id": "j3d8wlfZPsuXuewq4Hjr",
+       "tiedosto": "v2/ihminen_lennatys_1.mp3"
+      },
+      {
+       "generation_id": "O1w1PqbAEpQDEN8QbBRr",
+       "session_id": "oNNnlYavfVDO6aFptXxO",
+       "tiedosto": "v2/ihminen_lennatys_2.mp3"
+      },
+      {
+       "generation_id": "nFqlvlbrtERomL0wtNhW",
+       "session_id": "2Wlnq5U9E4j0OEjAuB98",
+       "tiedosto": "v2/ihminen_lennatys_3.mp3"
+      },
+      {
+       "generation_id": "73O6seUK1IAjs6m1Ai8i",
+       "session_id": "rLnE9kmbrT7qE14Nuxhu",
+       "tiedosto": "v2/ihminen_lennatys_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 24,
+   "tiedostot": [
+    "v2/ihminen_lennatys_1.mp3",
+    "v2/ihminen_lennatys_2.mp3",
+    "v2/ihminen_lennatys_3.mp3",
+    "v2/ihminen_lennatys_4.mp3"
+   ]
+  },
+  "ovi_potku": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "K72Bc5RXDyHQfamA8xXe",
+     "krediitit": 24,
+     "prompti": "A steel-framed apartment entrance door kicked in: violent boot impact, the lock bursting and the door slamming against a concrete wall with a ringing metallic bang, close, no voices.",
+     "lahde": "UUSI",
+     "kesto": 1.2,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "zElHI8qXcZXmYjoE0apq",
+       "session_id": "wCbfA9mR9xP0NidvkoRF",
+       "tiedosto": "v2/ovi_potku_1.mp3"
+      },
+      {
+       "generation_id": "PK9tWkmVFNkN78V85ot0",
+       "session_id": "6WZ22KQxLc0uvGR0zKgl",
+       "tiedosto": "v2/ovi_potku_2.mp3"
+      },
+      {
+       "generation_id": "OrsrA4RuHfBuReHYNNie",
+       "session_id": "2OLGvO0mrijRZi7jkxLy",
+       "tiedosto": "v2/ovi_potku_3.mp3"
+      },
+      {
+       "generation_id": "aTePaiO7egHkOhRcZMFD",
+       "session_id": "h6eUIe2nuh3rJdk8tT3E",
+       "tiedosto": "v2/ovi_potku_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 24,
+   "tiedostot": [
+    "v2/ovi_potku_1.mp3",
+    "v2/ovi_potku_2.mp3",
+    "v2/ovi_potku_3.mp3",
+    "v2/ovi_potku_4.mp3"
+   ]
+  },
+  "ovi_rappu": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "Rt4ixI12bAJkZjQ1CAjT",
+     "krediitit": 32,
+     "prompti": "Heavy metal stairwell door slamming shut in a concrete apartment block, a deep bang echoing up the stairwell, close.",
+     "lahde": "UUSI",
+     "kesto": 1.5,
+     "prompt_influence": 0.6,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "P1QAsZ4iN4OXmGyQxKSg",
+       "session_id": "JYFO7cVGmK22HpPG4EZR",
+       "tiedosto": "v2/ovi_rappu_1.mp3"
+      },
+      {
+       "generation_id": "UJKiE3YC6xZS1L75nyo1",
+       "session_id": "sfchNX2Da8gTF9eJIQtk",
+       "tiedosto": "v2/ovi_rappu_2.mp3"
+      },
+      {
+       "generation_id": "wHHWFNQXGaU47AitXO6p",
+       "session_id": "wQwgO7PbQl5R962rr15T",
+       "tiedosto": "v2/ovi_rappu_3.mp3"
+      },
+      {
+       "generation_id": "BMnMeUF5Ug6Wff1GBgz7",
+       "session_id": "CBAyNP4lhb1oc3kuPb6L",
+       "tiedosto": "v2/ovi_rappu_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/ovi_rappu_1.mp3",
+    "v2/ovi_rappu_2.mp3",
+    "v2/ovi_rappu_3.mp3",
+    "v2/ovi_rappu_4.mp3"
+   ]
+  },
+  "matto_kk": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "m0A4sE0gwNpQLUYO76gq",
+     "krediitit": 150,
+     "prompti": "Distant machine gun bursts across a town: rattling strings of dull thuds from several directions, echoing between apartment blocks, no explosions, no music, no voices.",
+     "lahde": "B",
+     "kesto": 15.0,
+     "prompt_influence": 0.5,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "cmuZEA2keEI7pDOOEToq",
+       "session_id": "rAIolnZSh9gOB9YOfVjW",
+       "tiedosto": "v2/matto_kk_1.mp3"
+      },
+      {
+       "generation_id": "vcz6OOdktO78GXoFiYqJ",
+       "session_id": "4ShXTjUItQFSXJEc4bFb",
+       "tiedosto": "v2/matto_kk_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 150,
+   "tiedostot": [
+    "v2/matto_kk_1.mp3",
+    "v2/matto_kk_2.mp3"
+   ]
+  },
+  "matto_raskas": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "R8jgAtRGN4mZDHXZD7nZ",
+     "krediitit": 150,
+     "prompti": "Distant heavy explosions and artillery rumbling far away across a town: deep booms rolling into each other, no gunfire, no music, no voices.",
+     "lahde": "B",
+     "kesto": 15.0,
+     "prompt_influence": 0.5,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "k7Jbr3eWcCbCrIEwGbc1",
+       "session_id": "pYzGZc5FmoGx1oyXhXkH",
+       "tiedosto": "v2/matto_raskas_1.mp3"
+      },
+      {
+       "generation_id": "hBBXrKhg0kYTPLqTzutG",
+       "session_id": "n3fNPrDkhdB5IzZciRfC",
+       "tiedosto": "v2/matto_raskas_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 150,
+   "tiedostot": [
+    "v2/matto_raskas_1.mp3",
+    "v2/matto_raskas_2.mp3"
+   ]
+  },
+  "ymparisto_tuuli": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "8xVMcPULzPoXDu4hdOAP",
+     "krediitit": 120,
+     "prompti": "Light summer wind in birch trees, soft leaf rustle in slow gusts, steady and even, close, no birds, no traffic.",
+     "lahde": "T16",
+     "kesto": 12.0,
+     "prompt_influence": 0.45,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "scjZlru3jrlmVUuPI58W",
+       "session_id": "UHLExaje6LRsf5X7vNiO",
+       "tiedosto": "v2/ymparisto_tuuli_1.mp3"
+      },
+      {
+       "generation_id": "zN6IeE6sFYadsm2vevgL",
+       "session_id": "FV8cHljNYMtYqMOuqA9V",
+       "tiedosto": "v2/ymparisto_tuuli_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/ymparisto_tuuli_1.mp3",
+    "v2/ymparisto_tuuli_2.mp3"
+   ]
+  },
+  "ymparisto_kortteli": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "jATVc9Rg757JMFNI6eYN",
+     "krediitit": 120,
+     "prompti": "Quiet summer night air between concrete apartment blocks: faint steady wind and a distant low hum of the town, very calm, no music, no voices.",
+     "lahde": "A#170 lyhennetty",
+     "kesto": 12.0,
+     "prompt_influence": 0.45,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "ihX864FxAs7Rmqx26bYm",
+       "session_id": "F2ybUR5S3jge8sSihRgb",
+       "tiedosto": "v2/ymparisto_kortteli_1.mp3"
+      },
+      {
+       "generation_id": "vXzabRaxQLXSjlLsfkW1",
+       "session_id": "rTDuFf2SYsaqL3KYGItQ",
+       "tiedosto": "v2/ymparisto_kortteli_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/ymparisto_kortteli_1.mp3",
+    "v2/ymparisto_kortteli_2.mp3"
+   ]
+  },
+  "ymparisto_linnut": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "uwN1DQXgr8C2hIX2pcVz",
+     "krediitit": 120,
+     "prompti": "Magpies chattering and crows cawing in the distance over a housing estate, sparse, no music.",
+     "lahde": "A#171",
+     "kesto": 12.0,
+     "prompt_influence": 0.45,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "HwZ0SaQccu1YFOxgkypE",
+       "session_id": "F5rMUBi5IcaN27NKipZt",
+       "tiedosto": "v2/ymparisto_linnut_1.mp3"
+      },
+      {
+       "generation_id": "wayHS5D76IXaOrS9m1Nv",
+       "session_id": "Cr8G9bzyTBx1NysgZZVR",
+       "tiedosto": "v2/ymparisto_linnut_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/ymparisto_linnut_1.mp3",
+    "v2/ymparisto_linnut_2.mp3"
+   ]
+  },
+  "ymparisto_sade": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "ubPNFm4vwFLNFeSoWPOY",
+     "krediitit": 150,
+     "prompti": "Steady summer rain falling on a concrete courtyard and parked cars: soft even hiss with drips from gutters and drainpipes, no thunder, no voices, no music.",
+     "lahde": "UUSI",
+     "kesto": 15.0,
+     "prompt_influence": 0.45,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "LEkjmDs7O9bqOGS1yl2d",
+       "session_id": "EqMK7HserG0nFSveFmFI",
+       "tiedosto": "v2/ymparisto_sade_1.mp3"
+      },
+      {
+       "generation_id": "40bvdcIEo30gTVVaN6Uk",
+       "session_id": "cLOdRw2IQwZc6nFHP9f8",
+       "tiedosto": "v2/ymparisto_sade_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 150,
+   "tiedostot": [
+    "v2/ymparisto_sade_1.mp3",
+    "v2/ymparisto_sade_2.mp3"
+   ]
+  },
+  "ymparisto_juna": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "D5aNM0ArkO4V1fn8luVz",
+     "krediitit": 120,
+     "prompti": "Distant heavy freight train rolling slowly through a railway yard about one kilometer away, low rumbling wheels and faint clanking couplings, no horn, no music.",
+     "lahde": "UUSI",
+     "kesto": 12.0,
+     "prompt_influence": 0.5,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "1xqpnhbG0jf85hBdCj73",
+       "session_id": "a1bGr6Woh8OZNufAJ34o",
+       "tiedosto": "v2/ymparisto_juna_1.mp3"
+      },
+      {
+       "generation_id": "NEA5vBvrKXkmq7acDKUD",
+       "session_id": "zv0vAlp2cj5l2fYuq7nH",
+       "tiedosto": "v2/ymparisto_juna_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 120,
+   "tiedostot": [
+    "v2/ymparisto_juna_1.mp3",
+    "v2/ymparisto_juna_2.mp3"
+   ]
+  },
+  "ymparisto_lipputanko": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "pPKjiZWWC5GzFzjHomle",
+     "krediitit": 80,
+     "prompti": "Metal clips on a flagpole rope clanking against a hollow aluminium pole in a light summer wind, irregular hollow pings, steady, no music.",
+     "lahde": "UUSI",
+     "kesto": 8.0,
+     "prompt_influence": 0.45,
+     "loop": true,
+     "generoinnit": [
+      {
+       "generation_id": "NFJM72TERTq8QY2nkNfS",
+       "session_id": "f7bwS9fbSuXwQbqRwEfs",
+       "tiedosto": "v2/ymparisto_lipputanko_1.mp3"
+      },
+      {
+       "generation_id": "FtwhdqBpb2Zv9N4fXTEu",
+       "session_id": "O6lh59uXaqkvwb43UbeR",
+       "tiedosto": "v2/ymparisto_lipputanko_2.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 80,
+   "tiedostot": [
+    "v2/ymparisto_lipputanko_1.mp3",
+    "v2/ymparisto_lipputanko_2.mp3"
+   ]
+  },
+  "rk_lipas": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "TrFU1J6p87D6KB9BoJem",
+     "krediitit": 32,
+     "prompti": "AK rifle magazine change, close-mic: an empty steel magazine rocked out and clattering onto asphalt, a fresh magazine slammed in with a hard click, then the charging handle racked back and released, dry, nothing firing.",
+     "lahde": "UUSI",
+     "kesto": 1.5,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "bJzTeIUl70Gpo5agoIMC",
+       "session_id": "eJnjtiAL74aSrQRMGotz",
+       "tiedosto": "v2/rk_lipas_1.mp3"
+      },
+      {
+       "generation_id": "F9JtUgLZO7AIjlY9StZ6",
+       "session_id": "jq2FqY0J6ES9j0SLv60M",
+       "tiedosto": "v2/rk_lipas_2.mp3"
+      },
+      {
+       "generation_id": "daa9M7DyT6ApxCX1Yc53",
+       "session_id": "j80m0lBuLZTUAFoFayCx",
+       "tiedosto": "v2/rk_lipas_3.mp3"
+      },
+      {
+       "generation_id": "bfCMSW7hKpqvJRxhbsWl",
+       "session_id": "C5o0zV2hEUwHIvjwHoCD",
+       "tiedosto": "v2/rk_lipas_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/rk_lipas_1.mp3",
+    "v2/rk_lipas_2.mp3",
+    "v2/rk_lipas_3.mp3",
+    "v2/rk_lipas_4.mp3"
+   ]
+  },
+  "sinko_lataus": {
+   "kutsut": [
+    {
+     "era": "era2",
+     "node_id": "5OABhvCFglguhowfHTBs",
+     "krediitit": 32,
+     "prompti": "Reloading an RPG-7 launcher, close-mic: a rocket grenade slid into the front of the steel tube with a metallic scrape and a solid click, nothing firing.",
+     "lahde": "UUSI",
+     "kesto": 1.5,
+     "prompt_influence": 0.7,
+     "loop": false,
+     "generoinnit": [
+      {
+       "generation_id": "YEsZXGTPBMVmjuCkocTC",
+       "session_id": "FLSrOZ98JNXgtU000nnx",
+       "tiedosto": "v2/sinko_lataus_1.mp3"
+      },
+      {
+       "generation_id": "3fiJ8tnOdQucOnNRFfVq",
+       "session_id": "Y9aJE91dG948RbAzH9xN",
+       "tiedosto": "v2/sinko_lataus_2.mp3"
+      },
+      {
+       "generation_id": "bDIzwXemlyBIeK7zZiLo",
+       "session_id": "aORJFm3ib7Bp1S0kOeKl",
+       "tiedosto": "v2/sinko_lataus_3.mp3"
+      },
+      {
+       "generation_id": "oCGLf8kCBRmCJZQWTV5q",
+       "session_id": "anhCGkaCQj1NxnAQv5zG",
+       "tiedosto": "v2/sinko_lataus_4.mp3"
+      }
+     ]
+    }
+   ],
+   "krediitit": 32,
+   "tiedostot": [
+    "v2/sinko_lataus_1.mp3",
+    "v2/sinko_lataus_2.mp3",
+    "v2/sinko_lataus_3.mp3",
+    "v2/sinko_lataus_4.mp3"
+   ]
+  },
+  "a10_tykki": {
+   "kerros": "ilma",
+   "prompti": "A-10 GAU-8 cannon burst from the ground",
+   "duration_seconds": 4,
+   "node_id": "I0qu8e0A7IRPm5jwEs0o",
+   "tiedostot": [
+    "v2/a10_tykki_1",
+    "v2/a10_tykki_2",
+    "v2/a10_tykki_3",
+    "v2/a10_tykki_4"
+   ],
+   "krediitit": 80
+  },
+  "a10_lahestyminen": {
+   "kerros": "ilma",
+   "prompti": "Attack jet approaching",
+   "duration_seconds": 6,
+   "node_id": "QHLPimuYRvTEIiQDTS0K",
+   "tiedostot": [
+    "v2/a10_lahestyminen_1",
+    "v2/a10_lahestyminen_2"
+   ],
+   "krediitit": 60
+  },
+  "a10_ylilento": {
+   "kerros": "ilma",
+   "prompti": "Low jet flyover",
+   "duration_seconds": 6,
+   "node_id": "KJgo1EVxTj7h6PCc1Qbk",
+   "tiedostot": [
+    "v2/a10_ylilento_1",
+    "v2/a10_ylilento_2"
+   ],
+   "krediitit": 60
+  },
+  "pommi_vihellys": {
+   "kerros": "ilma",
+   "prompti": "Heavy bomb falling whistle",
+   "duration_seconds": 3,
+   "node_id": "0q8g66m7A4Wr5Gfu28Dx",
+   "tiedostot": [
+    "v2/pommi_vihellys_1",
+    "v2/pommi_vihellys_2",
+    "v2/pommi_vihellys_3"
+   ],
+   "krediitit": 45
+  },
+  "isopommi": {
+   "kerros": "rajahdys",
+   "prompti": "500 lb bomb explosion",
+   "duration_seconds": 8,
+   "node_id": "4nvTZDqkTGE3QZduKnLF",
+   "tiedostot": [
+    "v2/isopommi_1",
+    "v2/isopommi_2",
+    "v2/isopommi_3"
+   ],
+   "krediitit": 120
+  },
+  "poliisi_sireeni": {
+   "kerros": "ymparisto",
+   "prompti": "Distant police siren between blocks",
+   "duration_seconds": 10,
+   "node_id": "nDUoVjENcsyzOip11RbO",
+   "tiedostot": [
+    "v2/poliisi_sireeni_1",
+    "v2/poliisi_sireeni_2",
+    "v2/poliisi_sireeni_3"
+   ],
+   "krediitit": 150
+  },
+  "ilmahalytys": {
+   "kerros": "ymparisto",
+   "prompti": "Distant air raid siren",
+   "duration_seconds": 12,
+   "node_id": "uyO5wLw4jM1fqf0Zurhl",
+   "tiedostot": [
+    "v2/ilmahalytys_1",
+    "v2/ilmahalytys_2"
+   ],
+   "krediitit": 120
+  },
+  "romahdus_pohja": {
+   "kerros": "tuho",
+   "prompti": "Deep collapse groan and rumble, dry",
+   "duration_seconds": 7,
+   "node_id": "2MF6M8sGrf2IrQcd5UF1",
+   "tiedostot": [
+    "v2/romahdus_pohja_1",
+    "v2/romahdus_pohja_2",
+    "v2/romahdus_pohja_3"
+   ],
+   "krediitit": 105
+  },
+  "romahdus_jalki": {
+   "kerros": "tuho",
+   "prompti": "Rubble settling after a collapse",
+   "duration_seconds": 8,
+   "node_id": "awTAfI9TRtFxJNGq1MOn",
+   "tiedostot": [
+    "v2/romahdus_jalki_1",
+    "v2/romahdus_jalki_2",
+    "v2/romahdus_jalki_3"
+   ],
+   "krediitit": 120
+  },
+  "kaiku_kuja": {
+   "kerros": "ase",
+   "prompti": "Rifle shot in a narrow alley, flutter echo",
+   "duration_seconds": 2,
+   "node_id": "FvPb9fCLWwbfwpEwEHkA",
+   "tiedostot": [
+    "v2/kaiku_kuja_1",
+    "v2/kaiku_kuja_2",
+    "v2/kaiku_kuja_3",
+    "v2/kaiku_kuja_4"
+   ],
+   "krediitit": 40
+  },
+  "kaiku_piha": {
+   "kerros": "ase",
+   "prompti": "Rifle shot in a courtyard, slapback",
+   "duration_seconds": 2.5,
+   "node_id": "7VxcDKp3lMGO9ep4ex4e",
+   "tiedostot": [
+    "v2/kaiku_piha_1",
+    "v2/kaiku_piha_2",
+    "v2/kaiku_piha_3",
+    "v2/kaiku_piha_4"
+   ],
+   "krediitit": 52
+  },
+  "kaiku_katu": {
+   "kerros": "ase",
+   "prompti": "MG burst echoing down a street",
+   "duration_seconds": 3,
+   "node_id": "csGuiSINU7IZzLIi95bn",
+   "tiedostot": [
+    "v2/kaiku_katu_1",
+    "v2/kaiku_katu_2",
+    "v2/kaiku_katu_3",
+    "v2/kaiku_katu_4"
+   ],
+   "krediitit": 60
+  },
+  "ohjus_laukaisu": {
+   "kerros": "ase",
+   "prompti": "Drone missile launch",
+   "duration_seconds": 3,
+   "node_id": "IApuyefdNM4XJV2ZXHYy",
+   "tiedostot": [
+    "v2/ohjus_laukaisu_1",
+    "v2/ohjus_laukaisu_2"
+   ],
+   "krediitit": 30
+  },
+  "ohjus_lento": {
+   "kerros": "ase",
+   "prompti": "Incoming missile rush",
+   "duration_seconds": 2,
+   "node_id": "XDwHXQS4RZpXgmuqaBA5",
+   "tiedostot": [
+    "v2/ohjus_lento_1",
+    "v2/ohjus_lento_2",
+    "v2/ohjus_lento_3"
+   ],
+   "krediitit": 30
+  },
+  "ohjus_osuma": {
+   "kerros": "rajahdys",
+   "prompti": "Hellfire impact",
+   "duration_seconds": 5,
+   "node_id": "DH9wLI4nxi7qS7a89FB8",
+   "tiedostot": [
+    "v2/ohjus_osuma_1",
+    "v2/ohjus_osuma_2",
+    "v2/ohjus_osuma_3"
+   ],
+   "krediitit": 75
+  },
+  "drooni_hurina": {
+   "kerros": "ymparisto",
+   "prompti": "UAV propeller drone overhead (loop)",
+   "duration_seconds": 10,
+   "node_id": "KDSV2tc9lOaeTrZzhCvb",
+   "tiedostot": [
+    "v2/drooni_hurina_1",
+    "v2/drooni_hurina_2"
+   ],
+   "krediitit": 100
+  },
+  "jarea_tykki": {
+   "kerros": "ase",
+   "prompti": "30 mm chain gun pounding burst",
+   "duration_seconds": 3,
+   "node_id": "QgW8vjftRotLNOLYeUYI",
+   "tiedostot": [
+    "v2/jarea_tykki_1",
+    "v2/jarea_tykki_2",
+    "v2/jarea_tykki_3",
+    "v2/jarea_tykki_4"
+   ],
+   "krediitit": 60
+  },
+  "romusade": {
+   "kerros": "tuho",
+   "prompti": "Debris raining down after an explosion",
+   "duration_seconds": 4,
+   "node_id": "joNttTm0AJxq0zKS6BKt",
+   "tiedostot": [
+    "v2/romusade_1",
+    "v2/romusade_2",
+    "v2/romusade_3",
+    "v2/romusade_4"
+   ],
+   "krediitit": 80
+  },
+  "jyly_kauko": {
+   "kerros": "rajahdys",
+   "prompti": "Very distant explosion, long rolling rumble",
+   "duration_seconds": 7,
+   "node_id": "Z8SaHXTsH1DOauficgdf",
+   "tiedostot": [
+    "v2/jyly_kauko_1",
+    "v2/jyly_kauko_2",
+    "v2/jyly_kauko_3"
+   ],
+   "krediitit": 105
+  },
+  "betoni_rusahdus": {
+   "kerros": "tuho",
+   "prompti": "Concrete slab cracking and crushing",
+   "duration_seconds": 3,
+   "node_id": "VPwyDAAEsYXYrDIPwZjd",
+   "tiedostot": [
+    "v2/betoni_rusahdus_1",
+    "v2/betoni_rusahdus_2",
+    "v2/betoni_rusahdus_3",
+    "v2/betoni_rusahdus_4"
+   ],
+   "krediitit": 60
+  },
+  "rauta_vaanto": {
+   "kerros": "tuho",
+   "prompti": "Steel girders bending and shrieking",
+   "duration_seconds": 5,
+   "node_id": "tElFyL09IK1D8iqbErVS",
+   "tiedostot": [
+    "v2/rauta_vaanto_1",
+    "v2/rauta_vaanto_2",
+    "v2/rauta_vaanto_3"
+   ],
+   "krediitit": 75
+  },
+  "paukku_lahi": {
+   "kerros": "rajahdys",
+   "prompti": "Extremely close explosion slam",
+   "duration_seconds": 2.5,
+   "node_id": "eWEDPunU283f2KbVNSJ9",
+   "tiedostot": [
+    "v2/paukku_lahi_1",
+    "v2/paukku_lahi_2",
+    "v2/paukku_lahi_3",
+    "v2/paukku_lahi_4"
+   ],
+   "krediitit": 52
+  },
+  "valoammus": {
+   "kerros": "ase",
+   "prompti": "Illumination flare shell bursting high, magnesium hiss",
+   "duration_seconds": 4,
+   "node_id": "5KDE9mzG0OOrDW8jZx7Q",
+   "tiedostot": [
+    "v2/valoammus_1",
+    "v2/valoammus_2",
+    "v2/valoammus_3"
+   ],
+   "krediitit": 60
+  },
+  "muuntamo": {
+   "kerros": "tuho",
+   "prompti": "Transformer substation destroyed: arcs, relays, hum winding down",
+   "duration_seconds": 4,
+   "node_id": "5Mi2wVQRwoZGERrOOncj",
+   "tiedostot": [
+    "v2/muuntamo_1",
+    "v2/muuntamo_2",
+    "v2/muuntamo_3"
+   ],
+   "krediitit": 60
+  },
+  "muuntamo_ketju": {
+   "kerros": "tuho",
+   "prompti": "District blackout: breakers clunking off, mains hum dying",
+   "duration_seconds": 5,
+   "node_id": "Mt5iLhIKzrt5JKrBoYK0",
+   "tiedostot": [
+    "v2/muuntamo_ketju_1",
+    "v2/muuntamo_ketju_2"
+   ],
+   "krediitit": 50
+  },
+  "sireeni_poliisi": {
+   "kerros": "ymparisto",
+   "prompti": "Police siren, close and dry (loop)",
+   "duration_seconds": 6,
+   "node_id": "V0qyXJ8ecORQshDF8ocF",
+   "tiedostot": [
+    "v2/sireeni_poliisi_1"
+   ],
+   "krediitit": 60,
+   "huom": "otto 2 hylätty (taso vaihtelee), tiedosto poistettu"
+  },
+  "sireeni_ambulanssi": {
+   "kerros": "ymparisto",
+   "prompti": "Ambulance hi-lo siren, close and dry (loop)",
+   "duration_seconds": 6,
+   "node_id": "xpT2kx8iNhFzb5s4mNMs",
+   "tiedostot": [
+    "v2/sireeni_ambulanssi_2"
+   ],
+   "krediitit": 60,
+   "huom": "otto 1 hylätty (taso nousee ja romahtaa), tiedosto poistettu"
+  },
+  "sireeni_paloauto": {
+   "kerros": "ymparisto",
+   "prompti": "Fire engine air horn siren and diesel (loop)",
+   "duration_seconds": 6,
+   "node_id": "6rz8v9T3qKc0kBd2pEm5",
+   "tiedostot": [
+    "v2/sireeni_paloauto_1",
+    "v2/sireeni_paloauto_2"
+   ],
+   "krediitit": 60
+  },
+  "kopteri": {
+   "kerros": "ymparisto",
+   "prompti": "Police helicopter hovering low (loop)",
+   "duration_seconds": 8,
+   "node_id": "IGLKucb9hTVCuBu5Am8c",
+   "tiedostot": [
+    "v2/kopteri_1",
+    "v2/kopteri_2"
+   ],
+   "krediitit": 80
+  }
+ },
+ "erat": {
+  "era1": 2234,
+  "pilotti": 611,
+  "era2": 4278
+ }
+}

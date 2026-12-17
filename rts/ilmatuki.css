@@ -1,0 +1,44 @@
+/* Air weapons (src/ilmatuki.js): missile targeting label, missile camera bars and the UAV view's own symbology. */
+#ilma { grid-template-columns: repeat(2, 1fr); }
+#ilma .kortti { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#ilma .kortti.valittu { border-color: #ffb347; background: rgba(120, 76, 20, .65); }
+body.ohjustahtays canvas#peli { cursor: crosshair; }
+
+#ohjus-leima { position: fixed; left: 0; top: 0; z-index: 20; pointer-events: none; font: 700 13px/1.2 var(--fontti); letter-spacing: 2px; color: #ffcf7a; text-shadow: 0 0 4px #000, 0 0 2px #000; white-space: nowrap; }
+#ohjus-leima small { display: block; font-size: 10px; font-weight: 500; letter-spacing: 1px; color: #e6e0cf; }
+#ohjus-leima small.ok { color: #7dffa0; } #ohjus-leima small.ei { color: #ff8a70; }
+
+body.ohjuskamera #hud, body.droonissa #hud { display: none; }
+#ohjus-palkit { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+#ohjus-palkit i { position: absolute; left: 0; right: 0; height: 7.5vh; background: #050505; }
+#ohjus-palkit i:first-child { top: 0; } #ohjus-palkit i:nth-child(2) { bottom: 0; }
+#ohjus-palkit span { position: absolute; bottom: 2.4vh; right: 24px; font: 11px var(--fontti); letter-spacing: 2px; text-transform: uppercase; color: #8d8a80; }
+
+#drooni { position: fixed; inset: 0; z-index: 30; cursor: none; overflow: hidden; font: 600 13px/1.5 "SF Mono", Menlo, Consolas, monospace; letter-spacing: 1.5px; color: #f4ead0;
+  text-shadow: 0 0 2px rgba(0, 0, 0, .95), 1px 1px 0 rgba(0, 0, 0, .7); }
+#drooni .dr-risti { position: absolute; left: 0; top: 0; overflow: visible; fill: none; stroke: #f4ead0; stroke-width: 1.5; filter: drop-shadow(0 0 1.5px #000); pointer-events: none; }
+#drooni .dr-risti .ohut { stroke-width: 1; opacity: .8; }
+#drooni .dr-risti circle { fill: #f4ead0; stroke: none; }
+#drooni .dr-risti circle.dr-lataus { fill: none; stroke: #ffb347; stroke-width: 2; transform: rotate(-90deg); }
+#drooni .dr-leima { position: absolute; left: 0; top: 0; font-size: 11px; pointer-events: none; }
+#drooni .dr-kulma { position: absolute; width: 54px; height: 54px; border: 2px solid rgba(244, 234, 208, .75); pointer-events: none; }
+#drooni .dr-kulma.vy { left: 18px; top: 18px; border-right: 0; border-bottom: 0; }
+#drooni .dr-kulma.oy { right: 18px; top: 18px; border-left: 0; border-bottom: 0; }
+#drooni .dr-kulma.va { left: 18px; bottom: 18px; border-right: 0; border-top: 0; }
+#drooni .dr-kulma.oa { right: 18px; bottom: 18px; border-left: 0; border-top: 0; }
+#drooni .dr-tieto { position: absolute; top: 34px; pointer-events: none; }
+#drooni .dr-tieto.vasen { left: 40px; } #drooni .dr-tieto.oikea { right: 40px; text-align: right; }
+#drooni .dr-tieto b { color: #ffb347; }
+#drooni .dr-varoitus { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); padding: 3px 14px; border: 1px solid #ff6a50; background: rgba(120, 24, 14, .75); color: #fff; animation: dr-vilkku .5s steps(2) infinite; pointer-events: none; }
+@keyframes dr-vilkku { 50% { opacity: .5; } }
+#drooni .dr-ala { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: grid; grid-template-columns: auto auto; gap: 6px 10px; justify-content: center; white-space: nowrap; }
+#drooni .dr-ase { display: flex; align-items: center; gap: 10px; padding: 5px 14px; border: 1px solid rgba(244, 234, 208, .35); background: rgba(8, 9, 8, .5); cursor: pointer; }
+#drooni .dr-ase.valittu { border-color: #ffb347; color: #ffdca0; background: rgba(60, 40, 10, .6); }
+#drooni .dr-ase kbd { font-size: 10px; }
+#drooni .dr-panokset { display: inline-flex; gap: 4px; }
+#drooni .dr-panokset i { width: 6px; height: 17px; border: 1px solid currentColor; border-radius: 3px 3px 0 0; opacity: .5; }
+#drooni .dr-panokset i.on { background: currentColor; opacity: 1; }
+#drooni .dr-lkm { min-width: 34px; font-size: 17px; }
+#drooni .dr-aika { grid-column: 1 / -1; height: 3px; background: rgba(244, 234, 208, .2); }
+#drooni .dr-aika i { display: block; height: 100%; background: #f4ead0; }
+#drooni .dr-ohje { grid-column: 1 / -1; font: 11px var(--fontti); letter-spacing: 1px; text-align: center; color: #d8d2c0; }
