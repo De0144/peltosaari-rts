@@ -5,16 +5,19 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { siivoaOrvot, vartioi } from './chrome_vahti.mjs';
 
 const CH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const URL_ = 'http://localhost:8770/rts/';
 const WAIT_S = Number(process.argv[2] || 60);
 const SOAK = Number(process.argv[3] || 0); // s: pitkä kestotesti 3x nopeudella (muistin ja virheiden seuranta)
 const PORT = 9400 + Math.floor(Math.random() * 400);
+siivoaOrvot();
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'valvoja-cdp-'));
 const proc = spawn(CH, ['--headless=new', '--no-first-run', '--no-default-browser-check', `--user-data-dir=${prof}`,
   `--remote-debugging-port=${PORT}`, '--window-size=1280,720', '--mute-audio', '--autoplay-policy=no-user-gesture-required',
   '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore', detached: true });
+const lopetaChrome = vartioi(proc, prof); // tappaa Chromen myös, jos tämä prosessi tapetaan kesken
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function getJson(p) {
   for (let i = 0; i < 60; i++) {
@@ -25,7 +28,7 @@ async function getJson(p) {
 const out = { virheet: [], varoitukset: 0, verkko: [], tila: null, fps: null, lataus_s: null };
 const t0 = Date.now();
 let ws;
-const dog = setTimeout(() => { try { process.kill(-proc.pid, 9); } catch { /* ignore */ } console.log('SMOKE-CDP: watchdog-aikakatkaisu (peli tai Chrome jumissa)'); process.exit(2); }, (WAIT_S + 45 + SOAK + 20) * 1000);
+const dog = setTimeout(() => { lopetaChrome(); console.log('SMOKE-CDP: watchdog-aikakatkaisu (peli tai Chrome jumissa)'); process.exit(2); }, (WAIT_S + 45 + SOAK + 20) * 1000);
 try {
   const targets = await getJson('/json');
   const page = targets.find((t) => t.type === 'page');
@@ -100,8 +103,7 @@ try {
   out.virheet.push('smoke-skripti: ' + e.message);
 } finally {
   try { ws?.close(); } catch { /* ignore */ }
-  try { process.kill(-proc.pid, 9); } catch { /* ignore */ }
-  fs.rmSync(prof, { recursive: true, force: true });
+  lopetaChrome();
 }
 const tila = out.tila?.valmis ? `käynnistyi ${out.lataus_s} s, ${out.aloitus ?? '?'}, ${out.fps ?? '?'} (headless), kello ${out.kello ?? '?'} (yötila testattu)${out.soak ? ' | KESTOTESTI 3×: ' + out.soak : ''}` : `EI KÄYNNISTYNYT (${out.tila?.teksti ?? 'ei tilaa'})`;
 console.log(`SMOKE-CDP ${Math.round((Date.now() - t0) / 1000)} s | ${tila} | virheitä ${out.virheet.length}, 404/FAIL ${out.verkko.length}, varoituksia ${out.varoitukset}`);

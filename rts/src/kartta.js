@@ -383,12 +383,14 @@ const KATTO_GLSL = `{
       c *= mix(1.0, h > 0.955 ? 0.6 : 1.2, smoothstep(0.15, 0.15 + aa, min(e.x, e.y)));
     }
     // dust where puddles dried, with a darker tide mark
-    float pl = tKoh(vObj.xz * 0.21 + uTSiemen) * 0.7 + tKoh(vObj.xz * 0.9) * 0.3;
+    float pl = tKoh(vObj.xz * 0.21 + uTSiemen) * 0.7 + (lah > 0.0 ? tKoh(vObj.xz * 0.9) : 0.5) * 0.3;   // the fine part only up close
     c = mix(c, c * vec3(1.32, 1.28, 1.18), smoothstep(0.58, 0.78, pl) * 0.55);
     c *= 1.0 - 0.2 * (1.0 - smoothstep(0.0, 0.03 + aa, abs(pl - 0.58))) * lah;
     // moss on some old roofs
-    float sa = smoothstep(0.55, 0.85, tKoh(vObj.xz * 0.13 + 7.0 + uTSiemen)) * uKSammal;
-    c = mix(c, vec3(0.13, 0.145, 0.07) * (0.8 + 0.4 * tKoh(vObj.xz * 3.0)), sa * 0.65);
+    if (uKSammal > 0.0) {
+      float sa = smoothstep(0.55, 0.85, tKoh(vObj.xz * 0.13 + 7.0 + uTSiemen)) * uKSammal;
+      c = mix(c, vec3(0.13, 0.145, 0.07) * (0.8 + 0.4 * tKoh(vObj.xz * 3.0)), sa * 0.65);
+    }
     // roof drains on the middle line every 11 m: a black grate, a metal ring and a wet stain around
     float du = (fract(u / 11.0 + 0.5) - 0.5) * 11.0, rr = length(vec2(du, v));
     c *= 1.0 - 0.32 * (1.0 - smoothstep(0.3, 1.9, rr));

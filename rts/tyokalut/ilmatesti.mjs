@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { siivoaOrvot, vartioi } from './chrome_vahti.mjs';
 
 const [, , tila = 'ohjus', etu = tila[0].toUpperCase(), taloId = 'R24', aika = 'paiva'] = process.argv;
 const OUT = process.env.OUT || os.tmpdir();
@@ -14,10 +15,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function avaa(w = 1280, h = 720) {
   const PORT = 21000 + Math.floor(Math.random() * 20000);
+  siivoaOrvot();
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'ilmatesti-'));
   const proc = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--no-first-run', '--no-default-browser-check',
     `--user-data-dir=${prof}`, `--remote-debugging-port=${PORT}`, `--window-size=${w},${h}`, '--mute-audio', '--autoplay-policy=no-user-gesture-required',
     '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore', detached: true });
+  const lopeta = vartioi(proc, prof);
   let sivu;
   for (let i = 0; i < 60 && !sivu; i++) { try { sivu = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page'); } catch { await sleep(250); } }
   const ws = new WebSocket(sivu.webSocketDebuggerUrl);
@@ -34,7 +37,7 @@ async function avaa(w = 1280, h = 720) {
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   const arvo = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); return r?.result?.value ?? r?.exceptionDetails?.text; };
   const kuva = async (nimi) => { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 }); fs.writeFileSync(path.join(OUT, `${etu}${nimi}.jpg`), Buffer.from(r.data, 'base64')); };
-  const sulje = () => { try { ws.close(); } catch {} try { process.kill(-proc.pid, 9); } catch {} fs.rmSync(prof, { recursive: true, force: true }); };
+  const sulje = () => { try { ws.close(); } catch {} lopeta(); };
   return { send, arvo, kuva, sulje, virheet };
 }
 
