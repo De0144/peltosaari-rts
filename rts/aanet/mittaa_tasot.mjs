@@ -11,6 +11,8 @@ const AANI40 = {
   parahdus: -30, kuolema: -30, kiljunta: -30, parahdus_vihu: -30, kuolema_vihu: -30, karjunta: -30, rynnakko: -28,
   osuma: -36, osuma_keho: -36, ovi_potku: -28, narina: -30, kranaatti_kolahdus: -26, heitin_tulo: -28,
   radio: -28, radio_halytys: -26, klikki: -34,
+  '_isku:siviili_kuolee': -30, '_isku:siviili_hautautuu': -40, '_isku:veri_suihku': -34, '_isku:ruumis_repeaa': -28,
+  '_isku:ruumis_putoaa': -34, '_isku:pako': -34,
 };
 const KAUKO = ['rk', 'kk', 'tark', 'tykki', 'rk_sarja', 'kk_sarja', 'rajahdys_pieni', 'rajahdys', 'rajahdys_iso', 'romahdus', 'kuolema', 'raketit', 'grad_isku'];
 

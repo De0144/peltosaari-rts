@@ -3,6 +3,7 @@
 // with trains, street lights and the chimney. Visual only: no collision, no game rules, uses only Math.random().
 // (c) OpenStreetMap contributors, ODbL.
 import * as THREE from 'three';
+import { paivitaKasvit } from './kasvit.js';
 import { HEHKU } from './yovalot.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -643,6 +644,7 @@ export class Ymparisto {
     }
     this.juna.paivita(dt);
     if (!dt) return;
+    paivitaKasvit(dt);
     this.liikenne.paivita(dt);
     for (const s of this.savut) {
       const u = s.userData;

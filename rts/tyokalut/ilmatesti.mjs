@@ -1,7 +1,7 @@
 // Hiljainen headless-testi ilma-aseille ja iskuille (rts-drooni). Oma Chrome (--mute-audio) laajalla porttivälillä,
 // jotta rinnakkaisten sessioiden testit eivät osu samaan selaimeen. Kuvat otetaan pelin tilan mukaan, ei kellon.
 // Käyttö: OUT=/kansio node rts/tyokalut/ilmatesti.mjs <tila> [etuliite] [talo=R24] [aika=paiva]
-//   tilat: drooni | a10 | pommi | palopommi | isopommi | ohjus | viive
+//   tilat: drooni | uav | a10 | pommi | palopommi | isopommi | ohjus | viive
 // Tulostaa lopuksi kohdetalon tilan ja selaimen virheet (tyhjä lista = puhdas ajo).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -84,6 +84,23 @@ try {
     console.log(await b.arvo("(() => { const P = window.PELTOSAARI, d = P.ilmatuki.drooni; return JSON.stringify({ hellfire: d.hellfire, ptr: d.ptr, kuumia: d.kuumat.count, kuolleita: P.peli.sotilaat.filter((s) => s.tila === 'kuollut').length }); })()"));
     await nappi('Escape', 'Escape'); await sleep(1200);
     console.log('poistuttu:', await b.arvo("JSON.stringify({ paalla: window.PELTOSAARI.ilmatuki.drooni.paalla, fov: window.PELTOSAARI.kamera.fov, hud: getComputedStyle(document.getElementById('hud')).display })"));
+  } else if (tila === 'uav') {   // the look: lock, zoom step and refocus, laser-guided Hellfire on a man, BHOT
+    await b.arvo('window.PELTOSAARI.peli.hiekka = false; window.PELTOSAARI.peli.puolet[0].tarvikkeet = 5000; window.PELTOSAARI.ilmatuki.aloitaDrooni()');
+    await sleep(2500); await b.kuva(1);
+    const vih = "window.PELTOSAARI.peli.sotilaat.find((s) => s.puoli === 1 && s.tila !== 'kuollut' && !s.talo)";
+    let p = await ruudulle(`(() => { const s = ${vih}; return { x: s.x, y: 1, z: s.z }; })()`);
+    await hiiri('mouseMoved', p.x, p.y, 'none'); await sleep(700);
+    await nappi('KeyF', 'f'); await sleep(1800); await b.kuva(2);
+    console.log('lukko:', await b.arvo("(() => { const L = window.PELTOSAARI.ilmatuki.drooni.lukko; return L ? (L.u ? 'mies ' + L.u.id : 'piste') : 'EI'; })()"));
+    await nappi('KeyZ', 'z'); await sleep(60); await b.kuva(3);                 // the lens step: blurred
+    await sleep(900); await b.kuva(4);                                          // refocused
+    await nappi('Digit1', '1'); await nappi('Space', ' '); await sleep(1500); await b.kuva(5);   // Hellfire riding the laser
+    await odota('!window.PELTOSAARI.ilmatuki.drooni.ammukset.length'); await sleep(150); await b.kuva(6);
+    await sleep(2200); await b.kuva(7);
+    await nappi('KeyT', 't'); await sleep(900); await b.kuva(8);
+    await nappi('KeyF', 'f'); await nappi('KeyZ', 'z'); await sleep(900); await b.kuva(9);
+    console.log(await b.arvo("(() => { const P = window.PELTOSAARI, d = P.ilmatuki.drooni; return JSON.stringify({ hellfire: d.hellfire, lukko: !!d.lukko, kuolleita: P.peli.sotilaat.filter((s) => s.tila === 'kuollut').length, hud: document.querySelector('#drooni .oikea')?.textContent }); })()"));
+    await nappi('Escape', 'Escape'); await sleep(800);
   } else if (tila === 'ohjus' || tila === 'viive') {
     console.log('laukaisu:', await b.arvo(`(() => { try { window.__o.laukaise({ ...window.__k, viive: ${tila === 'viive'} }, true); document.getElementById('ohjus-palkit').hidden = false; return 'ok, lennossa ' + window.__o.lennot.length + ', kamera ' + window.__o.kamera; } catch (e) { return String(e.stack).slice(0, 400); } })()`));
     const katto = "(() => { const t = window.__t, m = [...t.yla, ...t.koko][0]; return 'katon skaala ' + m.scale.y.toFixed(4); })()";

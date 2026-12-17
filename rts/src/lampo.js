@@ -4,36 +4,46 @@ import * as THREE from 'three';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const FS = /* glsl */`
-uniform sampler2D tKuva; uniform vec2 uKoko; uniform float uAika; uniform float uVahvistus; uniform float uMusta; uniform float uSalama; uniform float uKytkenta;
+uniform sampler2D tKuva; uniform vec2 uKoko; uniform vec2 uRuutu; uniform float uAika; uniform float uVahvistus; uniform float uMusta; uniform float uSalama; uniform float uKytkenta; uniform float uSumeus;
 varying vec2 vUv;
 vec3 ota(vec2 uv){ vec3 c = texture2D(tKuva, uv).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(1.0); return min(c, vec3(16.0)); }
-float kuuma(vec3 c){ return max(smoothstep(1.35, 2.4, max(c.r, max(c.g, c.b))), smoothstep(0.55, 1.1, c.r - c.b) * smoothstep(1.0, 1.7, c.r)); }
+// hot = far above anything sunlight makes (a pale path in full sun reaches ~1.6): heat bodies, fire, glowing spots
+float kuuma(vec3 c){ return max(smoothstep(1.9, 2.7, max(c.r, max(c.g, c.b))), smoothstep(0.7, 1.3, c.r - c.b) * smoothstep(1.6, 2.3, c.r)); }
 float pinta(vec3 c){ return pow(clamp(dot(c, vec3(0.3, 0.55, 0.15)) * uVahvistus, 0.0, 1.2), 0.62); }
 float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
-  vec2 px = 1.0 / uKoko;
-  // switching on: the picture rolls in line by line
+  vec2 px = 1.0 / uKoko;                                 // one sensor pixel (the sensor is coarser than the screen)
+  vec2 spx = floor(vUv * uKoko);                         // which sensor pixel this screen pixel shows
+  // switching on: the picture rolls in line by line; interlaced video: every other line a hair late
   vec2 uv = vUv; uv.x += sin(uv.y * 90.0 + uAika * 40.0) * 0.012 * uKytkenta;
+  uv.x += (mod(spx.y, 2.0) - 0.5) * px.x * 0.35;
   vec3 c = ota(uv);
   float v = pinta(c);
-  float naap = pinta(ota(uv + vec2(px.x * 1.5, 0.0))) + pinta(ota(uv - vec2(px.x * 1.5, 0.0))) + pinta(ota(uv + vec2(0.0, px.y * 1.5))) + pinta(ota(uv - vec2(0.0, px.y * 1.5)));
-  float pehmea = (pinta(ota(uv + px * vec2(2.5, 2.0))) + pinta(ota(uv - px * vec2(2.5, 2.0))) + pinta(ota(uv + px * vec2(-2.0, 2.5))) + pinta(ota(uv - px * vec2(-2.0, 2.5)))) * 0.25;
-  v = mix(v, mix(naap * 0.25, pehmea, 0.5), 0.45);       // slightly soft, as through a long lens
-  v += (v - pehmea) * 0.9;                              // then electronic edge crisping with its faint halo
+  float naap = pinta(ota(uv + vec2(px.x, 0.0))) + pinta(ota(uv - vec2(px.x, 0.0))) + pinta(ota(uv + vec2(0.0, px.y))) + pinta(ota(uv - vec2(0.0, px.y)));
+  float pehmea = (pinta(ota(uv + px * vec2(1.6, 1.3))) + pinta(ota(uv - px * vec2(1.6, 1.3))) + pinta(ota(uv + px * vec2(-1.3, 1.6))) + pinta(ota(uv - px * vec2(-1.3, 1.6)))) * 0.25;
+  v = mix(v, mix(naap * 0.25, pehmea, 0.5), 0.4);        // soft, as through a long lens
+  v += (v - pehmea) * 1.1;                              // then electronic edge crisping with its faint halo
+  // zoom step: the lens loses focus and hunts back
+  if (uSumeus > 0.01) {
+    float r = 1.5 + uSumeus * 7.0, b = 0.0;
+    for (int i = 0; i < 10; i++) { float a = float(i) * 0.6283; b += pinta(ota(uv + vec2(cos(a), sin(a)) * px * r)); }
+    v = mix(v, b * 0.1, smoothstep(0.0, 0.6, uSumeus));
+  }
   v = smoothstep(0.1, 0.86, v) * 0.9;                   // hard black-and-white contrast, crushed shadows
   float h = kuuma(c);
   float hehku = 0.0;                                   // halo around hot spots
-  for (int i = 0; i < 10; i++) { float a = float(i) * 0.6283 + 0.3; float r = (i - (i / 2) * 2 == 0) ? 4.0 : 10.0; hehku += kuuma(ota(uv + vec2(cos(a), sin(a)) * px * r)); }
+  for (int i = 0; i < 10; i++) { float a = float(i) * 0.6283 + 0.3; float r = (i - (i / 2) * 2 == 0) ? 2.5 : 6.0; hehku += kuuma(ota(uv + vec2(cos(a), sin(a)) * px * r)); }
   v = mix(clamp(v, 0.0, 0.66), 1.0, h) + hehku * 0.075;  // hot things bloom
   v += uSalama * 0.5;
   v = clamp(v, 0.0, 1.0);
   v = mix(v, 1.0 - v, uMusta);
-  float kohina = rnd(vUv * uKoko + fract(uAika) * 91.7) - 0.5;
-  float raita = rnd(vec2(floor(vUv.y * uKoko.y * 0.5), floor(uAika * 24.0))) - 0.5;
-  v += kohina * 0.085 + raita * 0.03 + sin(vUv.y * uKoko.y * 1.6) * 0.012;
-  v += (rnd(vec2(floor(vUv.x * uKoko.x * 0.5), 7.0)) - 0.5) * 0.028;                       // fixed-pattern column noise
+  // sensor noise lives on sensor pixels, so it reads as video grain, not screen dither
+  float kohina = rnd(spx + fract(uAika * 0.73) * 91.7) - 0.5;
+  float raita = rnd(vec2(spx.y, floor(uAika * 24.0))) - 0.5;
+  v += kohina * 0.1 + raita * 0.03 + (mod(spx.y, 2.0) - 0.5) * 0.018;
+  v += (rnd(vec2(spx.x, 7.0)) - 0.5) * 0.028;                                                 // fixed-pattern column noise
   // the downlink: 8-pixel blocks that band the greys and shimmer a little a few times a second
-  vec2 lohko = floor(vUv * uKoko / 8.0);
+  vec2 lohko = floor(spx / 8.0);
   v = mix(v, floor(v * 18.0 + 0.5) / 18.0, 0.55) + (rnd(lohko + floor(uAika * 7.0) * 13.0) - 0.5) * 0.03;
   vec2 q = vUv - 0.5;
   v *= 1.0 - dot(q, q) * 0.85;
@@ -46,7 +56,8 @@ export class Lampo {
     this.r = renderer; this.scene = scene; this.peli = peli;
     this.rt = null;
     this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, depthTest: false, depthWrite: false,
-      uniforms: { tKuva: { value: null }, uKoko: { value: new THREE.Vector2() }, uAika: { value: 0 }, uVahvistus: { value: 1.1 }, uMusta: { value: 0 }, uSalama: { value: 0 }, uKytkenta: { value: 0 } } });
+      uniforms: { tKuva: { value: null }, uKoko: { value: new THREE.Vector2() }, uAika: { value: 0 }, uVahvistus: { value: 1.1 }, uMusta: { value: 0 }, uSalama: { value: 0 }, uKytkenta: { value: 0 }, uSumeus: { value: 0 }, uRuutu: { value: new THREE.Vector2() } } });
+    this.sumeus = 0;               // 1 = the lens just stepped to a new field of view and is hunting for focus
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); q.frustumCulled = false;
     this.sc = new THREE.Scene(); this.sc.add(q);
     this.kam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -106,12 +117,20 @@ export class Lampo {
   }
 
   piirra(scene, kamera, aika, ef) {
-    const r = this.r, k = r.getDrawingBufferSize(this.mat.uniforms.uKoko.value);
-    if (!this.rt) this.rt = new THREE.WebGLRenderTarget(k.x, k.y, { type: THREE.HalfFloatType, samples: 4 });
-    else if (this.rt.width !== k.x || this.rt.height !== k.y) this.rt.setSize(k.x, k.y);
+    // the sensor is a standard-definition camera: the scene is drawn small and the picture scaled up (cheaper, too)
+    const r = this.r, k = r.getDrawingBufferSize(this.mat.uniforms.uRuutu.value);
+    const sk = Math.min(1, Math.max(560, Math.min(860, Math.round(k.x * 0.5))) / k.x), w = Math.round(k.x * sk), h = Math.round(k.y * sk);
+    this.mat.uniforms.uKoko.value.set(w, h);
+    if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); this.rt.texture.minFilter = this.rt.texture.magFilter = THREE.LinearFilter; }
+    else if (this.rt.width !== w || this.rt.height !== h) this.rt.setSize(w, h);
     this._keraa(aika);
     this.ryhma.visible = true;
-    r.setRenderTarget(this.rt); r.render(scene, kamera);
+    // smoke and dust are nearly transparent to a thermal sensor: they draw as a faint grey haze, not white clouds
+    const su = ef?.savu?.mat?.uniforms, valo = su?.uValo?.value, varjo = su?.uVarjo?.value;
+    const v0 = valo?.clone(), w0 = varjo?.clone();
+    if (valo) { valo.setRGB(0.3, 0.3, 0.3); varjo.setRGB(0.16, 0.16, 0.16); }
+    r.setRenderTarget(this.rt);
+    try { r.render(scene, kamera); } finally { if (valo) { valo.copy(v0); varjo.copy(w0); } }
     this.ryhma.visible = false;
     const u = this.mat.uniforms;
     u.tKuva.value = this.rt.texture;
@@ -124,6 +143,7 @@ export class Lampo {
     for (const f of ef?.salamat || []) salama += f.voima * (1 - f.t / f.kesto) * 0.35;
     u.uSalama.value = Math.min(0.45, salama) + Math.max(0, this.haikaisy - 0.72) * 2.4;
     u.uKytkenta.value = this.kytkenta;
+    u.uSumeus.value = this.sumeus;
     r.setRenderTarget(null); r.render(this.sc, this.kam);
   }
 }

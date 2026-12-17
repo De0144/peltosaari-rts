@@ -1,6 +1,8 @@
 // UAV mode: the battle seen from a circling drone through a thermal targeting camera, with two weapons:
 // five Hellfire missiles and a heavy 30 mm gun whose bursts walk a row of hits across the ground and walls.
-// Own look: warm bone-white symbology, brackets and a gap reticle; Finnish labels.
+// Look (käyttäjä 17.12.: "more black and white feeling, more USA drone Iraq feeling"): a coarse interlaced thermal
+// picture, thin white burned-in symbology with the sensor's own abbreviations, MGRS grid, a north arrow, a zoom that
+// steps and refocuses, and a tracking gate that locks onto a spot or a man and slews the sensor after it.
 import * as THREE from 'three';
 import { ohjusMalli } from './ohjus.js';
 import { RAJAHTEET } from './saannot.js';
@@ -10,7 +12,7 @@ const HELLFIRE = 5, AMMUKSIA = 300, ASEMALLA = 90;      // rockets, 30 mm rounds
 const SARJA = 12, VALI = 0.092, TAUKO = 0.42;           // rounds per burst, s between rounds, s between bursts
 // time of flight, s. käyttäjä 17.12.: "There's at least like 3 to 4 second delay before it starts hitting the ground."
 const LENTO30 = 3.5, LENTOH = 4.2;
-const ZOOMIT = [{ fov: 19, nimi: '1×' }, { fov: 10, nimi: '2×' }, { fov: 5.2, nimi: '4×' }];
+const ZOOMIT = [{ fov: 19, nimi: 'WFOV' }, { fov: 10, nimi: 'MFOV' }, { fov: 5.2, nimi: 'NFOV' }];
 const SADE_ET = 205, KORKEUS = 315;                     // orbit radius and height, m (käyttäjä 17.12.: "vielä korkeampaa ja kauempaa")
 const LAT0 = 60.73545, LON0 = 24.78625;                 // map origin (Telluskatu)
 const KUUMIA = 260;                                     // heated impact spots kept at once
@@ -24,17 +26,38 @@ const HUD = `
   <circle r="1.3" />
   <circle class="dr-lataus" r="26" pathLength="100" />
 </svg>
+<div class="dr-portti" hidden><i></i><i></i><i></i><i></i></div>
 <div class="dr-leima"></div>
 <div class="dr-kulma vy"></div><div class="dr-kulma oy"></div><div class="dr-kulma va"></div><div class="dr-kulma oa"></div>
 <div class="dr-tieto vasen"></div>
 <div class="dr-tieto oikea"></div>
-<div class="dr-varoitus" hidden>OMIA VAIKUTUSALUEELLA</div>
+<div class="dr-pohjoinen"><svg viewBox="-10 -14 20 28" width="16" height="22"><path d="M0 -12L6 6L0 2L-6 6Z" /></svg><span>N</span></div>
+<div class="dr-tila"></div>
+<div class="dr-dtg"></div>
+<div class="dr-gimbaali"><i></i><span></span></div>
+<div class="dr-varoitus" hidden>DANGER CLOSE · OMIA VAIKUTUSALUEELLA</div>
 <div class="dr-ala">
-  <div class="dr-ase" data-ase="0"><kbd>1</kbd><b>HELLFIRE</b><span class="dr-panokset"></span></div>
-  <div class="dr-ase" data-ase="1"><kbd>2</kbd><b>30 MM</b><span class="dr-lkm"></span></div>
+  <div class="dr-ase" data-ase="0"><kbd>1</kbd><b>AGM-114</b><span class="dr-panokset"></span></div>
+  <div class="dr-ase" data-ase="1"><kbd>2</kbd><b>30MM</b><span class="dr-lkm"></span></div>
   <div class="dr-aika"><i></i></div>
-  <div class="dr-ohje">vasen: ammu (30 mm: pidä pohjassa) · <kbd>Välilyönti</kbd> ammu · oikea: vaihda ase · rulla: zoom · <kbd>W A S D</kbd> siirrä · <kbd>T</kbd> musta/valkoinen · <kbd>Esc</kbd> poistu</div>
+  <div class="dr-ohje">vasen: ammu (30 mm: pidä pohjassa) · <kbd>F</kbd> / keskinappi: lukitse kohde · oikea: vaihda ase · <kbd>Ctrl</kbd>+rulla tai <kbd>Z</kbd>: zoom · <kbd>W A S D</kbd> siirrä · <kbd>T</kbd> WHOT/BHOT · <kbd>Esc</kbd> poistu</div>
 </div>`;
+
+/** Military grid reference (MGRS) of a WGS84 point, 5-digit (1 m): what the sensor operator reads out. */
+export function mgrs(lat, lon) {
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996, e2 = f * (2 - f), ep2 = e2 / (1 - e2), r = Math.PI / 180;
+  const vy = Math.floor((lon + 180) / 6) + 1, l0 = ((vy - 1) * 6 - 180 + 3) * r, fi = lat * r, la = lon * r;
+  const N = a / Math.sqrt(1 - e2 * Math.sin(fi) ** 2), T = Math.tan(fi) ** 2, C = ep2 * Math.cos(fi) ** 2, A = Math.cos(fi) * (la - l0);
+  const M = a * ((1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256) * fi - (3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * fi)
+    + (15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * fi) - (35 * e2 ** 3 / 3072) * Math.sin(6 * fi));
+  const E = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120) + 500000;
+  const No = k0 * (M + N * Math.tan(fi) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+  const kaista = 'CDEFGHJKLMNPQRSTUVWX'[Math.min(19, Math.floor((lat + 80) / 8))], joukko = ((vy - 1) % 6) + 1;
+  const sarake = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'][(joukko - 1) % 3][Math.floor(E / 100000) - 1];
+  const rivi = 'ABCDEFGHJKLMNPQRSTUV'[(Math.floor(No / 100000) + (joukko % 2 ? 0 : 5)) % 20];
+  const d5 = (v) => String(Math.floor(v % 100000)).padStart(5, '0');
+  return `${vy}${kaista} ${sarake}${rivi} ${d5(E)} ${d5(No)}`;
+}
 
 export class Drooni {
   constructor(X) {
@@ -102,6 +125,7 @@ export class Drooni {
     this.ase = 0; this.zoom = 0; this.fov = 46;
     this.hellfire = HELLFIRE; this.ptr = AMMUKSIA; this.aika = ASEMALLA; this.lataus = 0; this.sarja = 0; this.tauko = 0; this.lopussa = 0;
     this.pohjassa = false; this.napit = new Set(); this.tarina = 0; this._tietoAj = 0; this.tahtays = null;
+    this.lukko = null; this._zoomT = 9; this.ruutuja = 0;
     lampo.kytkenta = 1;
     const el = this.el = document.createElement('div');
     el.id = 'drooni'; el.innerHTML = HUD;
@@ -131,6 +155,7 @@ export class Drooni {
       const ase = e.target.closest?.('[data-ase]');
       if (ase) { this.ase = +ase.dataset.ase; return; }
       if (e.button === 2) { this.ase = 1 - this.ase; return; }
+      if (e.button === 1) { this._lukitse(); return; }
       if (e.button === 0) { this.pohjassa = true; if (this.ase === 0) this._laukaiseHellfire(); }
       try { el.setPointerCapture(e.pointerId); } catch {}
     });
@@ -139,8 +164,10 @@ export class Drooni {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('wheel', (e) => {
       e.preventDefault();
+      // käyttäjä 17.12.: zoom only with Ctrl held (a trackpad pinch arrives as Ctrl + wheel); a plain scroll slews the sensor
+      if (!e.ctrlKey) { this._veto = { x: (this._veto?.x || 0) + e.deltaX, y: (this._veto?.y || 0) + e.deltaY }; this.lukko = null; return; }
       this._rulla = (this._rulla || 0) + e.deltaY;
-      if (Math.abs(this._rulla) > 40) { this.zoom = clamp(this.zoom + (this._rulla < 0 ? 1 : -1), 0, ZOOMIT.length - 1); this._rulla = 0; this.X.lampo.kytkenta = 0.35; }
+      if (Math.abs(this._rulla) > 40) { this._zoomaa(clamp(this.zoom + (this._rulla < 0 ? 1 : -1), 0, ZOOMIT.length - 1)); this._rulla = 0; }
     }, { passive: false });
     this._alas = (e) => {
       const k = e.code;
@@ -152,17 +179,54 @@ export class Drooni {
       else if (k === 'Digit1') this.ase = 0;
       else if (k === 'Digit2') this.ase = 1;
       else if (k === 'KeyT') { this.X.lampo.musta = !this.X.lampo.musta; this.X.lampo.kytkenta = 0.3; }
-      else if (k === 'KeyZ') { this.zoom = (this.zoom + 1) % ZOOMIT.length; this.X.lampo.kytkenta = 0.35; }
+      else if (k === 'KeyZ') this._zoomaa((this.zoom + 1) % ZOOMIT.length);
+      else if (k === 'KeyF') this._lukitse();
+      else if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) this.lukko = null;   // slewing by hand breaks the track
       else if (k === 'Space') { this.pohjassa = true; if (this.ase === 0) this._laukaiseHellfire(); }
     };
     this._ylos = (e) => { this.napit.delete(e.code); if (e.code === 'Space') this.pohjassa = false; };
     addEventListener('keydown', this._alas, true); addEventListener('keyup', this._ylos);
   }
 
+  /** The lens steps to the next field of view: the picture jumps at once, blurs, and the focus hunts back. */
+  _zoomaa(z) {
+    if (z === this.zoom) return;
+    this.zoom = z; this._zoomT = 0; this.X.lampo.kytkenta = Math.max(this.X.lampo.kytkenta, 0.12);
+  }
+
+  /** Tracking gate: locks the sensor on what is under the reticle (a man or a vehicle within a few metres, else the spot). */
+  _lukitse() {
+    if (this.lukko) { this.lukko = null; return; }
+    const a = this.tahtays;
+    if (!a) return;
+    let paras = null, pd = 5;
+    for (const u of this.X.P.peli.yksikot()) {
+      if (u.talo) continue;
+      const d = Math.hypot(u.x - a.x, u.z - a.z);
+      if (d < pd) { pd = d; paras = u; }
+    }
+    this.lukko = { x: paras ? paras.x : a.x, y: paras ? (paras.y || 0) + 1 : a.y, z: paras ? paras.z : a.z, u: paras, talo: paras ? null : a.talo, normaali: paras ? null : a.normaali, t: 0, vx: 0, vz: 0 };
+  }
+
   // ------------------------------------------------------------------------------------------ view (real time)
   ajaKameraa(rdt, kamera, rtsk) {
     const { P, lampo } = this.X;
     lampo.kytkenta = Math.max(0, lampo.kytkenta - rdt * 1.7);
+    this._zoomT += rdt; this.ruutuja++;
+    const zt = this._zoomT;   // blurred at the step, sharp at 0.2 s, a small overshoot of the focus, then sharp
+    lampo.sumeus = zt < 0.2 ? 1 - zt / 0.2 : zt < 0.55 ? 0.32 * Math.sin((zt - 0.2) / 0.35 * Math.PI) : 0;
+    const L = this.lukko;
+    if (L) {   // the gate follows its man; his speed is kept for the gun's lead
+      L.t += rdt;
+      if (L.u) {
+        const nx = L.u.x, nz = L.u.z;
+        if (rdt > 0) { const k = 1 - Math.exp(-rdt * 4); L.vx = lerp(L.vx, (nx - L.x) / rdt, k); L.vz = lerp(L.vz, (nz - L.z) / rdt, k); }
+        L.x = nx; L.z = nz; L.y = (L.u.y || 0) + 1;
+        if (L.u.talo) { L.u = null; L.vx = L.vz = 0; }
+      }
+      const k = 1 - Math.exp(-rdt * 2.4);   // the sensor slews the target to the middle of the picture
+      this.keskus.x = lerp(this.keskus.x, L.x, k); this.keskus.z = lerp(this.keskus.z, L.z, k);
+    }
     this.kulma += rdt * 0.022;                                   // the drone circles slowly
     const fov = ZOOMIT[this.zoom].fov;
     this.fov = lerp(this.fov, fov, 1 - Math.exp(-rdt * 45));   // the lens steps, it does not glide
@@ -174,8 +238,9 @@ export class Drooni {
     if (n.has('KeyW') || n.has('ArrowUp')) oy -= 1;
     if (n.has('KeyS') || n.has('ArrowDown')) oy += 1;
     const reuna = (v, koko) => { const t = v / koko * 2 - 1; return Math.abs(t) > 0.72 ? Math.sign(t) * (Math.abs(t) - 0.72) / 0.28 : 0; };
-    ox += reuna(this.hiiri.x, innerWidth) * 0.7; oy += reuna(this.hiiri.y, innerHeight) * 0.7;
+    if (!L) { ox += reuna(this.hiiri.x, innerWidth) * 0.7; oy += reuna(this.hiiri.y, innerHeight) * 0.7; }
     const vauhti = 62 * (this.fov / 19) * rdt * (n.has('ShiftLeft') || n.has('ShiftRight') ? 2.2 : 1);
+    if (this._veto && rdt > 0) { const m = 0.25 / (62 * rdt); ox += this._veto.x * m; oy += this._veto.y * m; this._veto = null; }   // ~0.25 m per pixel scrolled at WFOV
     const c = Math.cos(this.kulma), s = Math.sin(this.kulma);    // camera sits at (c, s) from the centre
     this.keskus.x = clamp(this.keskus.x + (s * ox + c * oy) * vauhti, -330, 770);
     this.keskus.z = clamp(this.keskus.z + (-c * ox + s * oy) * vauhti, -350, 360);
@@ -184,9 +249,11 @@ export class Drooni {
     kamera.position.set(this.keskus.x + c * SADE_ET + Math.sin(t * 1.7) * 0.25, KORKEUS + Math.sin(t * 1.1) * 0.3, this.keskus.z + s * SADE_ET);
     kamera.lookAt(this.keskus.x + Math.sin(t * 47) * h, 3, this.keskus.z + Math.cos(t * 39) * h);
     kamera.fov = this.fov; kamera.near = 4; kamera.far = 2600; kamera.updateProjectionMatrix(); kamera.updateMatrixWorld();
-    this.risti.x = lerp(this.risti.x, this.hiiri.x, 1 - Math.exp(-rdt * 18));
-    this.risti.y = lerp(this.risti.y, this.hiiri.y, 1 - Math.exp(-rdt * 18));
-    this.tahtays = this._osoite(kamera, this.risti.x, this.risti.y);
+    let tx = this.hiiri.x, ty = this.hiiri.y;
+    if (L) { _v.set(L.x, L.y, L.z).project(kamera); tx = (_v.x + 1) / 2 * innerWidth; ty = (1 - _v.y) / 2 * innerHeight; }
+    const rk = 1 - Math.exp(-rdt * (L ? 30 : 18));
+    this.risti.x = lerp(this.risti.x, tx, rk); this.risti.y = lerp(this.risti.y, ty, rk);
+    this.tahtays = L ? { x: L.x, y: L.y, z: L.z, talo: L.talo, normaali: L.normaali, u: L.u } : this._osoite(kamera, this.risti.x, this.risti.y);
     rtsk.kohde.set(this.tahtays.x, 0, this.tahtays.z);
     rtsk.varjo.x = this.keskus.x; rtsk.varjo.z = this.keskus.z; rtsk.varjo.sade = clamp(this.fov * 5.5, 60, 190);
     rtsk.sumuEtaisyys = 900;
@@ -212,16 +279,32 @@ export class Drooni {
     const rengas = risti.querySelector('.dr-lataus');
     rengas.style.strokeDasharray = `${lataus * 100} 100`;
     rengas.style.opacity = lataus < 1 ? 0.9 : 0;
+    const portti = el.querySelector('.dr-portti'), L = this.lukko;
+    portti.hidden = !L;
+    if (L && kamera) {   // the gate: about 8 m across on the ground, pulling in when it acquires
+      const leveys = clamp(8 / (kamera.position.distanceTo(_w.set(L.x, L.y, L.z)) * Math.tan(this.fov * Math.PI / 360)) * innerHeight / 2, 26, 140) * (1 + 1.4 * Math.max(0, 1 - L.t / 0.22));
+      portti.style.transform = `translate(${this.risti.x - leveys / 2}px, ${this.risti.y - leveys / 2}px)`;
+      portti.style.width = portti.style.height = `${leveys}px`;
+    }
     if (!this.tahtays || !kamera || (this._tietoAj -= rdt) > 0) return;
     this._tietoAj = 0.08;
     const { P } = this.X, a = this.tahtays;
     const et = Math.round(kamera.position.distanceTo(_w.set(a.x, a.y, a.z)));
     const lat = LAT0 - a.z / 111320, lon = LON0 + a.x / (111320 * Math.cos(LAT0 * Math.PI / 180));
-    const kohde = a.talo ? `RAKENNUS ${a.talo.id}` : a.y > 1 ? 'RAKENNE' : 'MAASTO';
+    const suunta = ((Math.atan2(-Math.cos(this.kulma), Math.sin(this.kulma)) * 180 / Math.PI) + 360) % 360;
+    const alas = Math.atan2(kamera.position.y - a.y, Math.hypot(kamera.position.x - a.x, kamera.position.z - a.z)) * 180 / Math.PI;
+    const laser = this.ammukset.some((q) => q.hellfire && q.lukko && q.lukko === L);
     const tuleva = this.ammukset.filter((q) => q.hellfire).map((q) => q.T - q.t);
-    const nyt = new Date(), kk = ['TAM', 'HEL', 'MAA', 'HUH', 'TOU', 'KES', 'HEI', 'ELO', 'SYY', 'LOK', 'MAR', 'JOU'][nyt.getUTCMonth()], kaksi = (v) => String(v).padStart(2, '0');
-    el.querySelector('.vasen').innerHTML = `PELTO-1 · UAV · IR ${this.X.lampo.musta ? 'BHOT' : 'WHOT'}<br>${kaksi(nyt.getUTCDate())}${kaksi(nyt.getUTCHours())}${kaksi(nyt.getUTCMinutes())}Z ${kk} ${String(nyt.getUTCFullYear()).slice(2)} · ${kaksi(nyt.getUTCSeconds())}<br>ZOOM ${ZOOMIT[this.zoom].nimi} · FOV ${ZOOMIT[this.zoom].fov.toFixed(1)}°<br>KORKEUS ${KORKEUS} M<br>SUUNTA ${String(Math.round(((Math.atan2(-Math.cos(this.kulma), Math.sin(this.kulma)) * 180 / Math.PI) + 360) % 360)).padStart(3, '0')}°`;
-    el.querySelector('.oikea').innerHTML = `KOHDE ${kohde}<br>ETÄISYYS ${et} M<br>${lat.toFixed(5)} N<br>${lon.toFixed(5)} E<br>${tuleva.length ? `<b>OSUMA ${Math.max(0, Math.min(...tuleva)).toFixed(1)} S</b>` : '&nbsp;'}`;
+    const nyt = new Date(), kk = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][nyt.getUTCMonth()], kaksi = (v) => String(v).padStart(2, '0');
+    const kolme = (v) => String(Math.round(v) % 360).padStart(3, '0');
+    el.querySelector('.vasen').innerHTML = `MQ-9 PELTO-1<br>IR ${this.X.lampo.musta ? 'BHOT' : 'WHOT'} ${ZOOMIT[this.zoom].nimi} ${ZOOMIT[this.zoom].fov.toFixed(1)}°<br>ALT ${Math.round(KORKEUS * 3.281)} FT AGL<br>HDG ${kolme(suunta + 90)}  TAS 72 KT`;
+    el.querySelector('.oikea').innerHTML = `TGT ${mgrs(lat, lon)}<br>${lat.toFixed(5)}N ${lon.toFixed(5)}E<br>SLR ${et} M · LRF ${laser || L ? 'ON' : 'SAFE'}<br>${tuleva.length ? `<b>TOF ${Math.max(0, Math.min(...tuleva)).toFixed(1)} S</b>` : '&nbsp;'}`;
+    el.querySelector('.dr-dtg').textContent = `${kaksi(nyt.getUTCDate())}${kk}${String(nyt.getUTCFullYear()).slice(2)} ${kaksi(nyt.getUTCHours())}${kaksi(nyt.getUTCMinutes())}${kaksi(nyt.getUTCSeconds())}Z  FR ${String(this.ruutuja % 100000).padStart(5, '0')}`;
+    el.querySelector('.dr-tila').innerHTML = L ? `${L.u ? 'TRK TGT' : 'TRK PT'}${laser ? ' · <b>LSR</b>' : ''}` : 'SLEW';
+    el.querySelector('.dr-pohjoinen').style.transform = `translateX(-50%) rotate(${-suunta}deg)`;
+    const g = el.querySelector('.dr-gimbaali');   // sensor position: azimuth off the nose (the drone circles, camera to the left) and depression
+    g.querySelector('i').style.transform = `translate(${(-90 + 180) / 360 * 56 - 2}px, ${alas / 90 * 34 - 2}px)`;
+    g.querySelector('span').textContent = `AZ 270 EL -${alas.toFixed(1)}`;
     // the stamp next to the reticle
     const leima = el.querySelector('.dr-leima');
     leima.style.transform = `translate(${this.risti.x + 30}px, ${this.risti.y + 22}px)`;
@@ -249,7 +332,7 @@ export class Drooni {
     const keski = alku.clone().lerp(loppu, 0.55); keski.y += 30;
     const rata = new THREE.QuadraticBezierCurve3(alku, keski, loppu);
     malli.position.copy(alku);
-    this.ammukset.push({ hellfire: true, rata, t: 0, T: LENTOH, malli, p: alku.clone(), matka: 0 });
+    this.ammukset.push({ hellfire: true, rata, t: 0, T: LENTOH, malli, p: alku.clone(), matka: 0, lukko: this.lukko });
     P.peli.aani?.isku?.('ohjus_laukaisu', loppu.x, loppu.z);
   }
 
@@ -259,9 +342,10 @@ export class Drooni {
     const i = this.sarja % SARJA;
     this.ptr--;
     // the burst walks along the line of fire, with scatter
-    const k = P.kamera.position, dx = a.x - k.x, dz = a.z - k.z, l = Math.hypot(dx, dz) || 1;
+    const L = this.lukko, ex = L ? L.vx * LENTO30 : 0, ez = L ? L.vz * LENTO30 : 0;   // tracking a man: the fire control leads him
+    const k = P.kamera.position, dx = a.x + ex - k.x, dz = a.z + ez - k.z, l = Math.hypot(dx, dz) || 1;
     const jono = (i - SARJA / 2) * 1.15 + (R() - 0.5) * 0.9, sivu = (R() - 0.5) * 1.7;   // a row of hits some 14 m long
-    const kohta = new THREE.Vector3(a.x + dx / l * jono - dz / l * sivu, a.y, a.z + dz / l * jono + dx / l * sivu);
+    const kohta = new THREE.Vector3(a.x + ex + dx / l * jono - dz / l * sivu, a.u ? 0.5 : a.y, a.z + ez + dz / l * jono + dx / l * sivu);
     const suu = this._suu();
     const suunta = kohta.clone().sub(suu).normalize();
     const loppu = kohta.clone().addScaledVector(suunta, 7);      // flies on past the aim point until it hits
@@ -299,6 +383,7 @@ export class Drooni {
       q.t += dt;
       if (q.hellfire) {
         const s = Math.min(1, q.t / q.T), ennen = q.p;
+        if (q.lukko && q.lukko === this.lukko && s < 0.92) q.rata.v2.set(q.lukko.x, q.lukko.u ? (q.lukko.u.y || 0) + 0.6 : q.lukko.y, q.lukko.z);   // rides the laser spot
         q.p = q.rata.getPoint(s * (0.45 + 0.55 * s));
         q.malli.position.copy(q.p);
         q.malli.lookAt(_v.copy(q.p).multiplyScalar(2).sub(ennen));
@@ -354,10 +439,9 @@ export class Drooni {
     const { P } = this.X, { ef, peli } = P;
     const p = q.p, talo = q.talo && !q.talo.romahtanut ? q.talo : null;
     if (q.eka) this.viimeisinViive = peli.aika - q.alku;   // shot to first impact, game seconds (for tests)
-    const oma = Object.getOwnPropertyDescriptor(ef, 'rajahdys');
-    ef.rajahdys = (x, y, z, laji, pinta, n, vari) => this._pamahdus(x, y, z, pinta, n, vari, q.d);
-    try { peli._rajahda('tykki30', p.x, p.y, p.z, 0, talo, talo ? q.n : null); }
-    finally { if (oma) Object.defineProperty(ef, 'rajahdys', oma); else delete ef.rajahdys; }
+    // a light blast (the game's own effect skipped): damage, civilians and gore go through peli's blast listeners as usual
+    this._pamahdus(p.x, p.y, p.z, talo ? 'talo' : P.kartta.pinta(p.x, p.z), talo ? q.n : null, talo?.vari, q.d);
+    peli._rajahda('tykki30', p.x, p.y, p.z, 0, talo, talo ? q.n : null, null, null, true);
   }
 
   _pamahdus(x, y, z, pinta, n, vari, d) {

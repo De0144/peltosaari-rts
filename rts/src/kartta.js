@@ -6,6 +6,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshBVH } from 'three-mesh-bvh';
 import { RAUNIO } from './saannot.js';
+import { kasvinOsat } from './kasvit.js';
+import { autonGeo } from './autot.js';
 
 const UE = '../export/ue/';
 const EXP = '../export/';
@@ -32,7 +34,7 @@ const MAAN_MESHIT = /^SM_(Alue|Tiet|Telluskatu|Raiteet|Purot|Maa)/;
 const yhdMat = new Map();
 function yhdistaryhma(m, auto) {
   if (auto && !m.map && m.isMeshStandardMaterial && !m.transparent) return 'auto';   // a parked car is one draw call
-  if (m.map || m.emissiveMap || m.normalMap || /Lasi_valo|Leikkaus|Vesi|Suihku/.test(m.name || '') || !m.isMeshStandardMaterial) return null;
+  if (m.map || m.emissiveMap || m.normalMap || /Lasi_valo|Lasi_parveke|Leikkaus|Vesi|Suihku/.test(m.name || '') || !m.isMeshStandardMaterial) return null;
   if (m.emissive && m.emissive.getHex() && m.emissiveIntensity > 0.5) return null;
   if (m.transparent) return 'lapi';
   if (/Lasi/.test(m.name || '') && !/Auto/.test(m.name)) return 'lasi';
@@ -75,10 +77,25 @@ function yhdista(nimi, osat) {
       yhdMat.set(avain + '|' + nimet, mat);
     }
     let geo = mergeGeometries(geot);
-    if (avain === 'auto') geo = pyorilla(geo);
+    if (avain === 'auto') geo = uusiAuto(nimi, geo, lista, geot) || pyorilla(geo);
     muut.push({ geo, mat, rel: null });
   }
   return muut;
+}
+
+/** The kit's box car -> a rounded body of the same size, paint and heading (autot.js). */
+function uusiAuto(nimi, kori, lista, geot) {
+  const malli = nimi.match(/^SM_auto_([a-z]+)_v/)?.[1], mi = lista.findIndex((o) => /Auto_maali/.test(o.mat.name || '')), ti = lista.findIndex((o) => /takavalo/.test(o.mat.name || ''));
+  if (!malli || mi < 0) return null;
+  kori.computeBoundingBox();
+  const b = kori.boundingBox, koko = b.getSize(new THREE.Vector3()), keski = b.getCenter(new THREE.Vector3()), pitkin = koko.x >= koko.z;
+  let takana = 1;
+  if (ti >= 0) { geot[ti].computeBoundingBox(); const c = geot[ti].boundingBox.getCenter(new THREE.Vector3()); takana = (pitkin ? c.x - keski.x : c.z - keski.z) >= 0 ? 1 : -1; }
+  const c = lista[mi].mat.color;
+  const g = autonGeo(malli, pitkin ? koko.x : koko.z, pitkin ? koko.z : koko.x, koko.y, [c.r, c.g, c.b], takana);
+  if (!pitkin) g.rotateY(-Math.PI / 2);
+  g.translate(keski.x, b.min.y, keski.z);
+  return g;
 }
 
 /** Tyres and hubcaps that read in close shots (the kit's wheels hide inside the body). Geometry is in glTF space: y up. */
@@ -107,6 +124,77 @@ function pyorilla(kori) {
     lisaa(kiekko(0.17, 8, s), u, s * (W / 2 + 0.018), [0.32, 0.33, 0.35]);
   }
   return mergeGeometries(osat);
+}
+
+/**
+ * Relief for a wall texture: a normal map from the texture's own brightness (mortar joints, pebbles, panel seams), so
+ * the sun rakes across the surface instead of lighting a flat picture. suunta -1 = bright is low (mortar in brick).
+ */
+const _kohot = new Map();
+function kohokuva(map, suunta, voima) {
+  const kuva = map.image;
+  if (!kuva || !kuva.width) return null;
+  if (!_kohot.has(kuva)) {
+    const w = Math.min(512, kuva.width), h = Math.min(512, kuva.height);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(kuva, 0, 0, w, h);
+    const d = g.getImageData(0, 0, w, h), p = d.data, k = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) k[i] = (p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11) / 255;
+    const K = (x, y) => k[((y + h) % h) * w + (x + w) % w];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = (K(x + 1, y) - K(x - 1, y)) * suunta * voima * 2.2, dy = (K(x, y + 1) - K(x, y - 1)) * suunta * voima * 2.2;
+      const l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+      p[i] = (-dx / l * 0.5 + 0.5) * 255; p[i + 1] = (-dy / l * 0.5 + 0.5) * 255; p[i + 2] = (1 / l * 0.5 + 0.5) * 255; p[i + 3] = 255;
+    }
+    g.putImageData(d, 0, 0);
+    _kohot.set(kuva, c);
+  }
+  const t = new THREE.CanvasTexture(_kohot.get(kuva));
+  t.flipY = map.flipY; t.wrapS = map.wrapS; t.wrapT = map.wrapT; t.repeat.copy(map.repeat); t.offset.copy(map.offset); t.rotation = map.rotation; t.center.copy(map.center);
+  t.channel = map.channel; t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+
+/**
+ * Windows are not one flat colour: each pane (pair of triangles) gets its own tint: dark rooms, drawn curtains, blinds.
+ * vari = the material's colour when the geometry has no vertex colours yet.
+ */
+function ikkunaVarit(geo, vari) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  const p = g.attributes.position, n = p.count, vanha = g.attributes.color, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i += 6) {
+    let cx = 0, cy = 0, cz = 0; const m = Math.min(6, n - i);
+    for (let k = 0; k < m; k++) { cx += p.getX(i + k); cy += p.getY(i + k); cz += p.getZ(i + k); }
+    const s = Math.sin(Math.round(cx / m * 4) * 12.9898 + Math.round(cy / m * 4) * 78.233 + Math.round(cz / m * 4) * 37.719) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97) % 1;
+    const savy = r < 0.56 ? [0.55 + r2 * 0.7, 0.55 + r2 * 0.7, 0.6 + r2 * 0.7] : r < 0.72 ? [3.2, 3.0, 2.6] : r < 0.84 ? [2.2, 2.3, 2.4] : r < 0.93 ? [1.9, 1.45, 1.0] : [0.3, 0.3, 0.32];
+    for (let k = 0; k < m; k++) {
+      const b = vanha ? [vanha.getX(i + k), vanha.getY(i + k), vanha.getZ(i + k)] : [vari.r, vari.g, vari.b];
+      a.set([Math.min(0.6, b[0] * savy[0]), Math.min(0.6, b[1] * savy[1]), Math.min(0.6, b[2] * savy[2])], (i + k) * 3);
+    }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+
+/** Thin bars along the top and bottom edge of every upright pane (pair of triangles) of a glass geometry. */
+function profiilit(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, osat = [];
+  const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  for (let i = 0; i + 5 < p.count; i += 6) {
+    let y0 = 1e9, y1 = -1e9, paras = -1;
+    const pts = []; for (let k = 0; k < 6; k++) { pts.push(new THREE.Vector3().fromBufferAttribute(p, i + k)); y0 = Math.min(y0, pts[k].y); y1 = Math.max(y1, pts[k].y); }
+    for (const q of pts) for (const r of pts) { const d = Math.hypot(q.x - r.x, q.z - r.z); if (d > paras) { paras = d; a.copy(q); b.copy(r); } }
+    if (paras < 0.5 || y1 - y0 < 0.3) continue;
+    v.set(b.x - a.x, 0, b.z - a.z);
+    const kulma = Math.atan2(-v.z, v.x);
+    for (const [y, h] of [[y1, 0.07], [y0, 0.05]]) {
+      const laatikko = new THREE.BoxGeometry(paras, h, 0.09).toNonIndexed(); laatikko.deleteAttribute('uv');
+      laatikko.rotateY(kulma); laatikko.translate((a.x + b.x) / 2, y, (a.z + b.z) / 2);
+      osat.push(laatikko);
+    }
+  }
+  return osat.length ? mergeGeometries(osat) : null;
 }
 
 /** A tiny sky (gradient and a bright horizon) for the reflections on car paint, car glass and windows. */
@@ -140,7 +228,7 @@ export async function lataaKartta(renderer, scene, edistyma = () => {}) {
 
   // --- materials: cheaper standard materials, filtering ---------------------------------------------------------
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const korvatut = new Map();
+  const korvatut = new Map(), kiiltavat = [];
   const kasittele = (mat) => {
     if (korvatut.has(mat)) return korvatut.get(mat);
     let uusi = mat;
@@ -150,6 +238,21 @@ export async function lataaKartta(renderer, scene, edistyma = () => {}) {
         emissive: mat.emissive, emissiveIntensity: mat.emissiveIntensity, side: mat.side,
       });
       if (mat.transmission > 0) { uusi.transparent = true; uusi.opacity = 0.6; uusi.roughness = 0.15; uusi.depthWrite = false; }
+    }
+    const nimi = uusi.name || '';
+    // balcony glazing you can see through (Telluskatu 4: clear upper panes, smoked lower band; käyttäjä 17.12.: "the big
+    // tower building doesn't look like it does in real life"): the loggia's back wall, doors and slabs show behind it
+    const pl = /Lasi_parveke_tumma/.test(nimi) ? [0x0b0e12, 0.8] : /Lasi_parveke_sininen/.test(nimi) ? [0x9fb4c4, 0.2] : /Lasi_parveke/.test(nimi) ? [0x8ea0ac, 0.26] : null;
+    if (pl) {
+      uusi = new THREE.MeshStandardMaterial({ name: nimi, color: pl[0], transparent: true, opacity: pl[1], roughness: 0.04, metalness: 0.35, depthWrite: false, side: THREE.DoubleSide });
+      uusi.userData.kiiltava = true; kiiltavat.push(uusi);
+    } else if (/Lasi/.test(nimi) && !/Auto/.test(nimi) && uusi.isMeshStandardMaterial && !uusi.map) {   // window panes mirror the sky
+      if (uusi === mat) uusi = mat.clone();
+      uusi.roughness = 0.06; uusi.metalness = 0.25; uusi.userData.kiiltava = true; kiiltavat.push(uusi);
+    }
+    if (uusi.map && !uusi.normalMap && /Tiili|Pesubetoni|Betoni|Elementti|Rappaus|Poimupelti|kiveys|Asfaltti|Parveke|Lauta/i.test(nimi)) {
+      const nk = kohokuva(uusi.map, /Tiili/.test(nimi) ? -1 : 1, /Pesubetoni/.test(nimi) ? 2.2 : /Tiili/.test(nimi) ? 1.6 : 1.3);
+      if (nk) { if (uusi === mat) uusi = mat.clone(); uusi.normalMap = nk; uusi.normalScale = new THREE.Vector2(1, 1); }
     }
     for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap']) if (uusi[k]) uusi[k].anisotropy = aniso;
     korvatut.set(mat, uusi);
@@ -185,17 +288,28 @@ float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
     float pieni = mkohina(q * 0.9 + 3.1) * 0.6 + mkohina(q * 3.7) * 0.4;
     diffuseColor.rgb *= mix(0.72, 1.06, iso) * mix(0.9, 1.05, pieni);
     ${nurmi ? 'float kulunut = smoothstep(0.5, 0.18, iso + (pieni - 0.5) * 0.25); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.27, 0.2) * (0.8 + 0.4 * pieni), kulunut * 0.55);' : ''}
+    float lahella = 1.0 - smoothstep(0.02, 0.3, fwidth(q.x) + fwidth(q.y));   // fine detail fades out before it shimmers
+    ${nurmi ? `float korsi = mkohina(q * vec2(23.0, 31.0)) * 0.5 + mkohina(q * 57.0) * 0.5;
+    diffuseColor.rgb *= 1.0 + (korsi - 0.5) * 0.6 * lahella;
+    float kuiva = smoothstep(0.42, 0.8, mkohina(q * 0.06 + 31.0) + (pieni - 0.5) * 0.2);
+    diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.3, 1.13, 0.6), kuiva * 0.5);
+    diffuseColor.rgb *= 1.0 - 0.2 * smoothstep(0.6, 0.7, mkohina(q * 0.7 + 19.0));
+    diffuseColor.rgb *= 1.0 + 0.1 * sin(dot(q, vec2(0.8, 0.6)) * 3.9) * (1.0 - kulunut) * smoothstep(0.3, 0.7, mkohina(q * 0.02 + 3.0));` : ''}
+    ${asfaltti ? `diffuseColor.rgb *= 1.0 + (mkohina(q * 41.0) - 0.5) * 0.3 * lahella;
+    float rako = abs(mkohina(q * 0.55 + 3.0) - 0.5) + abs(mkohina(q * 2.3 + 9.0) - 0.5) * 0.35;
+    diffuseColor.rgb *= 1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.014, rako)) * smoothstep(0.0, 0.5, lahella + 0.3);` : ''}
     ${asfaltti ? 'float oljy = smoothstep(0.78, 0.95, mkohina(q * 0.45 + 11.0)); diffuseColor.rgb *= 1.0 - oljy * 0.35; float paikka = step(0.86, mhash(floor(q / 3.0) + 0.5)); diffuseColor.rgb *= 1.0 - paikka * 0.12;' : ''}
   }`);
     };
-    m.customProgramCacheKey = () => 'maa-' + nurmi + asfaltti + (mat.map ? 'k' : 'e');
+    m.customProgramCacheKey = () => 'maa2-' + nurmi + asfaltti + (mat.map ? 'k' : 'e');
     maaKorvatut.set(mat, m);
     return m;
   };
 
   // --- meshes by name ----------------------------------------------------------------------------------------------
   gm.scene.updateMatrixWorld(true);
-  const meshit = new Map();
+  const meshit = new Map(), lasiVc = new Map();
+  const punaProfiili = new THREE.MeshStandardMaterial({ name: 'Kit_Lista_punainen_profiili', color: new THREE.Color(0.42, 0.035, 0.03), roughness: 0.45, metalness: 0.3 });
   for (const o of gm.scene.children) {
     const osat = [];
     const inv = new THREE.Matrix4().copy(o.matrixWorld).invert();
@@ -205,7 +319,22 @@ float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       const identiteetti = rel.equals(new THREE.Matrix4());
       osat.push({ geo: c.geometry, mat: Array.isArray(c.material) ? c.material.map(kasittele) : kasittele(c.material), rel: identiteetti ? null : rel });
     });
-    meshit.set(o.name, yhdista(o.name, osat));
+    const valmiit = kasvinOsat(o.name) || yhdista(o.name, osat);   // trees and bushes are rebuilt (kasvit.js)
+    if (/^SM_R\d/.test(o.name)) for (const q of valmiit) {
+      const n = q.mat.name || '';
+      if (Array.isArray(q.mat) || !/Lasi/.test(n) || /Lasi_valo|Lasi_parveke/.test(n) || q.mat.map) continue;
+      q.geo = ikkunaVarit(q.geo, q.mat.vertexColors ? null : q.mat.color);
+      if (!q.mat.vertexColors) {
+        if (!lasiVc.has(q.mat)) { const m = q.mat.clone(); m.vertexColors = true; m.color.set(0xffffff); m.userData.kiiltava = true; kiiltavat.push(m); lasiVc.set(q.mat, m); }
+        q.mat = lasiVc.get(q.mat);
+      }
+    }
+    // Telluskatu 4: the red aluminium profiles along the top and bottom of every smoked balcony pane
+    if (/^SM_R41_/.test(o.name)) for (const q of [...valmiit]) if (/Lasi_parveke_tumma/.test(q.mat.name || '')) {
+      const g = profiilit(q.geo);
+      if (g) valmiit.push({ geo: g, mat: punaProfiili, rel: q.rel });
+    }
+    meshit.set(o.name, valmiit);
   }
 
   // --- buildings ---------------------------------------------------------------------------------------------------
@@ -290,6 +419,7 @@ float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
       }
       m.instanceMatrix.needsUpdate = true;
       m.castShadow = varjo; m.receiveShadow = true;
+      if (o.varjoMat) m.customDepthMaterial = o.varjoMat;   // leaf cards: the texture cuts the shadow
       m.name = g.mesh;
       m.computeBoundingSphere();
       kartta.add(m); piirrot++;
@@ -354,7 +484,7 @@ float mkohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
     t.col = null;
   }
 
-  for (const m of yhdMat.values()) if (m.userData.kiiltava) { m.envMap = taivasKuva; m.envMapIntensity = 0.9; }
+  for (const m of [...yhdMat.values(), ...kiiltavat]) if (m.userData.kiiltava) { m.envMap = taivasKuva; m.envMapIntensity = 0.9; }
 
   return new Kartta({ kartta, talot, tuhottavat, maaMeshit, staattinen, pd, sij, tormays, navi, tilasto: { kolmiot: Math.round(kolmiot), piirrot, colNimet } });
 }

@@ -227,8 +227,10 @@ export class Siviilit {
     if (this.vaarat.length > 40) this.vaarat.shift();
     this.vaarat.push({ x, z, r, t: this.ika });
     // a moment's cower only a little way off; right next to it (in the crater) nobody stays put: they run at once
-    for (const h of this.kavelijat) if (h.tila === 'kulkee' || h.tila === 'seisoo') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) this._pakene(h, x, z, kova && d < 30 && d > 14); }
-    for (const h of this.ihmiset) if (h.tila === 'paikalla' || h.tila === 'palaa') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) this._pakene(h, x, z, kova && d < 30 && d > 14); }
+    let n = 0;
+    for (const h of this.kavelijat) if (h.tila === 'kulkee' || h.tila === 'seisoo') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { this._pakene(h, x, z, kova && d < 30 && d > 14); n++; } }
+    for (const h of this.ihmiset) if (h.tila === 'paikalla' || h.tila === 'palaa') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { this._pakene(h, x, z, kova && d < 30 && d > 14); n++; } }
+    if (kova && n) this.peli.aani?.isku?.('pako', x, z, { n });   // the crowd's wordless panic, once per blast
   }
   _turvaton(x, z) { return this.vaarat.some((v) => Math.hypot(v.x - x, v.z - z) < v.r); }
   /** Nobody comes back to hang out in a crater (or right next to one). */
@@ -433,6 +435,7 @@ export class Siviilit {
   }
   /** Blood mist, a spray and chunks flung away from (ex, ez). */
   _repea(x, y, z, ex, ez, n, voima) {
+    this.peli.aani?.isku?.('ruumis_repeaa', x, z, { voima });
     const dx = x - ex, dz = z - ez, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
     for (let i = 0; i < 7; i++) this.ef.savu.lisaa({ x: x + (R() - 0.5), y: y + R() * 0.8, z: z + (R() - 0.5), vx: ux * 3 + (R() - 0.5) * 4, vy: 1 + R() * 3, vz: uz * 3 + (R() - 0.5) * 4,
       vastus: 2.4, nousu: -1.5, elin: 1.2 + R() * 1.2, k0: 0.35, k1: 1.6, a: 0.7, hav: 0.25, c0: [0.42, 0.03, 0.03], c1: [0.22, 0.02, 0.02], tuuli: 0.3 });
@@ -447,6 +450,7 @@ export class Siviilit {
   }
   /** A quick arcing jet of blood droplets. */
   _suihku(x, y, z, vx, vz, maara) {
+    this.peli.aani?.isku?.('veri_suihku', x, z, { voima: Math.min(1, maara) });
     for (let i = 0; i < 10 * maara; i++) this.ef.savu.lisaa({ x, y, z, vx: vx + (R() - 0.5) * 3, vy: 1 + R() * 3, vz: vz + (R() - 0.5) * 3, nousu: -9, vastus: 0.6,
       elin: 0.5 + R() * 0.4, k0: 0.07, k1: 0.14, a: 0.95, hav: 0.5, c0: [0.5, 0.02, 0.02], c1: [0.3, 0.01, 0.01], tuuli: 0 });
   }
@@ -479,7 +483,7 @@ export class Siviilit {
         r.vy -= 9.8 * dt; r.x += r.vx * dt; r.z += r.vz * dt; r.y += r.vy * dt;
         r.a.kallis += dt * 4; r.suunta += dt * (r.vx > 0 ? 3 : -3);
         const maa = MAA + this.navi.nousu(r.x, r.z);
-        if (r.y <= maa) { r.y = maa; r.lento = false; r.vx *= 0.3; r.vz *= 0.3; r.a.kallis = (R() - 0.5) * 0.4; this.ef.verta(r.x, 0.3, r.z, 1); }
+        if (r.y <= maa) { this.peli.aani?.isku?.('ruumis_putoaa', r.x, r.z, { voima: Math.min(1, Math.abs(r.vy) / 12) }); r.y = maa; r.lento = false; r.vx *= 0.3; r.vz *= 0.3; r.a.kallis = (R() - 0.5) * 0.4; this.ef.verta(r.x, 0.3, r.z, 1); }
       } else if (Math.abs(r.vx) + Math.abs(r.vz) > 0.05) { r.x += r.vx * dt; r.z += r.vz * dt; r.vx *= Math.exp(-6 * dt); r.vz *= Math.exp(-6 * dt); }
       if (!r.lento && r.veri < 6) {   // the pool spreads for a few seconds
         r.veri += dt;

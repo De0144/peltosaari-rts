@@ -219,10 +219,19 @@ export const AANET = {
   muuntamo_ketju: { bussi: 'tuho', max: 1, prio: 6, valimatka: 3, kaiku: 0.5, heij: 0.3, kerrokset: [{ t: v2('muuntamo_ketju', 2), db: -3, verho: [0.02, 2.4, 0.9] }] },
   asevalo: { bussi: 'ase', max: 2, prio: 1, valimatka: 0.08, kaiku: 0.1, heij: 0.2, kerrokset: [{ t: v2('klikki'), db: -20, et: [0, 0, 75, 115] }] },
   // civilians (rts-maailma): a short wordless cry when one dies, a muffled one under rubble; heard only nearby
-  siviili_kuolee: { bussi: 'ihmiset', max: 2, prio: 3, valimatka: 0.45, kaiku: 0.45, heij: 0.6, kerrokset: [
-    { t: [...v2a('kiljunta', 1, 2, 3, 4), ...v2a('parahdus', 1, 2, 3, 4)], db: -9, et: [0, 0, 60, 110], nop: [1.02, 1.22], pituus: 1.1 },
+  siviili_kuolee: { bussi: 'ihmiset', max: 2, prio: 3, valimatka: 0.2, kaiku: 0.45, heij: 0.6, kerrokset: [
+    { t: [...v2a('kiljunta', 1, 2, 3, 4), ...v2a('parahdus', 1, 2, 3, 4)], db: -6, et: [0, 0, 60, 110], nop: [1.02, 1.22], pituus: 1.1 },
   ] },
-  siviili_hautautuu: { bussi: 'ihmiset', max: 1, prio: 1, valimatka: 1.5, kaiku: 0.2, heij: 0.2, kerrokset: [{ t: v2a('kuolinhuuto', 1, 2, 3, 4), db: -20, et: [0, 0, 35, 70], tod: 0.5, nop: [0.95, 1.15], pituus: 1.2 }] },
+  siviili_hautautuu: { bussi: 'ihmiset', max: 1, prio: 1, valimatka: 1.5, kaiku: 0.2, heij: 0.2, kerrokset: [{ t: v2a('kuolinhuuto', 1, 2, 3, 4), db: -14, et: [0, 0, 35, 70], tod: 0.5, nop: [0.95, 1.15], pituus: 1.2 }] },
+  // gore (rts-yo, siviilit.js): a wet spray where a body is hit, a body torn apart, a thrown body landing; the crowd's
+  // wordless panic once per blast (o.n = how many run, sets the level and how long it carries)
+  veri_suihku: { bussi: 'ihmiset', max: 2, prio: 1, valimatka: 0.12, kaiku: 0.1, heij: 0.3, kerrokset: [{ t: v2('veri_suihku'), db: -7, nop: [0.9, 1.15], pituus: 0.55 }] },
+  ruumis_repeaa: { bussi: 'ihmiset', max: 2, prio: 3, valimatka: 0.2, kaiku: 0.25, heij: 0.5, kerrokset: [
+    { t: v2('ruumis_repeaa'), db: -2, nop: [0.88, 1.1], pituus: 1.3 },
+    { t: v2('ruumis_lentaa'), db: -9, et: [0, 0, 40, 80], nop: [0.8, 1] },
+  ] },
+  ruumis_putoaa: { bussi: 'ihmiset', max: 3, prio: 2, valimatka: 0.08, kaiku: 0.2, heij: 0.4, kerrokset: [{ t: v2('ruumis_putoaa'), db: -6, nop: [0.85, 1.1], pituus: 0.7 }] },
+  pako: { bussi: 'ihmiset', max: 2, prio: 2, valimatka: 1.2, kaiku: 0.5, heij: 0.7, kerrokset: [{ t: v2('pako'), db: -1, nop: [0.95, 1.06], verho: [0.25, 3.2, 1.4] }] },
   // emergency services (aani_ajoneuvot.js)
   sireeni_poliisi: { silmukka: true, kerrokset: [{ t: v2s('sireeni_poliisi', 1) }] },
   sireeni_ambulanssi: { silmukka: true, kerrokset: [{ t: v2s('sireeni_ambulanssi', 2) }] },
@@ -295,6 +304,10 @@ const ILMA = {
   asevalo: { vahint: 0, viive: 0, fc: 0 },                               // o.paalla
   siviili_kuolee: { maa: true },
   siviili_hautautuu: { maa: true },
+  veri_suihku: { maa: true },
+  ruumis_repeaa: { maa: true },
+  ruumis_putoaa: { maa: true },
+  pako: { maa: true },
 };
 
 // fire characters (efektit.js lahde o.luonne): level, flicker depth, pitch shift, how often it pops, share of crackle
@@ -968,6 +981,16 @@ export class Aani {
     if (s.katko || o.laukauksia) o = { ...o, katko: o.laukauksia ? o.laukauksia * 0.092 + 0.02 : o.kesto ?? s.katko };
     if (s.loppuun) o = { ...o, loppuun: o.kesto ?? (o.iso ? 4.6 : s.loppuun) };
     if (nimi === 'asevalo') o = { ...o, nopeus: o.paalla === false ? 1.2 : 1.5 };
+    if ((nimi === 'siviili_kuolee' || nimi === 'ruumis_repeaa') && !o._porras) {   // many die in one frame: up to two more, staggered
+      const t = this._peliAika(), r = (this._ryhmat ||= {})[nimi] ||= { t: -1, n: 0 };
+      if (t - r.t < 0.05) {
+        if (r.n++ < 2) this._myohemmin(0.15 + 0.4 * r.n + Math.random() * 0.25, () => this.isku(nimi, x, z, { ...o, _porras: true }));
+        return 0;
+      }
+      r.t = t; r.n = 0;
+    }
+    if (nimi === 'pako') o = { ...o, voima: clamp(0.35 + 0.05 * (o.n || 1), 0.35, 1.1) };
+    else if (nimi === 'veri_suihku' || nimi === 'ruumis_putoaa') o = { ...o, voima: clamp(0.45 + 0.55 * (o.voima ?? 1), 0.45, 1) };
     if (nimi === 'muuntamo') { const v = clamp(o.voima ?? 0.7, 0.2, 1); o = { ...o, voima: 0.6 + 0.5 * v, verho: [0.005, 0.7 + 1.7 * v, 0.4], hurina: 0.9 + 1.7 * v }; }
     let p = null;
     if (nimi === 'jarea_tykki' && (o.kauko || document.body.classList.contains('droonissa'))) return this._kaukoTykki(x, z, o);
