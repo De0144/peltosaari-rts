@@ -84,6 +84,28 @@ try {
     console.log(await b.arvo("(() => { const P = window.PELTOSAARI, d = P.ilmatuki.drooni; return JSON.stringify({ hellfire: d.hellfire, ptr: d.ptr, kuumia: d.kuumat.count, kuolleita: P.peli.sotilaat.filter((s) => s.tila === 'kuollut').length }); })()"));
     await nappi('Escape', 'Escape'); await sleep(1200);
     console.log('poistuttu:', await b.arvo("JSON.stringify({ paalla: window.PELTOSAARI.ilmatuki.drooni.paalla, fov: window.PELTOSAARI.kamera.fov, hud: getComputedStyle(document.getElementById('hud')).display })"));
+  } else if (tila === 'raskas') {   // frame times through a heavy strike series: big bomb + A-10 + 2 missiles within 20 s
+    if (process.env.MITTAA) console.log('ajastetaan:', await b.arvo(`(() => { const P = window.PELTOSAARI, T = window.__aj = {}; let n = 0;
+      const kaari = (o, nimi, m) => { const f = o?.[m]; if (typeof f !== 'function' || f.__k) return; const g = function (...a) { const t0 = performance.now(); try { return f.apply(this, a); } finally { const d = performance.now() - t0; const k = T[nimi + '.' + m] ||= { max: 0, sum: 0, at: 0 }; k.sum += d; if (d > k.max) { k.max = d; k.at = P.peli.aika; } } }; g.__k = 1; o[m] = g; n++; };
+      for (const [nimi, o] of Object.entries(P)) if (o && typeof o === 'object') for (const m of ['paivita', 'romahda', 'rajahdys', '_rajahda', 'askel', '_osu', '_vaiheet', '_ikkunat', '_jattiosuma', '_tykinosuma', 'lisaaReika', 'render', 'piirra']) kaari(o, nimi, m);
+      kaari(P.ilmatuki.ohjus, 'ohjus', '_osu'); kaari(P.ilmatuki.ohjus, 'ohjus', '_vaiheet'); kaari(P.ilmatuki.ohjus, 'ohjus', 'paivita'); kaari(P.peli.iskut, 'iskut', 'paivita'); kaari(P.peli.iskut, 'iskut', '_jattiosuma'); kaari(P.ef, 'ef', 'paivita'); kaari(P.renderer, 'renderer', 'render');
+      return n; })()`));
+    await b.arvo(`(() => { const P = window.PELTOSAARI, ajat = window.__ajat = [], tap = window.__tap = []; let ed = performance.now(); ${process.env.LAATU_VAPAA ? '' : "if (P.laatu) P.laatu.tapa = 'mittaus';"}   // the quality guard's own steps (shader recompiles) are not what is measured
+      window.__huippu = { savu: 0, pilvet: 0, tuli: 0 };
+      const silmukka = (t) => { ajat.push([t - ed, P.peli.aika]); ed = t; const h = window.__huippu; h.savu = Math.max(h.savu, P.ef.savu.n); h.pilvet = Math.max(h.pilvet, P.ef.pilvet.n); h.tuli = Math.max(h.tuli, P.ef.tuli.n); if (!window.__seis) requestAnimationFrame(silmukka); }; requestAnimationFrame(silmukka);
+      const muut = P.kartta.taloLista.filter((t) => t !== window.__t && !t.romahtanut && t.korkeus > 8).map((t) => ({ t, d: Math.hypot(t.x - window.__t.x, t.z - window.__t.z) })).filter((q) => q.d > 60 && q.d < 160).sort((a, b) => a.d - b.d);
+      window.__m = muut.map((q) => q.t);
+      const osat = '${process.env.OSAT || 'iao'}';
+      if (osat.includes('i')) { P.peli.kaytaTuki(0, 'isopommi', window.__t.x, window.__t.z); tap.push(['isopommi tilattu', P.peli.aika]); }
+      if (osat.includes('a')) { P.peli.kaytaTuki(0, 'a10', window.__m[0].x, window.__m[0].z); tap.push(['a10 tilattu', P.peli.aika]); }
+      const ammu = (talo, nimi) => { const y = talo.korkeus * 0.6, h = P.kartta.osuma(talo.x + 10, y, talo.z + 60, talo.x, y, talo.z, null, true); if (h) { P.ilmatuki.ohjus.laukaise({ x: h.piste.x, y: h.piste.y, z: h.piste.z, talo: h.talo, normaali: h.normaali.clone() }, false); tap.push([nimi, P.peli.aika]); } };
+      if (osat.includes('o')) setTimeout(() => ammu(window.__m[1] || window.__m[0], 'ohjus 1'), 4000);  if (osat.includes('o')) setTimeout(() => ammu(window.__m[2] || window.__m[0], 'ohjus 2'), 7000);
+      return 'ok ' + muut.length; })()`);
+    for (const [ms, n] of [[5000, 1], [5000, 2], [5000, 3], [5000, 4], [4000, 5]]) { await sleep(ms); if (!process.env.EIKUVIA) await b.kuva(n); }
+    console.log(await b.arvo(`(() => { window.__seis = true; const a = window.__ajat.slice(5).map((q) => q[0]), j = a.slice().sort((x, y) => x - y), med = j[j.length >> 1];
+      const piikit = window.__ajat.slice(5).filter((q) => q[0] > 2 * med).sort((x, y) => y[0] - x[0]).slice(0, 10).map((q) => q[0].toFixed(0) + 'ms@' + q[1].toFixed(1));
+      const aj = Object.entries(window.__aj || {}).sort((x, y) => y[1].max - x[1].max).slice(0, 12).map(([k, v]) => k + ' max ' + v.max.toFixed(0) + 'ms@' + v.at.toFixed(1) + ' sum ' + v.sum.toFixed(0));
+      return JSON.stringify({ huippu: window.__huippu, aj, ruutuja: a.length, mediaani: med.toFixed(1), p95: j[Math.floor(j.length * 0.95)].toFixed(1), max: j[j.length - 1].toFixed(0), yli2x: a.filter((x) => x > 2 * med).length, piikit, tapahtumat: window.__tap.map((q) => q[0] + '@' + q[1].toFixed(1)) }); })()`));
   } else if (tila === 'uav') {   // the look: lock, zoom step and refocus, laser-guided Hellfire on a man, BHOT
     await b.arvo('window.PELTOSAARI.peli.hiekka = false; window.PELTOSAARI.peli.puolet[0].tarvikkeet = 5000; window.PELTOSAARI.ilmatuki.aloitaDrooni()');
     await sleep(2500); await b.kuva(1);
@@ -102,6 +124,11 @@ try {
     console.log(await b.arvo("(() => { const P = window.PELTOSAARI, d = P.ilmatuki.drooni; return JSON.stringify({ hellfire: d.hellfire, lukko: !!d.lukko, kuolleita: P.peli.sotilaat.filter((s) => s.tila === 'kuollut').length, hud: document.querySelector('#drooni .oikea')?.textContent }); })()"));
     await nappi('Escape', 'Escape'); await sleep(800);
   } else if (tila === 'ohjus' || tila === 'viive') {
+    if (process.env.SAVU) {   // a smoke screen across the laser's line, to see the beam in it
+      console.log('savu:', await b.arvo(`(() => { const P = window.PELTOSAARI, m = window.__o.maalittaja(window.__k)?.u; if (!m) return 'ei maalittajaa'; const x = (m.x + window.__k.x) / 2, z = (m.z + window.__k.z) / 2;
+        P.ef.lahde({ laji: 'savuverho', x, y: 0, z, sade: 3, teho: 1, kesto: 40 }); P.peli.savut.push({ x, z, r: 8, loppu: P.peli.aika + 40 }); return 'verho ' + x.toFixed(0) + ',' + z.toFixed(0); })()`));
+      await sleep(5000);
+    }
     console.log('laukaisu:', await b.arvo(`(() => { try { window.__o.laukaise({ ...window.__k, viive: ${tila === 'viive'} }, true); document.getElementById('ohjus-palkit').hidden = false; return 'ok, lennossa ' + window.__o.lennot.length + ', kamera ' + window.__o.kamera; } catch (e) { return String(e.stack).slice(0, 400); } })()`));
     const katto = "(() => { const t = window.__t, m = [...t.yla, ...t.koko][0]; return 'katon skaala ' + m.scale.y.toFixed(4); })()";
     if (tila === 'ohjus') await sarja(['window.__o.lennot[0]?.t > 1.2', 'window.__o.lennot[0]?.t > 3.4', 'window.__o.lennot[0]?.t > 5.3', 'window.__o.kam?.osui > 0.12', 'window.__o.kam?.osui > 0.55', 'window.__o.kam?.osui > 1.2', 'window.__o.kam?.osui > 2.2', 'window.__o.kam?.osui > 4.2']);

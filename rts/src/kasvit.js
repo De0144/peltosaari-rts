@@ -4,6 +4,7 @@
 // ragged and see-through. No downloads: the leaf and needle textures are painted on a canvas.
 // Every species keeps its mesh name, origin and size, so tuho.js (falling, burning, charring) needs no changes.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const KASVI = { uAika: { value: 0 }, uTuuli: { value: 1 } };
 
@@ -266,3 +267,65 @@ export function kasvinOsat(nimi) {
 
 /** Wind: call once a frame with the game time step. */
 export function paivitaKasvit(dt, voima = 1) { KASVI.uAika.value += dt; KASVI.uTuuli.value = voima; }
+
+/**
+ * Cheap trees for the forests beyond the map edges (ymparisto.js: tens of thousands of instances, seen from far away).
+ * Same leaf and needle pictures and the same colours as the trees of the map, but a handful of cards: 34 to 50 triangles
+ * a tree, trunk, dark core and cards in ONE geometry and one material (trunk and core vertices are flagged with uv.x < 0
+ * and skip the picture). Returns { geot: [spruce, broadleaf], mat }.
+ */
+export function metsaPuut() {
+  const kuva = materiaalit().lehva.map;
+  const yhdista = (T, L) => {
+    const t = T.geo(), l = L.geo(), n = t.attributes.position.count;
+    t.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2).fill(-1), 2));
+    l.deleteAttribute('heilu');
+    const g = mergeGeometries([t, l]);
+    g.computeBoundingBox(); g.computeBoundingSphere();
+    return g;
+  };
+  // spruce: two crossed upright cards (the spray hangs down from the top), three thin skirts of lying sprays for the
+  // view from above, and a dark cone inside so the sky does not show through
+  const kuusi = (() => {
+    const r = satunnainen(41), T = new Rakentaja(false), L = new Rakentaja(true), H = 9.8, R = 2.35, savy = vari('#6f9468');
+    T.putki([[0, 0, 0], [0, 1.7, 0]], 0.17, 0.14, () => KUORI, 3);
+    T.putki([[0, 1.1, 0], [0, H - 1.3, 0]], R * 0.42, 0.07, (t) => kerro(savy, 0.13 + 0.1 * t), 4);
+    for (let i = 0; i < 2; i++) {
+      const a = i / 2 * Math.PI + 0.3, cx = Math.cos(a), cz = Math.sin(a);
+      L.kortti([0, (H + 0.8) / 2, 0], [cx, 0, cz], [0, -1, 0], R * 2.15, H - 0.8, 1, kerro(savy, 0.82 + r() * 0.2), norm([-cz * 0.45, 0.85, cx * 0.45]), 0.5);
+    }
+    for (const [y, n, k] of [[2.0, 3, 1.0], [4.3, 3, 0.74], [6.4, 2, 0.48]]) {
+      const a0 = r() * 6.283;
+      for (let i = 0; i < n; i++) {
+        const a = a0 + i / n * 6.283, cx = Math.cos(a), cz = Math.sin(a), d = norm([cx, -0.38, cz]), pit = R * k * 1.25;
+        L.kortti([d[0] * pit * 0.5, y + d[1] * pit * 0.5, d[2] * pit * 0.5], [-cz, 0, cx], d, pit * 1.5, pit, 1, kerro(savy, (0.62 + 0.4 * (y / H)) * (0.9 + r() * 0.2)), norm([cx * 0.7, 0.65, cz * 0.7]), 0.4);
+      }
+    }
+    return yhdista(T, L);
+  })();
+  // broadleaf (birch-like): pale trunk, one dark core, two crossed clumps and seven leaf cards
+  const lehti = (() => {
+    const r = satunnainen(97), T = new Rakentaja(false), L = new Rakentaja(true), savy = vari('#9cbb5e');
+    T.putki([[0, 0, 0], [0.06, 2.4, 0.03], [0, 4.6, 0]], 0.15, 0.05, (t, k) => (k === 0 ? KUORI : vari('#bdb9ab')), 3);
+    T.pallo([0, 5.6, 0], [0.8, 1.25, 0.8], kerro(savy, 0.1));
+    for (let i = 0; i < 2; i++) {   // two crossed upright clumps keep the outline solid from every side
+      const a = i / 2 * Math.PI + 0.7, cx = Math.cos(a), cz = Math.sin(a);
+      L.kortti([cx * 0.15, 5.7, cz * 0.15], [cx, 0, cz], [0, 1, 0], 4.3, 5.4, 0, kerro(savy, 0.7 + r() * 0.15), norm([-cz * 0.5, 0.8, cx * 0.5]), 0.5);
+    }
+    latvus(L, r, [{ c: [0, 5.4, 0], r: [1.8, 2.1, 1.8], paino: 2 }, { c: [0.4, 7.0, 0.2], r: [1.2, 1.3, 1.2] }], 7, 2.8, savy);
+    return yhdista(T, L);
+  })();
+  // Lambert: far forests need no highlights, and every card is drawn over the ones behind it
+  const mat = new THREE.MeshLambertMaterial({ name: 'Kasvi_metsa', vertexColors: true, map: kuva, alphaTest: 0.38, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D(map, vMapUv);
+  if (vMapUv.x < 0.0) sampledDiffuseColor = vec4(1.0);   // trunk and core: plain vertex colour
+  else sampledDiffuseColor.a *= 1.0 + clamp(fwidth(vMapUv.x) * 512.0 - 1.0, 0.0, 8.0) * 0.5;   // keep the coverage far away
+  diffuseColor *= sampledDiffuseColor;
+#endif`)
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  #ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n  #endif');
+  };
+  mat.customProgramCacheKey = () => 'kasvi-metsa';
+  return { geot: [kuusi, lehti], mat };
+}

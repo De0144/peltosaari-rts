@@ -3,7 +3,7 @@
 // with trains, street lights and the chimney. Visual only: no collision, no game rules, uses only Math.random().
 // (c) OpenStreetMap contributors, ODbL.
 import * as THREE from 'three';
-import { paivitaKasvit } from './kasvit.js';
+import { paivitaKasvit, metsaPuut } from './kasvit.js';
 import { HEHKU } from './yovalot.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -241,20 +241,6 @@ function varita(geo, hex, vaihtelu = 0.12) {
   geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
   return geo;
 }
-function puuGeometriat() {
-  const kartio = (r, h, y) => { const g = new THREE.ConeGeometry(r, h, 6, 1, true).toNonIndexed(); g.translate(0, y, 0); g.computeVertexNormals(); return g; };
-  const runko = () => { const g = new THREE.CylinderGeometry(0.14, 0.22, 3, 4, 1, true).toNonIndexed(); g.translate(0, 1.5, 0); return g; };
-  const kuusi = mergeGeometries([varita(runko(), '#3b2c1f'), varita(kartio(2.5, 4.6, 3.9), '#22351f'), varita(kartio(1.9, 4.0, 6.0), '#27402a'), varita(kartio(1.2, 3.2, 8.1), '#2e4a2c')]);
-  const latvus = (r, x, y, z) => {
-    const g = new THREE.IcosahedronGeometry(r, 0).toNonIndexed(), p = g.attributes.position;
-    for (let i = 0; i < p.count; i++) { const k = 0.8 + arvo(Math.round(p.getX(i) * 50) + Math.round(p.getY(i) * 90)) * 0.4; p.setXYZ(i, p.getX(i) * k + x, p.getY(i) * k * 1.25 + y, p.getZ(i) * k + z); }
-    g.computeVertexNormals(); return g;
-  };
-  const koivu = mergeGeometries([varita(runko(), '#c9c5b8'), varita(latvus(2.3, 0, 4.9, 0), '#4a6230'), varita(latvus(1.5, 0.9, 6.6, 0.4), '#55703a')]);
-  for (const g of [kuusi, koivu]) g.deleteAttribute('uv');
-  return [kuusi, koivu];
-}
-
 /** Tree positions: woods dense, scrub and parks sparse, yards a few, unmapped outskirts in clumps. */
 function puidenPaikat(d) {
   // occupancy mask (2 m): no trees on roads, rails, water, buildings or inside the game district
@@ -526,9 +512,8 @@ export class Ymparisto {
     ryhma.add(talot);
     this._rakennaKorkeudet(d.talot);
 
-    // forests: two low-poly species, instanced per cell
-    const geot = puuGeometriat();
-    const puuMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
+    // forests: a spruce and a broadleaf made of a few leaf cards (kasvit.js), instanced per cell
+    const { geot, mat: puuMat } = metsaPuut();
     this.puuMat = puuMat;
     const ruudut = new Map();
     const paikat = puidenPaikat(d);
@@ -546,8 +531,8 @@ export class Ymparisto {
         const k = p.pensas ? p.koko * 0.45 : p.koko;
         q.setFromAxisAngle(ylos, arvo(i + 7) * 6.283);
         im.setMatrixAt(i, M.compose(t.set(p.x, -0.1, p.z), q, s.set(k, k * (0.85 + arvo(i + 11) * 0.3), k)));
-        const kirk = 0.8 + arvo(i + 13) * 0.45;
-        im.setColorAt(i, c.setRGB(kirk, kirk, kirk * 0.95));
+        const kirk = 0.78 + arvo(i + 13) * 0.36, kelta = arvo(i + 17);
+        im.setColorAt(i, c.setRGB(kirk * (0.94 + 0.14 * kelta), kirk, kirk * (0.96 - 0.14 * kelta)));
       });
       im.computeBoundingSphere();
       im.receiveShadow = true;

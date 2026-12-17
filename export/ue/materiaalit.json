@@ -942,16 +942,6 @@
     3.0
    ]
   },
-  "Kit_Oletus": {
-   "vari": [
-    0.5,
-    0.5,
-    0.5,
-    1.0
-   ],
-   "karheus": 0.9,
-   "metalli": 0.0
-  },
   "Kit_Otsalauta": {
    "vari": [
     0.7,
@@ -1354,6 +1344,21 @@
    "karheus": 0.85,
    "metalli": 0.0,
    "tekstuuri": "textures/kit_Kit_Tiili_punainen.jpg",
+   "laatta_m": [
+    2.4,
+    1.9
+   ]
+  },
+  "Kit_Tiili_tumma": {
+   "vari": [
+    0.075,
+    0.036,
+    0.024,
+    1.0
+   ],
+   "karheus": 0.85,
+   "metalli": 0.0,
+   "tekstuuri": "textures/kit_Kit_Tiili_tumma.jpg",
    "laatta_m": [
     2.4,
     1.9

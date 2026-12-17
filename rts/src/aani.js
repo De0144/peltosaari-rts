@@ -656,11 +656,11 @@ export class Aani {
     return (o.voima ?? 1) * o._lep * (1 + 0.8 * (o.leimu || 0));
   }
   /** A burst of wood and plaster crackle: the thunder's tearing snaps sped up into a fire's spitting. */
-  _ratina(x, z, k) {
+  _ratina(x, z, k, tumma = false) {
     if (!this._ukkoset) this._ukkoset = [0, 1, 2].map(() => this._ukkosPuskuri());
     const b = this._ukkoset.rasahdys || (this._ukkoset.rasahdys = this._rasahdysPuskuri()), p = this._paikka(x, z);
     if (p.g < 0.005) return;
-    this._aani(b, p, { avain: '_ratina', bussi: 'tuho', gain: p.g * dB(-17) * clamp(0.6 + 0.25 * k, 0.6, 1.3), nopeus: vali(1.7, 2.6) - 0.15 * k, viive: 0, heij: 0.5, kaiku: 0.3, prio: 1 });
+    this._aani(b, p, { avain: '_ratina', bussi: 'tuho', gain: p.g * dB(tumma ? -15 : -17) * clamp(0.6 + 0.25 * k, 0.6, 1.3), nopeus: tumma ? vali(0.9, 1.25) : vali(1.7, 2.6) - 0.15 * k, fc: tumma ? Math.min(p.fc, 2600) : undefined, viive: 0, heij: 0.5, kaiku: 0.3, prio: 1 });
   }
 
   /** Courtyard around the ear: delay, level and direction of each tap, flutter period. */
@@ -757,7 +757,7 @@ export class Aani {
       const g = p ? (k.peittoLeivottu ? p.g0 * 0.85 : p.g) : 1;
       const fc = p && k.leivottu ? clamp(p.fc0 * 2.2 * (k.peittoLeivottu ? 1 : 1 - 0.7 * p.peitto), 380, 16000) : undefined;
       if (this._aani(buf, p, {
-        avain, bussi: k.bussi || a.bussi || 'ase', gain: dB(k.db || 0) * w * voima * g, nopeus: nop, fc,
+        avain, bussi: k.bussi || a.bussi || 'ase', gain: dB(k.db || 0) * w * voima * g, nopeus: nop, fc: o.fc !== undefined ? Math.min(o.fc, fc ?? p?.fc ?? 16000) : fc,
         viive: (o.viive || 0) + (k.viive || 0), heij: k.heij ?? a.heij ?? 0.5, kaiku: k.kaiku ?? a.kaiku ?? 0.6,
         kaiut: a.kaiut && !k.eiKaikuja, prio: a.prio || 2, sisalla: o.sisalla, katko: o.katko, loppuun: o.loppuun,
         verho: k.verho ? o.verho || k.verho : undefined, alkukohta: k.huipusta !== undefined ? Math.max(0, this._huippukohta(buf) - k.huipusta) : 0,
@@ -1413,9 +1413,10 @@ export class Aani {
     if (laji === 'rengas') {                             // a burning car's tyre bursts: a sharp bang and a hiss
       const p = this._paikka(x, z);
       if (p.g < 0.004) return 0;
-      this._aani(this.puskurit.get('_pamaus_' + ((R() * 4) | 0)), p, { avain: '_rengas', bussi: 'tuho', gain: p.g * dB(4), nopeus: vali(0.32, 0.42), viive: 0, heij: 0.8, kaiku: 0.4, prio: 2 });
-      this.soita('palo_poksahdus', x, z, { voima: 2.5, nopeus: 0.8 });
-      this._suhaus(p, vali(0.5, 0.9), dB(-14));
+      // käyttäjä 17.12.: "liian terävä" -> a muffled thump (the bang slowed right down, low-passed) and the air rushing out
+      this._aani(this.puskurit.get('_pamaus_' + ((R() * 4) | 0)), p, { avain: '_rengas', bussi: 'tuho', gain: p.g * dB(-1), nopeus: vali(0.2, 0.26), fc: Math.min(p.fc, 650), viive: 0, heij: 0.6, kaiku: 0.4, prio: 2 });
+      this.soita('palo_leimahdus', x, z, { voima: 0.5, nopeus: vali(0.7, 0.8), fc: 1400, viive: 0.03 });
+      this._suhaus(p, vali(0.8, 1.3), dB(-17), [250, 1600]);
       return 1;
     }
     if (laji === 'kaasu') {                              // the gas bottle cabinet: a huge whoomph, bottles whistling away
@@ -1433,7 +1434,7 @@ export class Aani {
     if (laji === 'autoketju') {
       const i = o.i ?? 0;
       this.soita('jyrays_metalli', x, z, { voima: 1, viive: 0.15 });
-      this.soita('lasi', x, z, { voima: 0.6, viive: 0.1 + R() * 0.2 });
+      this.soita('lasi', x, z, { voima: 0.35, fc: 3500, viive: 0.1 + R() * 0.2 });
       if (i % 2 === 0) this.soita('romu', x, z, { voima: 0.8, viive: 0.5 + R() * 0.5 });
       return 1;
     }
@@ -1473,9 +1474,10 @@ export class Aani {
     return this._kohinaPuskuri;
   }
   /** Air escaping: bright hiss dying away (a burst tyre). */
-  _suhaus(p, kesto, taso) {
+  _suhaus(p, kesto, taso, alue = null) {
     const ctx = this.ctx, t = ctx.currentTime + 0.03 + p.viive / this._r, s = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(), pan = ctx.createStereoPanner();
-    s.buffer = this._kohina(); s.loop = true; hp.type = 'highpass'; hp.frequency.value = 2500;
+    s.buffer = this._kohina(); s.loop = true; hp.type = alue ? 'bandpass' : 'highpass'; hp.frequency.value = alue ? Math.sqrt(alue[0] * alue[1]) : 2500;
+    if (alue) hp.Q.value = Math.sqrt(alue[0] * alue[1]) / (alue[1] - alue[0]);
     g.gain.setValueAtTime(taso * Math.max(p.g, 0.02), t); g.gain.setTargetAtTime(0, t + 0.05, kesto / 3);
     pan.pan.value = p.pan;
     s.connect(hp); hp.connect(g); g.connect(pan); pan.connect(this.bussit.tuho); s.start(t, R()); s.stop(t + kesto + 0.3);
@@ -1589,7 +1591,11 @@ export class Aani {
     for (let i = 0; i < n; i++) this._myohemmin(5 + R() * 20, () => this.soita('vaunu_kypsyy', x, z));
   }
   /** A parked car catches fire: the fuel tank's whoomph. */
-  autoSyttyy(x, z) { this.soita('auto_tankki', x, z, { voima: 0.7, viive: 0.3 + R() * 0.6 }); }
+  autoSyttyy(x, z) {
+    this.soita('auto_tankki', x, z, { voima: 0.7, viive: 0.3 + R() * 0.6 });
+    // the fire autopalo.js just lit here is a car's: it gets the low, dull car-fire sound (_paivitaSilmukat, the pops)
+    if (this.ef) for (const o of this.ef.lahteet) if (o.laji === 'palo' && !o.poistettu && Math.abs(o.x - x) < 2.5 && Math.abs(o.z - z) < 2.5) o.auto = true;
+  }
   _taloLahella(x, z, r) {
     if (!this.kartta) return false;
     for (const t of this.kartta.taloLista) { const b = t.bbox; if (!t.romahtanut && x > b.x0 - r && x < b.x1 + r && z > b.z0 - r && z < b.z1 + r) return true; }
@@ -1766,8 +1772,8 @@ export class Aani {
   /** Car alarms: the cars that visibly blink (elava.js), else the ones the engine picked itself. */
   _halyttimet() {
     const h = window.PELTOSAARI?.elava?.halyttimet;
-    if (h) return h.paalla.filter((q) => h.t >= q.viive && q.e.tila < 2).map((q) => ({ kohde: q, x: q.e.x, z: q.e.z, voima: 1, nopeus: 0.93 + q.vaihe * 0.14 }));
-    return this.halytykset.filter((q) => q.e.tila === 0 && q.loppu > this.peli.aika).map((q) => ({ kohde: q, x: q.e.x, z: q.e.z, voima: 1, nopeus: q.nopeus }));
+    if (h) return h.paalla.filter((q) => h.t >= q.viive && q.e.tila < 2).map((q) => ({ kohde: q, x: q.e.x, z: q.e.z, voima: 1, nopeus: 0.93 + q.vaihe * 0.14, fc: 4000 }));
+    return this.halytykset.filter((q) => q.e.tila === 0 && q.loppu > this.peli.aika).map((q) => ({ kohde: q, x: q.e.x, z: q.e.z, voima: 1, nopeus: q.nopeus, fc: 4000 }));
   }
 
   /** Assign the loudest positional sources of each kind to a few looping voices (fires, tank engines). */
@@ -1779,7 +1785,7 @@ export class Aani {
       // fires by size (_palonKoko): a small one crackles high and thin, a big one roars low (its roar is heard close by
       // too), a flickering one surges; the far roar takes over with distance (suunnitelma B 3.9)
       palo: this.ef.lahteet.filter((o) => o.laji === 'palo' && !o.poistettu)
-        .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 1.6, 0.25, 1.6) * clamp(this._lepatus(o), 0.05, 2), nopeus: clamp(1.18 - 0.13 * k + (LUONNE[o.luonne]?.nopeus ?? 0), 0.78, 1.25), et: [0, 0, 90, 220] }; }),
+        .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 1.6, 0.25, 1.6) * clamp(this._lepatus(o), 0.05, 2) * (o.auto ? 1.3 : 1), nopeus: o.auto ? 0.84 + 0.04 * R() : clamp(1.18 - 0.13 * k + (LUONNE[o.luonne]?.nopeus ?? 0), 0.78, 1.25), fc: o.auto ? 2400 : undefined, et: [0, 0, 90, 220] }; }),   // a burning car (autopalo.js): a low roar, not a spit (käyttäjä 17.12.: "liian terävä")
       palo_kauko: this.ef.lahteet.filter((o) => o.laji === 'palo' && !o.poistettu && this._palonKoko(o) > 0.8)
         .map((o) => { const k = this._palonKoko(o); return { kohde: o, x: o.x, z: o.z, voima: clamp(k / 2, 0.3, 1.8) * clamp(this._lepatus(o), 0.05, 2), nopeus: clamp(1.08 - 0.06 * k, 0.86, 1.05), et: k > (LUONNE[o.luonne]?.roihu ?? 1.8) ? [0, 0, 1e9, 1e9] : [70, 180, 99999, 99999] }; }),
       kytee: this.ef.lahteet.filter((o) => o.laji === 'kytee' && !o.poistettu)
@@ -1810,9 +1816,9 @@ export class Aani {
         if (!v && S.length < max) { v = this._silmukkaAani(avain); if (!v) break; S.push(v); }
         if (!v) break;
         v.kohde = q.kohde;
-        const db0 = { palo: -7, palo_kauko: -6, kytee: -12, tuska: -7, vaunu_moottori: -4, vaunu_ajo: -4, vaunu_telat: -6, vaunu_torni: -12, savu_suhina: -13, autohalytin: -11 }[avain] ?? -6;
+        const db0 = { palo: -7, palo_kauko: -6, kytee: -12, tuska: -7, vaunu_moottori: -4, vaunu_ajo: -4, vaunu_telat: -6, vaunu_torni: -12, savu_suhina: -13, autohalytin: -15 }[avain] ?? -6;
         v.g.gain.setTargetAtTime(dB(db0) * q.taso, t, 0.35);
-        v.lp.frequency.setTargetAtTime(q.p.fc, t, 0.2);
+        v.lp.frequency.setTargetAtTime(Math.min(q.p.fc, q.fc ?? 16000), t, 0.2);
         v.pan.pan.setTargetAtTime(q.p.pan, t, 0.2);
         v.kaiku.gain.setTargetAtTime(0.25 + q.p.kaukaisuus * 0.6, t, 0.3);
         v.s.playbackRate.setTargetAtTime(q.nopeus * this._r, t, 0.3);
@@ -1965,6 +1971,12 @@ export class Aani {
       const L = LUONNE[o.luonne] || LUONNE.pieni;
       if (R() > 0.2 * (0.2 + 0.35 * k) * L.tiheys) continue;
       const r = (o.sade || 1.5) * 0.8, x = o.x + vali(-r, r), z = o.z + vali(-r, r), u = R();
+      if (o.auto) {                                       // a burning car: dull pops, low crackle and gulps of flame, no glass
+        if (u < 0.55) this.soita('palo_poksahdus', x, z, { voima: 0.75, nopeus: vali(0.72, 0.88), fc: 2000 });
+        else if (u < 0.8) this._ratina(x, z, k, true);
+        else this.soita('palo_leimahdus', x, z, { voima: 0.35, nopeus: vali(0.68, 0.8), fc: 1500 });
+        continue;
+      }
       if (u < 0.85 - L.ratina) this.soita('palo_poksahdus', x, z, { voima: clamp(0.6 + 0.3 * k, 0.6, 1.4), nopeus: clamp(1.25 - 0.12 * k, 0.85, 1.25) });
       else if (u < 0.85) this._ratina(x, z, k);
       else if (o.talo || o.y > 1.5 || this._taloLahella(o.x, o.z, 3)) this.soita(R() < 0.6 ? 'lasi_kilina' : 'lasi', x, z, { voima: 0.45 + 0.15 * k });

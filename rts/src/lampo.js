@@ -4,12 +4,13 @@ import * as THREE from 'three';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const FS = /* glsl */`
-uniform sampler2D tKuva; uniform vec2 uKoko; uniform vec2 uRuutu; uniform float uAika; uniform float uVahvistus; uniform float uMusta; uniform float uSalama; uniform float uKytkenta; uniform float uSumeus;
+uniform sampler2D tKuva; uniform vec2 uKoko; uniform vec2 uRuutu; uniform float uAika; uniform float uVahvistus; uniform float uMusta; uniform float uSalama; uniform float uKytkenta; uniform float uSumeus; uniform float uPakkaus;
 varying vec2 vUv;
 vec3 ota(vec2 uv){ vec3 c = texture2D(tKuva, uv).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(1.0); return min(c, vec3(16.0)); }
 // hot = far above anything sunlight makes (a pale path in full sun reaches ~1.6): heat bodies, fire, glowing spots
 float kuuma(vec3 c){ return max(smoothstep(1.9, 2.7, max(c.r, max(c.g, c.b))), smoothstep(0.7, 1.3, c.r - c.b) * smoothstep(1.6, 2.3, c.r)); }
-float pinta(vec3 c){ return pow(clamp(dot(c, vec3(0.3, 0.55, 0.15)) * uVahvistus, 0.0, 1.2), 0.62); }
+// night: the gain goes up but bright pools of lamp light are squeezed (light is not heat), so the picture stays even
+float pinta(vec3 c){ float l = dot(c, vec3(0.3, 0.55, 0.15)) * uVahvistus; l = l / (1.0 + l * uPakkaus); return pow(clamp(l, 0.0, 1.2), 0.62); }
 float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec2 px = 1.0 / uKoko;                                 // one sensor pixel (the sensor is coarser than the screen)
@@ -36,7 +37,7 @@ void main(){
   v = mix(clamp(v, 0.0, 0.66), 1.0, h) + hehku * 0.075;  // hot things bloom
   v += uSalama * 0.5;
   v = clamp(v, 0.0, 1.0);
-  v = mix(v, 1.0 - v, uMusta);
+  v = mix(v, (1.0 - v) * 0.8 + 0.03, uMusta);             // black-hot: a grey world, hot things black
   // sensor noise lives on sensor pixels, so it reads as video grain, not screen dither
   float kohina = rnd(spx + fract(uAika * 0.73) * 91.7) - 0.5;
   float raita = rnd(vec2(spx.y, floor(uAika * 24.0))) - 0.5;
@@ -56,7 +57,7 @@ export class Lampo {
     this.r = renderer; this.scene = scene; this.peli = peli;
     this.rt = null;
     this.mat = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, depthTest: false, depthWrite: false,
-      uniforms: { tKuva: { value: null }, uKoko: { value: new THREE.Vector2() }, uAika: { value: 0 }, uVahvistus: { value: 1.1 }, uMusta: { value: 0 }, uSalama: { value: 0 }, uKytkenta: { value: 0 }, uSumeus: { value: 0 }, uRuutu: { value: new THREE.Vector2() } } });
+      uniforms: { tKuva: { value: null }, uKoko: { value: new THREE.Vector2() }, uAika: { value: 0 }, uVahvistus: { value: 1.1 }, uMusta: { value: 0 }, uSalama: { value: 0 }, uKytkenta: { value: 0 }, uSumeus: { value: 0 }, uPakkaus: { value: 0 }, uRuutu: { value: new THREE.Vector2() } } });
     this.sumeus = 0;               // 1 = the lens just stepped to a new field of view and is hunting for focus
     const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat); q.frustumCulled = false;
     this.sc = new THREE.Scene(); this.sc.add(q);
@@ -132,15 +133,25 @@ export class Lampo {
     // the command map's overlays are not in the world: front-line wash, route lines, order and target markers
     const rintama = window.PELTOSAARI?.hud?.rintama?.mesh, piiloon = [];
     for (const o of scene.children) if (o.visible && (o === rintama || [19, 30].includes(o.renderOrder) || [19, 30].includes(o.children[0]?.renderOrder))) { o.visible = false; piiloon.push(o); }
+    // a lit window is light, not heat: glass is opaque to the thermal band, so lit or dark it reads as cool glass
+    const lasit = [...new Set((ef?.yovalot?.ikkunat || []).map((w) => w.mat))], hehkut = lasit.map((m) => m.emissiveIntensity);
+    for (const m of lasit) m.emissiveIntensity = 0;
+    // nor do the pools of street light on the ground show (the lamp heads themselves are warm and stay)
+    const lammet = ef?.yovalot?.lammet, lammetNakyy = lammet?.visible;
+    if (lammet) lammet.visible = false;
     r.setRenderTarget(this.rt);
-    try { r.render(scene, kamera); } finally { varit.forEach((c, i) => c.copy(ennen[i])); for (const o of piiloon) o.visible = true; }
+    try { r.render(scene, kamera); } finally {
+      varit.forEach((c, i) => c.copy(ennen[i])); for (const o of piiloon) o.visible = true; lasit.forEach((m, i) => { m.emissiveIntensity = hehkut[i]; }); if (lammet) lammet.visible = lammetNakyy;
+    }
     this.ryhma.visible = false;
     const u = this.mat.uniforms;
     u.tKuva.value = this.rt.texture;
     u.uAika.value = aika % 100;
     const rdt = Math.min(0.1, Math.max(0, aika - (this._aika ?? aika))); this._aika = aika;
     this.haikaisy = Math.max(0, this.haikaisy - rdt * 0.85);
-    u.uVahvistus.value = (window.PELTOSAARI?.ef?.yo ? 2.3 : 1.55) * (1 - 0.5 * Math.min(1, this.haikaisy * 1.4));   // auto gain: up at night, down after a glare
+    const yo = !!window.PELTOSAARI?.ef?.yo;
+    u.uPakkaus.value = yo ? 0.85 : 0;
+    u.uVahvistus.value = (yo ? 3.4 : 1.55) * (1 - 0.5 * Math.min(1, this.haikaisy * 1.4));   // auto gain: up at night, down after a glare
     u.uMusta.value = this.musta ? 1 : 0;
     let salama = 0;
     for (const f of ef?.salamat || []) salama += f.voima * (1 - f.t / f.kesto) * 0.35;

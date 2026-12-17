@@ -81,6 +81,20 @@ export function iskutehoste(X, laji, p, d, talo, vaihe) {
       const n = new THREE.Vector3(p.x - t.x, 0, p.z - t.z).normalize();
       ohjus._ikkunat(t, { x: t.x, y: Math.min(t.korkeus * 0.6, 9), z: t.z }, n, 30);
     }
+    // the shock reaches each wall facing the blast in turn (at the speed of sound) and the facade comes apart in steps:
+    // panels tear off, fire and debris spit out of the openings, rubble keeps raining from the wound
+    const seinat = P.kartta.taloLista.filter((t) => !t.romahtanut && t.korkeus > 4).map((t) => ({ t, d: Math.hypot(t.x - p.x, t.z - p.z) })).filter((q) => q.d < 75).sort((a, b) => a.d - b.d).slice(0, 3);
+    for (const { t, d } of seinat) {
+      const y = Math.min(t.korkeus * 0.5, 9), q = P.kartta.osuma(p.x, y, p.z, t.x, y, t.z, null, true);
+      if (!q || q.talo !== t) continue;
+      const n = new THREE.Vector3(q.normaali.x, 0, q.normaali.z).normalize();
+      if (n.lengthSq() < 0.5) continue;
+      ohjus.viiveet.push({ t: 0.08 + q.piste.distanceTo(_w.set(p.x, y, p.z)) / 340, f: () => {
+        if (t.romahtanut) return;
+        if (q.piste.distanceTo(_w.set(p.x, y, p.z)) < 45) P.tuho.lisaaReika(t, q.piste, 2.2);
+        ohjus._vaiheet(t, q.piste, n);
+      } });
+    }
   }
 }
 
@@ -129,7 +143,9 @@ export class Iskukamera {
         c.paikka ||= this._paikka(suunta, [0.7, -0.7, 0.45, -0.45, 1.05, -1.05, 1.5], [46, 60, 36, 80], [11, 16, 24, 40, 55]);
         kamera.position.copy(c.paikka);
         // tilted up enough that the approaching plane is in the picture above the walking hits
-        katse.set(T.x - k.dx * 10 + (kone.x - T.x) * 0.16, 7 + Math.max(0, kone.y - 20) * 0.3, T.z - k.dz * 10 + (kone.z - T.z) * 0.16);
+        // ...but once it has gone over, the shot settles back on the hits instead of following it up into empty sky
+        const seuraa = clamp(1 - (k.s - 15) / 55, 0, 1);
+        katse.set(T.x - k.dx * 10 + (kone.x - T.x) * 0.16 * seuraa, 7 + Math.max(0, Math.min(kone.y, 80) - 20) * 0.3 * seuraa, T.z - k.dz * 10 + (kone.z - T.z) * 0.16 * seuraa);
         fov = 56;
         hid = k.s < -55 ? 0.42 : 1;
         if (c.osui !== null) { if (c.osui < 1.1) hid = 0.3; if (c.osui > 4.6) loppu = true; }

@@ -88,6 +88,11 @@ export class Ohjus {
     this.hidastus = 1;
     this.viiveet = [];          // delayed blasts [{t, f}]
     this.henkaisyt = [];        // buildings heaving after an inside blast [{talo, t, meshit}]
+    this.polyt = [];            // dust left by recent blasts [{x, y, z, r, t}]: the laser shows up in it
+    X.P.peli?.rajahdysKuuntelijat?.push((x, y, z, laji, Rj) => {
+      this.polyt.push({ x, y: y + 2, z, r: 3 + (Rj?.sade || 3) * 1.3, t: X.P.peli.aika });
+      if (this.polyt.length > 40) this.polyt.shift();
+    });
   }
 
   // ------------------------------------------------------------------------------------------ launch
@@ -255,11 +260,29 @@ export class Ohjus {
   _maalitaAlku(o, maali) {
     o.maali = maali;
     if (!maali) return;
-    const geo = new THREE.BoxGeometry(1, 1, 1);
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 2.6, 0.7), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, fog: false });
-    o.sade = new THREE.Mesh(geo, mat); o.sade.frustumCulled = false;
+    // the beam is drawn as a chain of short segments: nearly invisible in clear air, a thin bright thread where it
+    // crosses smoke or dust (what scatters it), as in footage through haze
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, toneMapped: false, fog: false,
+      blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+    o.sade = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat, SADE_N);
+    o.sade.frustumCulled = false; o.sade.renderOrder = 9; o.sade.setColorAt(0, new THREE.Color());
     this.X.P.scene.add(o.sade);
     this.X.P.peli.viesti(`${o.maali.ryhma?.tyyppi?.nimi || 'Ryhmä'} maalittaa laserilla`, 0, { x: o.maali.x, z: o.maali.z });
+  }
+
+  /** What scatters light here: smoke screens and grenades, fires' smoke, the dust of recent blasts. 0 = clear air. */
+  _sameus(x, y, z) {
+    const { P } = this.X, aika = P.peli.aika;
+    let s = 0;
+    const pallo = (px, py, pz, r, k) => { const d = Math.hypot(x - px, y - py, z - pz); if (d < r) s += (1 - d / r) * k; };
+    for (const q of P.peli.savut) pallo(q.x, 2.6, q.z, q.r * 1.25, 1.4);
+    for (const q of P.ef.lahteet) {
+      if (q.laji === 'savuverho') pallo(q.x, 2.5, q.z, 9, 1.4);
+      else if (q.laji === 'palo') pallo(q.x, (q.y || 0) + 4.5, q.z, 5 + (q.sade || 1) * 3.5, 0.8);
+      else if (q.laji === 'savu' || q.laji === 'kytee') pallo(q.x, (q.y || 0) + 3, q.z, 4.5 + (q.sade || 1) * 2.5, 0.9);
+    }
+    for (const q of this.polyt) { const ika = aika - q.t; if (ika < 10) pallo(q.x, q.y, q.z, q.r * (1 + ika * 0.12), 1.2 * (1 - ika / 10)); }
+    return Math.min(1.6, s);
   }
 
   _maalita(o, s, dt) {
@@ -280,17 +303,23 @@ export class Ohjus {
         return;
       }
     }
-    const l = Math.hypot(ax - e.x, ay - e.y, az - e.z);
-    o.sade.position.set((e.x + ax) / 2, (e.y + ay) / 2, (e.z + az) / 2);
-    o.sade.lookAt(ax, ay, az);
-    const paksuus = Math.max(0.06, P.kamera.position.distanceTo(o.sade.position) * 0.0011) * (0.85 + R() * 0.3);
-    o.sade.scale.set(paksuus, paksuus, l);
+    const l = Math.hypot(ax - e.x, ay - e.y, az - e.z), pala = l / SADE_N;
+    _q2.setFromUnitVectors(_z, _v2.set(ax - e.x, ay - e.y, az - e.z).normalize());
+    const elo = 0.85 + R() * 0.3;
+    for (let i = 0; i < SADE_N; i++) {
+      const f = (i + 0.5) / SADE_N, x = e.x + (ax - e.x) * f, y = e.y + (ay - e.y) * f, z = e.z + (az - e.z) * f;
+      const paksuus = Math.max(0.035, P.kamera.position.distanceTo(_v3.set(x, y, z)) * 0.0007);
+      o.sade.setMatrixAt(i, _m2.compose(_v3, _q2, _s2.set(paksuus, paksuus, pala * 1.02)));
+      const v = (0.07 + this._sameus(x, y, z) * 2.8) * elo;   // a faint thread in clear air, bright in haze
+      o.sade.setColorAt(i, _c2.setRGB(0.3 * v, 2.4 * v, 0.6 * v));
+    }
+    o.sade.count = SADE_N; o.sade.instanceMatrix.needsUpdate = true; o.sade.instanceColor.needsUpdate = true;
     if (R() < dt * 30) P.ef.tuli.lisaa({ x: ax, y: ay, z: az, elin: 0.09, k0: 1.3, a: 0.9, c0: [0.25, 1, 0.4] });
   }
 
   _maaliLoppu(o) {
     if (!o.sade) return;
-    this.X.P.scene.remove(o.sade); o.sade.geometry.dispose(); o.sade.material.dispose(); o.sade = null;
+    this.X.P.scene.remove(o.sade); o.sade.geometry.dispose(); o.sade.material.dispose(); o.sade.dispose(); o.sade = null;
   }
 
   /** Bend the rest of the flight towards a new point (from flight fraction s0; the past of the path stays). */
@@ -710,3 +739,4 @@ export class Ohjus {
   }
 }
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const SADE_N = 48, _q2 = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _m2 = new THREE.Matrix4(), _s2 = new THREE.Vector3(), _c2 = new THREE.Color();
