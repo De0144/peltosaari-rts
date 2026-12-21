@@ -1,8 +1,11 @@
 // RTS camera, rebuilt after "kameran liikkuminen on pure garbage" (käyttäjä 16.12.2026):
 // - grab panning: the ground point under the cursor stays under the cursor (middle mouse, or Space + left mouse)
-// - two-finger swipe and the mouse wheel move the map; zoom only with Ctrl held (Ctrl + swipe / Ctrl + wheel, towards the
-//   cursor) or a pinch, which browsers deliver as a wheel event with ctrlKey (käyttäjä 17.12.: "kun touchpadia käyttää,
-//   niin se koko ajan zoomailee", "zoomaus voisi olla parempi, että silloin kun painaa just kontrollin pohjaa")
+// - trackpad (käyttäjä 18.12.: "touchbard on vaan liikkumiseen control pohjassa se pyörii ja vaikka shifti pohjassa se
+//   zoomaa"): two-finger swipe ONLY moves the map; Ctrl + swipe rotates; Shift + swipe zooms towards the cursor; a pinch
+//   zooms too. A pinch arrives as a wheel event with ctrlKey although Ctrl is not down, so the real Control key is
+//   tracked from keydown/keyup and pointer events. The mouse wheel follows the same rules (plain = move, Ctrl = turn,
+//   Shift = zoom). Seen from above the lens height never depends on where it is: it used to rise over every roof when
+//   zoomed in, which looked like zooming while panning; now it keeps one floor above the tallest building
 // - WASD / arrows / screen edges pan with smooth acceleration, speed scales with zoom; Shift = faster
 // - Q / E rotate while held, Ctrl + middle drag rotates and tilts
 // - Alt (Option) + two-finger swipe on the trackpad, Alt + mouse wheel or Alt + left drag: rotate (endless 360°) and
@@ -67,24 +70,33 @@ export class RtsKamera {
 
     dom.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const ohjauslevy = this._ohjauslevy(e);
-      if (e.altKey) {                                                                         // Alt: rotate and tilt
+      const ohjauslevy = this._ohjauslevy(e), nyt = performance.now();
+      // one mouse notch is about 120 px whatever unit the browser reports it in (Firefox: lines)
+      const yks = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1, dx = e.deltaX * yks, dy = e.deltaY * yks;
+      const paa = Math.abs(dy) >= Math.abs(dx) ? dy : dx;   // Shift turns a vertical swipe into deltaX on macOS
+      if (e.ctrlKey && !this._ctrl) {                                                         // pinch
+        if (nyt - (this._siirto || -1e9) < 250) return;   // a pinch flicker in the middle of a swipe must not zoom
+        if (!ohjauslevy) this._zoomaa(Math.exp(Math.sign(dy) * Math.min(Math.abs(dy), 120) * 0.0016), e.clientX, e.clientY);
+        else this._zoomaa(Math.exp(clamp(dy * 0.012, -0.3, 0.3)), e.clientX, e.clientY);
+      } else if (e.altKey) {                                                                         // Alt: rotate and tilt
         const nopea = e.shiftKey ? 2 : 1;
         if (ohjauslevy) { this.kiTavoite -= e.deltaX * 0.006 * nopea; this.kaTavoite = clamp(this.kaTavoite + e.deltaY * 0.004 * nopea, KALL_MIN, KALL_MAX); }
         else this.kiTavoite += Math.sign(e.deltaY || e.deltaX) * 0.22 * nopea;                  // mouse wheel: steps
         this.vapaa = 0;
-      } else {
-        // one mouse notch is about 120 px whatever unit the browser reports it in (Firefox: lines)
-        const yks = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1, dx = e.deltaX * yks, dy = e.deltaY * yks;
-        if (e.ctrlKey || e.metaKey) {   // zoom: only with Ctrl (or a pinch)
-          if (!ohjauslevy) this._zoomaa(Math.exp(Math.sign(dy) * Math.min(Math.abs(dy), 120) * 0.0016), e.clientX, e.clientY);
-          else this._zoomaa(Math.exp(clamp(dy * (this._ctrl ? 0.0045 : 0.012), -0.3, 0.3)), e.clientX, e.clientY);
-        } else if (ohjauslevy) this._siirraRuudulla(dx, dy);                                    // two-finger swipe
-        else this._siirraRuudulla(clamp(dx, -120, 120), clamp(dy, -120, 120));                  // mouse wheel moves too
+      } else if (e.ctrlKey) {                                                                 // Ctrl: rotate
+        if (ohjauslevy) this.kiTavoite -= paa * 0.006; else this.kiTavoite += Math.sign(paa) * 0.22;
+        this.vapaa = 0;
+      } else if (e.shiftKey || e.metaKey) {                                                   // Shift: zoom
+        if (!ohjauslevy) this._zoomaa(Math.exp(Math.sign(paa) * Math.min(Math.abs(paa), 120) * 0.0016), e.clientX, e.clientY);
+        else this._zoomaa(Math.exp(clamp(paa * 0.0045, -0.3, 0.3)), e.clientX, e.clientY);
+      } else {                                                                                // plain: move only
+        this._siirto = nyt;
+        if (ohjauslevy) this._siirraRuudulla(dx, dy);
+        else this._siirraRuudulla(clamp(dx, -120, 120), clamp(dy, -120, 120));
       }
     }, { passive: false });
 
-    dom.addEventListener('pointermove', (e) => { this.hiiri.x = e.clientX; this.hiiri.y = e.clientY; this.hiiri.sisalla = true; });
+    dom.addEventListener('pointermove', (e) => { this._ctrl = e.ctrlKey; this.hiiri.x = e.clientX; this.hiiri.y = e.clientY; this.hiiri.sisalla = true; });
     dom.addEventListener('pointerleave', () => { this.hiiri.sisalla = false; });
     dom.addEventListener('pointerdown', (e) => {
       const tartu = e.button === 1 || (e.button === 0 && (this.napit.has('Space') || e.altKey));   // Alt + left drag = rotate
@@ -289,6 +301,12 @@ export class RtsKamera {
     }
   }
 
+  /** Height above every building of the map plus a margin (computed once; 0 before the map is there). */
+  _kattoLattia() {
+    if (this._lattiaK === undefined && this.kartta?.taloLista?.length) this._lattiaK = Math.max(...this.kartta.taloLista.map((t) => t.korkeus || 0)) + 3;
+    return this._lattiaK ?? 0;
+  }
+
   /** Where the lens would be on the ground for a look point, a turn and a horizontal distance. */
   _lattia(kx, kz, kierto, l, ulos) { ulos.x = kx + Math.sin(kierto) * l; ulos.z = kz + Math.cos(kierto) * l; return ulos; }
 
@@ -346,12 +364,16 @@ export class RtsKamera {
     const jx = a * (Math.sin(t * 31) * 0.6 + Math.sin(t * 17.3) * 0.4), jy = a * (Math.sin(t * 27.1) * 0.6 + Math.sin(t * 13.7) * 0.4);
     const cxp = kx + Math.sin(this.kierto) * l + jx, czp = kz + Math.cos(this.kierto) * l;
     let cy = ky + korkeus;
+    // from above (matala 0) the lens keeps one floor over the tallest building wherever it is, so panning never lifts it
+    // (it used to follow each roof: "se kokoajan zoomailee samalla ku yritän liikkua", käyttäjä 18.12.); the roof-
+    // following below is for the low drone view and fades in with it
+    const ylaPaino = 1 - pehmea(0, 0.2, matala), cyYla = Math.max(cy, this._kattoLattia());
     if (this.esteKorkeus) {
       const este = this._esteet(cxp, Math.max(cy, this._este), czp, kx, ky, kz, l, matala, dt);
       const tavoite = este > 0.3 || matala < 0.02 ? este + lerp(3, 1.6, matala) : 0;
       this._este = seuraa(this._este, tavoite, this._esteV, tavoite > this._este ? 0.2 : 0.7, Math.min(dt, 0.05));
       if (this._este < tavoite && tavoite - this._este < 0.02) this._este = tavoite;
-      cy = Math.max(cy, this._este);
+      cy = lerp(Math.max(cy, this._este), cyYla, ylaPaino);
       const alla = this.esteKorkeus(cxp, czp);   // whatever happened: never inside a roof
       if (alla > 0.3 && cy < alla + 0.8) { cy = alla + 0.8; this._este = cy; this._esteV.v = 0; }
     }
