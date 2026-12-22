@@ -274,11 +274,12 @@ function kohokuva(map, suunta, voima) {
  */
 function ikkunaVarit(geo, vari) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
-  const p = g.attributes.position, n = p.count, vanha = g.attributes.color, a = new Float32Array(n * 3);
+  const p = g.attributes.position, n = p.count, vanha = g.attributes.color, a = new Float32Array(n * 3), ru = new Float32Array(n);
   for (let i = 0; i < n; i += 6) {
     let cx = 0, cy = 0, cz = 0; const m = Math.min(6, n - i);
     for (let k = 0; k < m; k++) { cx += p.getX(i + k); cy += p.getY(i + k); cz += p.getZ(i + k); }
     const s = Math.sin(Math.round(cx / m * 4) * 12.9898 + Math.round(cy / m * 4) * 78.233 + Math.round(cz / m * 4) * 37.719) * 43758.5453, r = s - Math.floor(s), r2 = (r * 97) % 1;
+    for (let k = 0; k < m; k++) ru[i + k] = r;
     const savy = r < 0.56 ? [0.55 + r2 * 0.7, 0.55 + r2 * 0.7, 0.6 + r2 * 0.7] : r < 0.72 ? [3.2, 3.0, 2.6] : r < 0.84 ? [2.2, 2.3, 2.4] : r < 0.93 ? [1.9, 1.45, 1.0] : [0.3, 0.3, 0.32];
     for (let k = 0; k < m; k++) {
       const b = vanha ? [vanha.getX(i + k), vanha.getY(i + k), vanha.getZ(i + k)] : [vari.r, vari.g, vari.b];
@@ -286,6 +287,20 @@ function ikkunaVarit(geo, vari) {
     }
   }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.setAttribute('aRuutu', new THREE.BufferAttribute(ru, 1));   // the pane's own random number (talon koukku: curtains, reflections)
+  return g;
+}
+/** The same per-pane random number for the lit-at-night panes (they keep their own material and colour). */
+function ruutuSiemen(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const p = g.attributes.position, n = p.count, ru = new Float32Array(n);
+  for (let i = 0; i < n; i += 6) {
+    let cx = 0, cy = 0, cz = 0; const m = Math.min(6, n - i);
+    for (let k = 0; k < m; k++) { cx += p.getX(i + k); cy += p.getY(i + k); cz += p.getZ(i + k); }
+    const s = Math.sin(Math.round(cx / m * 4) * 12.9898 + Math.round(cy / m * 4) * 78.233 + Math.round(cz / m * 4) * 37.719) * 43758.5453;
+    for (let k = 0; k < m; k++) ru[i + k] = s - Math.floor(s);
+  }
+  g.setAttribute('aRuutu', new THREE.BufferAttribute(ru, 1));
   return g;
 }
 
@@ -338,7 +353,7 @@ uniform vec3 uTSavy, uKSavy, uKKoko; uniform vec4 uKAks; uniform float uTSiemen,
 float tHash(vec2 p){ return fract(sin(dot(p, vec2(41.31, 289.13))) * 43758.5453); }
 float tKoh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(tHash(i), tHash(i + vec2(1.0, 0.0)), f.x), mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
-const ALAPINTA = 'diffuseColor.rgb *= 1.0 - 0.32 * (1.0 - smoothstep(-0.9, -0.5, normalize(vObjN).y));';   // soffits and slab undersides
+const ALAPINTA = 'diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(-0.9, -0.5, normalize(vObjN).y)) * vec3(0.46, 0.44, 0.4);';   // soffits and slab undersides: shaded concrete, a touch cool
 const SEINA_GLSL = (p) => `{
   vec3 n = normalize(vObjN);
   float pv = 0.5;
@@ -399,9 +414,24 @@ const KATTO_GLSL = `{
     diffuseColor.rgb = mix(diffuseColor.rgb, c, katto);
   }
 }`;
+// windows: every pane its own (ikkunaVarit gives the tint and aRuutu): curtain folds or blinds in the bright panes,
+// the pane tilted a hair so the sky reflection differs from its neighbours, some panes dusty and duller
+const LASI_GLSL = `{
+  float r = vRuutu, r2 = fract(r * 97.0), r3 = fract(r * 13.7);
+  vec3 n = normalize(vObjN);
+  float sx = dot(vObj.xz, normalize(vec2(-n.z, n.x)));
+  float lahi = 1.0 - smoothstep(0.03, 0.12, fwidth(sx) + fwidth(vObj.y));
+  float verho = step(0.56, r) * step(r, 0.72) + step(0.84, r) * step(r, 0.93);
+  float sale = step(0.72, r) * step(r, 0.84);
+  if (r > 0.995 || r < 0.004) verho = 0.0;
+  diffuseColor.rgb *= 1.0 + verho * (0.32 * smoothstep(-0.3, 0.8, sin(sx * (18.0 + r2 * 14.0) + r * 40.0)) - 0.16) * lahi;
+  diffuseColor.rgb *= 1.0 + sale * (0.3 * step(0.42, fract(vObj.y * (7.0 + r3 * 4.0))) - 0.15) * lahi;
+  diffuseColor.rgb *= 0.86 + 0.28 * r3;   // a little lighter or darker room behind
+}`;
 const taloLaji = (mat) => {
   const n = mat.name || '';
   if (/Katto|Huopa/.test(n)) return 'k';
+  if (/Lasi/.test(n) && !/parveke|Auto/.test(n) && !mat.map) return 'l';
   if (mat.map && /Tiili/.test(n)) return 't';
   if (mat.map && /Pesubetoni|Betoni|Elementti|Rappaus/.test(n)) return 'e';
   if (mat.map && /Poimupelti|Parveke/.test(n)) return 'p';
@@ -413,10 +443,16 @@ function taloKoukku(sh, mat, h) {
   const l = taloLaji(mat);
   if (!l) return;
   Object.assign(sh.uniforms, h);
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TALO_V)
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = transformed; vObjN = objectNormal; vOsa = aOsa;');
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TALO_F)
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (l === 'k' ? KATTO_GLSL : l === 'm' ? '{' + ALAPINTA + '}' : SEINA_GLSL(PANEELI[l])));
+  const lasi = l === 'l';
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TALO_V + (lasi ? '\nattribute float aRuutu; varying float vRuutu;' : ''))
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = transformed; vObjN = objectNormal; vOsa = aOsa;' + (lasi ? ' vRuutu = aRuutu;' : ''));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TALO_F + (lasi ? '\nvarying float vRuutu;' : ''))
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (lasi ? LASI_GLSL : l === 'k' ? KATTO_GLSL : l === 'm' ? '{' + ALAPINTA + '}' : SEINA_GLSL(PANEELI[l])));
+  if (lasi) sh.fragmentShader = sh.fragmentShader
+    // a pane is never quite flush with its neighbours: the reflection of the sky shifts from pane to pane
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normal + (vec3(fract(vRuutu * 31.7), fract(vRuutu * 57.3), fract(vRuutu * 7.9)) - 0.5) * 0.09);')
+    // and some panes are dusty: duller, softer reflections
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * (0.6 + 2.6 * fract(vRuutu * 23.1) * fract(vRuutu * 23.1)), 0.02, 0.4);');
 }
 const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3();
 /** The direction of a building's longest outline edge (the felt rolls run along it). */
@@ -539,12 +575,69 @@ function ikkunaLika(t, kartta, mat) {
   }
   return piirrot;
 }
-function taloHionta(talot, kartta) {
+// entrances: a concrete step at every stair door and a wall lamp where the door light is (yovalot.js lights the door
+// lights at night: its glow sphere sits in this lamp's globe)
+const _rs = new THREE.Ray();
+function seinaLahin(t, x, y, z, max) {
+  let paras = null;
+  for (let a = 0; a < 16; a++) {
+    _rs.origin.set(x, y, z); _rs.direction.set(Math.cos(a * Math.PI / 8), 0, Math.sin(a * Math.PI / 8));
+    const o = t.bvh.raycastFirst(_rs, THREE.DoubleSide, 0, max);
+    if (!o || (paras && o.distance >= paras.d)) continue;
+    let nx = -_rs.direction.x, nz = -_rs.direction.z;
+    const fn = o.face?.normal;
+    if (fn && Math.abs(fn.y) < 0.5) { const l = Math.hypot(fn.x, fn.z); nx = fn.x / l; nz = fn.z / l; if (nx * _rs.direction.x + nz * _rs.direction.z > 0) { nx = -nx; nz = -nz; } }
+    paras = { d: o.distance, x: o.point.x, z: o.point.z, nx, nz };
+  }
+  return paras;
+}
+function sisaankaynnit(t, kartta, ovet, valot, mat) {
+  if (!t.bvh || !ovet.length) return 0;
+  const osat = [];
+  const laatikko = (L, h, d, cx, cy, cz, nx, nz, vari) => {
+    const g = new THREE.BoxGeometry(L, h, d).toNonIndexed(); g.deleteAttribute('uv');
+    const n = g.attributes.position.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) col.set(vari, i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.rotateY(Math.atan2(-nx, -nz)); g.translate(cx, cy, cz); osat.push(g);
+  };
+  for (const [x, z] of ovet) {
+    const w = seinaLahin(t, x, 1.0, z, 3.2);
+    if (!w) continue;
+    // step: 2 m wide, 1 m out, 16 cm high, a darker worn top edge is left to the AO
+    laatikko(2.0, 0.16, 1.0, w.x + w.nx * 0.5, 0.08, w.z + w.nz * 0.5, w.nx, w.nz, [0.4, 0.39, 0.37]);
+    // the door light nearest this door, if it hangs on the wall: back plate, arm and an opal globe
+    let v = null, vd = 3.5;
+    for (const q of valot) { const d = Math.hypot(q.x - w.x, q.z - w.z); if (d < vd) { vd = d; v = q; } }
+    if (!v) continue;
+    const s = seinaLahin(t, v.x, v.y, v.z, 1.4);
+    if (!s) continue;
+    laatikko(0.22, 0.3, 0.05, s.x + s.nx * 0.025, v.y, s.z + s.nz * 0.025, s.nx, s.nz, [0.06, 0.06, 0.065]);
+    if (s.d > 0.18) laatikko(0.06, 0.06, s.d - 0.08, s.x + s.nx * (s.d - 0.08) / 2, v.y + 0.02, s.z + s.nz * (s.d - 0.08) / 2, s.nx, s.nz, [0.06, 0.06, 0.065]);
+    const pallo = new THREE.SphereGeometry(0.12, 10, 6).toNonIndexed(); pallo.deleteAttribute('uv');
+    const pc = new Float32Array(pallo.attributes.position.count * 3);
+    for (let i = 0; i < pallo.attributes.position.count; i++) pc.set([0.8, 0.79, 0.74], i * 3);
+    pallo.setAttribute('color', new THREE.BufferAttribute(pc, 3));
+    pallo.translate(v.x, v.y, v.z); osat.push(pallo);
+  }
+  if (!osat.length) return 0;
+  const mesh = new THREE.Mesh(mergeGeometries(osat), mat);
+  mesh.matrixAutoUpdate = false; mesh.castShadow = true; mesh.receiveShadow = true; mesh.name = 'SM_' + t.id + '_ovi';
+  mesh.userData.perus = mesh.matrix.clone();
+  kartta.add(mesh); (t.ala.length ? t.ala : t.koko).push(mesh);
+  return 1;
+}
+function taloHionta(talot, kartta, navi, pd) {
   let piirrot = 0;
+  const oviMat = new THREE.MeshStandardMaterial({ name: 'Kit_Hionta_ovi', vertexColors: true, roughness: 0.8, metalness: 0.05 });
+  const ovet = new Map();
+  for (const o of navi.ovet || []) { const id = o.talo.split(' ')[0]; if (!ovet.has(id)) ovet.set(id, []); ovet.get(id).push([o.p[0], -o.p[1]]); }
+  const oviValot = (pd.valot || []).filter((v) => /ovi/i.test(v.nimi || '')).map((v) => ({ x: v.p[0], y: v.p[2], z: -v.p[1] }));
   const likaMat = new THREE.MeshStandardMaterial({ name: 'Kit_Hionta_lika', color: 0x231f1b, map: likaKuva(), transparent: true, depthWrite: false, roughness: 0.95,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   for (const t of talot.values()) {
     piirrot += ikkunaLika(t, kartta, likaMat);
+    piirrot += sisaankaynnit(t, kartta, ovet.get(t.id) || [], oviValot, oviMat);
     const r = (k) => tHash(t.id + k);
     const kirk = 0.74 + r('a') * 0.44, lammin = (r('b') - 0.5) * 0.24;
     const kg = 0.68 + r('c') * 0.7, kb = (r('d') - 0.5) * 0.22, ak = taloAkseli(t), kulma = ak.kulma;
@@ -785,7 +878,8 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
     const valmiit = kasvinOsat(o.name) || yhdista(o.name, osat);   // trees and bushes are rebuilt (kasvit.js)
     if (/^SM_R\d/.test(o.name)) for (const q of valmiit) {
       const n = q.mat.name || '';
-      if (Array.isArray(q.mat) || !/Lasi/.test(n) || /Lasi_valo|Lasi_parveke/.test(n) || q.mat.map) continue;
+      if (Array.isArray(q.mat) || !/Lasi/.test(n) || /Lasi_parveke/.test(n) || q.mat.map) continue;
+      if (/Lasi_valo/.test(n)) { q.geo = ruutuSiemen(q.geo); continue; }
       q.geo = ikkunaVarit(q.geo, q.mat.vertexColors ? null : q.mat.color);
       if (!q.mat.vertexColors) {
         if (!lasiVc.has(q.mat)) { const m = q.mat.clone(); m.vertexColors = true; m.color.set(0xffffff); m.userData.kiiltava = true; kiiltavat.push(m); lasiVc.set(q.mat, m); }
@@ -1066,7 +1160,7 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
   }
 
   const _th = performance.now();
-  piirrot += taloHionta(talot, kartta);
+  piirrot += taloHionta(talot, kartta, navi, pd);
   const taloMs = performance.now() - _th;
 
   for (const m of [...yhdMat.values(), ...kiiltavat]) if (m.userData.kiiltava) { m.envMap = taivasKuva; m.envMapIntensity = 0.9; }

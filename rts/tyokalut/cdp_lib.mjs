@@ -18,10 +18,9 @@ export async function avaa({ w = 1600, h = 900 } = {}) {
   const page = (await getJson('/json')).find((t) => t.type === 'page');
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  let id = 0; const pending = new Map(); const virheet = []; const kuuntelijat = [];
+  let id = 0; const pending = new Map(); const virheet = [];
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
-    for (const f of kuuntelijat) f(m);   // CDP events, e.g. Page.screencastFrame (traileri.mjs)
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m.result ?? m.error); pending.delete(m.id); return; }
     if (m.method === 'Runtime.exceptionThrown') virheet.push('poikkeus: ' + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text || '').split('\n')[0]);
     if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') virheet.push('console.error: ' + m.params.args.map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 200));
@@ -32,5 +31,5 @@ export async function avaa({ w = 1600, h = 900 } = {}) {
   const arvo = async (expression) => { const r = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true }); return r?.result?.value ?? r?.exceptionDetails?.text; };
   const kuva = async (tiedosto) => { const r = await send('Page.captureScreenshot', { format: 'jpeg', quality: 82 }); fs.writeFileSync(tiedosto, Buffer.from(r.data, 'base64')); };
   const sulje = () => { try { ws.close(); } catch {} lopeta(); };
-  return { send, arvo, kuva, sulje, virheet, kuuntele: (f) => kuuntelijat.push(f) };
+  return { send, arvo, kuva, sulje, virheet };
 }
