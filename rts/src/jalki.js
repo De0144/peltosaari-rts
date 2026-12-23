@@ -32,6 +32,7 @@ uniform sampler2D tKuva; uniform sampler2D tHehku; uniform vec2 uKoko; uniform f
 uniform float uFilmi; uniform vec2 uPyyhkaisy;
 uniform sampler2D tSyvyys; uniform float uAukko; uniform float uFokus; uniform float uValotus; uniform int uSavy;   // photo mode
 uniform sampler2D tZ; uniform vec3 uZ; uniform float uKolo; uniform float uPienet;   // scene depth, (1/near, 1/near - 1/far, radians per pixel), crease strength
+uniform sampler2D tLapi; uniform float uLapi;   // N8AO's target of see-through things that write no depth (smoke, dust): alpha = how much covers the pixel
 float kaanteisZ(vec2 p){ return uZ.x - texture2D(tZ, p).r * uZ.y; }   // 1 / view distance: linear across the screen on any flat surface
 /** Change of slope across the pixel along one screen axis (0 on flat surfaces): > 0 a ridge towards the camera, < 0 a valley. */
 float taite(vec2 p, vec2 askel, float keski, float pikselit){
@@ -107,6 +108,9 @@ void main(){
       float t1 = taite(uv, vec2(px.x, 0.0), keski, 1.0) + taite(uv, vec2(0.0, px.y), keski, 1.0);
       float t3 = taite(uv, vec2(3.0 * px.x, 0.0), keski, 3.0) + taite(uv, vec2(0.0, 3.0 * px.y), keski, 3.0);
       float t = t1 * t3 > 0.0 ? sign(t1) * min(abs(t1), abs(t3) * 1.6) : 0.0;
+      // smoke and dust write no depth, so the lines of whatever is behind them were drawn on top of the cloud (rubble
+      // outlines and window frames like pencil through a film): a line fades under the cloud that covers it
+      if (abs(t) > 0.4 && uLapi > 0.0) t *= 1.0 - smoothstep(0.08, 0.5, texture2D(tLapi, uv).a);
       // only things of building size get lines: where the surface breaks on both sides within 1.6 m (flying debris,
       // rubble chunks, poles, people, crown facets) the line fades, or close-ups look drawn
       if (abs(t) > 0.4 && uPienet > 0.0) {
@@ -173,11 +177,13 @@ export class Jalki {
       uFilmi: { value: 0 }, uPyyhkaisy: { value: new THREE.Vector2() },
       tSyvyys: { value: null }, uAukko: { value: 0 }, uFokus: { value: 50 }, uValotus: { value: 1 }, uSavy: { value: 0 },
       tZ: { value: null }, uZ: { value: new THREE.Vector3(1, 1, 0.001) }, uKolo: { value: 0 }, uPienet: { value: 1 },
+      tLapi: { value: null }, uLapi: { value: 0 },
     });
     this.mat.toneMapped = true;
     this.filmi = false;                              // cinema grain + vignette
     this.kolo = 1;                                   // crease lines (0 = off)
     this.pienet = 1;                                 // 1 = no lines on small things (debris, rubble, poles)
+    this.lapi = 1;                                   // 1 = smoke and dust cover the lines behind them (0 = the old look, for A/B)
     this.pyyhkaisy = this.mat.uniforms.uPyyhkaisy.value;
     this.kuva = null;                                // photo mode: {aukko, fokus, valotus, savy}
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
@@ -207,6 +213,8 @@ export class Jalki {
       c.intensity = 4.0;
       c.color = new THREE.Color(0.03, 0.035, 0.045);   // slightly cold occlusion (reference boards: cold shadows)
       ao.beautyRenderTarget.samples = 4;                // keep MSAA like the plain path
+      // dirt streaks are painted on the wall: they must not count as a cloud in front of it (lines and AO stay)
+      scene.traverse((o) => { if (o.isMesh && [].concat(o.material).some((m) => m?.name === 'Kit_Hionta_lika')) o.userData.treatAsOpaque = true; });
       this.ao = ao;
     } catch (e) { console.error('N8AO ei käynnistynyt:', e); this._aoVirhe = true; }
   }
@@ -281,6 +289,9 @@ export class Jalki {
     // creases need the scene depth, which only the ambient occlusion path keeps
     const z = this.aoPaalla && this.ao ? this.ao.beautyRenderTarget?.depthTexture : null;
     u.tZ.value = z || null; u.uKolo.value = z ? this.kolo : 0; u.uPienet.value = this.pienet;
+    // N8AO already draws smoke, dust and clouds into a target of their own every frame (read again: a resize swaps it)
+    const lapi = z && this.ao.configuration.transparencyAware ? this.ao.transparencyRenderTargetDWFalse : null;
+    u.tLapi.value = lapi?.texture ?? null; u.uLapi.value = lapi ? this.lapi : 0;
     if (z) u.uZ.value.set(1 / kamera.near, 1 / kamera.near - 1 / kamera.far, 2 * Math.tan(kamera.fov * Math.PI / 360) / u.uKoko.value.y);
     // bloom: bright pass at 1/4 resolution, two blur iterations
     this._ajaa(this.kirkas, this.hA);

@@ -16,6 +16,17 @@ const valitse = (a) => a[Math.floor(R() * a.length)];
 const MAA = 0.09;   // height of the paved ground
 const KAVELIJOITA = 170, PORUKOITA = 30, PENKKEJA = 24, REITTEJA = 230, PALOJA = 420;
 const KAUPAT = [{ x: -12.1, z: -5.0 }, { x: -12.6, z: 5.0 }];   // K-Market and Piletti doors
+const POIS = [0, 0.5, -0.5, 1, -1, 1.5, -1.5];   // the panicked dash: straight away first, then round obstacles, never back
+/** How close the walk (x, z) -> polku[0] -> polku[1] ... passes the point V. */
+export function lahinOhi(x, z, polku, V) {
+  let m = Infinity, ax = x, az = z;
+  for (const p of polku) {
+    const ex = p.x - ax, ez = p.z - az, t = Math.max(0, Math.min(1, ((V.x - ax) * ex + (V.z - az) * ez) / (ex * ex + ez * ez || 1)));
+    m = Math.min(m, Math.hypot(ax + ex * t - V.x, az + ez * t - V.z));
+    ax = p.x; az = p.z;
+  }
+  return m;
+}
 
 const v3 = (hex) => new THREE.Color(hex).offsetHSL(0, 0, 0.055);   // lifted a little: black clothes read as holes
 const VARIT = {
@@ -112,6 +123,9 @@ export class Siviilit {
       if (this.reitit.length && i < KAVELIJOITA * 0.8) this._reitille(h, valitse(this.reitit), true);
     }
     this.porukat = []; this.ihmiset = []; this.lisapiirrot = [];   // other modules draw their people through this renderer
+    // other modules' people out in the open (asukkaat.js: the evacuees) die the same deaths: muutIhmiset are generator
+    // functions (romahdus) => people with u/x/z/tila, vaaraKuuntelijat (x, z, r, kova) => number of people who flee
+    this.muutIhmiset = []; this.vaaraKuuntelijat = [];
     this._vakiopaikat();
     this._porukat();
     this._penkit();
@@ -231,31 +245,70 @@ export class Siviilit {
     let n = 0;
     for (const h of this.kavelijat) if (h.tila === 'kulkee' || h.tila === 'seisoo') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { this._pakene(h, x, z, kova && d < 30 && d > 14); n++; } }
     for (const h of this.ihmiset) if (h.tila === 'paikalla' || h.tila === 'palaa') { const d = Math.hypot(h.x - x, h.z - z); if (d < r) { this._pakene(h, x, z, kova && d < 30 && d > 14); n++; } }
+    for (const f of this.vaaraKuuntelijat) n += f(x, z, r, kova) || 0;
     if (kova && n) this.peli.aani?.isku?.('pako', x, z, { n });   // the crowd's wordless panic, once per blast
   }
   _turvaton(x, z) { return this.vaarat.some((v) => Math.hypot(v.x - x, v.z - z) < v.r); }
   /** Nobody comes back to hang out in a crater (or right next to one). */
   _kraatterissa(x, z) { return this.peli.kraatterit.some((k) => Math.hypot(k.x - x, k.z - z) < k.r + 9); }
   _pakene(h, vx, vz, kyyry = false) {
-    const oliPaikalla = h.tila === 'paikalla', palasi = h.tila === 'palaa';
     h.tila = 'pako'; h.kyyry = kyyry ? 0.5 + R() * 0.9 : R() * 0.25; h.suojaa = R() < 0.4;   // some cover their heads
+    // everyone: first a panicked dash straight away from it (off the route if need be), then a door that is not towards
+    // it by their own way there (a gang used to share one path from their spot, which could start towards the blast)
+    h.vaara = { x: vx, z: vz };
+    h.pois = { x: vx, z: vz, t: 3 + R() * 4.5 }; h.ovelle = null; h.odota = 0; h.lisapako = 0;
+    h._haetaan = false; h._pyynto = (h._pyynto || 0) + 1; h.huonot = null; h._paras = null;   // a way still being looked up for an earlier scare is dropped
     if (h.laji === 'kavelija') {
-      // first a panicked dash straight away from it, off the route if need be, then the nearest door
-      h.pois = { x: vx, z: vz, t: 3 + R() * 4.5 }; h.ovelle = null; h.odota = 0;
       // run on or turn back: whichever next step leads away from the danger
       const n = h.r.p.length, j = h.k - h.d, edessa = h.r.p[h.k], takana = h.r.p[j];
       if (edessa && takana && Math.hypot(takana.x - vx, takana.z - vz) > Math.hypot(edessa.x - vx, edessa.z - vz) && j >= 0 && j < n) { h.d = -h.d; h.k = j; }
-    } else if (oliPaikalla) h.k = 0;
-    // caught on the way back to the spot: turn round towards the door (on the last leg h.k is -1)
-    else if (palasi) h.k = Math.max(0, Math.min(h.k + 1, (h.porukka.pako?.length ?? 1) - 1));
+    } else {   // the gang's way back out to their spot is looked up again if the danger is somewhere else now
+      const p = h.porukka;
+      if (p.pako && p.vaara && Math.hypot(p.vaara.x - vx, p.vaara.z - vz) > 15 && !p.jasenet.some((q) => q.tila === 'palaa')) p.pako = null;
+      p.vaara = h.vaara;
+    }
+  }
+  /** The door to run in by from (x, z): the nearest one that is not towards the danger V. A door within 25 m of the
+   *  danger, not farther from it than the runner, beyond it (the straight way there passes it closer than 0.8 x the
+   *  runner's distance, at most 20 m), or in a crater costs +400 m (+ more the nearer the way passes it and the more
+   *  it would take them back towards it, so when every door is a bad one the least bad is taken).
+   *  Returns { ovi, pisteet }. */
+  _pakoOvi(x, z, V, huonot = null) {
+    let ovi = null, pisteet = Infinity;
+    const hv = V ? Math.hypot(x - V.x, z - V.z) : 0, raja = Math.min(20, hv * 0.8);
+    for (const o of this.ovet) {
+      if (o.talo?.romahtanut || huonot?.includes(o)) continue;
+      let s = Math.hypot(o.x - x, o.z - z);
+      if (s >= pisteet) continue;   // (the costs only add)
+      if (V) {
+        const ex = o.x - x, ez = o.z - z, t = Math.max(0, Math.min(1, ((V.x - x) * ex + (V.z - z) * ez) / (ex * ex + ez * ez || 1)));
+        const ohi = Math.hypot(x + ex * t - V.x, z + ez * t - V.z), dv = Math.hypot(o.x - V.x, o.z - V.z);
+        if (dv < 25 || dv < hv + 2 || ohi < raja) { s += 400 + Math.max(0, raja - ohi) * 10 + Math.max(0, hv + 2 - dv) * 6; if (s >= pisteet) continue; }
+      }
+      if (this._kraatterissa(o.x, o.z)) { s += 400; if (s >= pisteet) continue; }
+      pisteet = s; ovi = o;
+    }
+    return { ovi, pisteet };
   }
   /** The group's way indoors, searched once (a path every member shares). */
   _pakoreitti(p) {
     if (p.ovi) { p.pako = [{ x: p.ovi.x, z: p.ovi.z }]; return; }
-    let paras = null, pd = Infinity;
-    for (const o of this.ovet) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < pd) { pd = d; paras = o; } }
-    const loppu = paras || p;
+    const loppu = this._pakoOvi(p.x, p.z, p.vaara).ovi || p;
     p.pako = this.navi.hae(p.x, p.z, loppu.x, loppu.z, 0) || [{ x: loppu.x, z: loppu.z }];
+  }
+  /** One of the routes that keeps clear of craters (every other point checked), or null. */
+  _ehjaReitti(reitit) {
+    const n = reitit.length;
+    if (!n) return null;
+    if (!this.peli.kraatterit.length) return reitit[Math.floor(R() * n)];
+    const a = Math.floor(R() * n);
+    for (let i = 0; i < n; i++) {
+      const r = reitit[(a + i) % n];
+      let ok = true;
+      for (let j = 0; j < r.p.length && ok; j += 2) if (this._kraatterissa(r.p[j].x, r.p[j].z)) ok = false;
+      if (ok) return r;
+    }
+    return null;
   }
 
   // ---- behaviour -----------------------------------------------------------------------------------------------------
@@ -274,7 +327,8 @@ export class Siviilit {
         h.aika -= dt;
         if (h.aika > 0 || h.i >= katto || !this.reitit.length) continue;
         const ovi = h.ovi && h.ovi.reitit.length && !h.ovi.talo?.romahtanut ? h.ovi : null;
-        const r = ovi ? valitse(ovi.reitit) : valitse(this.reitit);
+        const r = this._ehjaReitti(ovi ? ovi.reitit : [valitse(this.reitit)]);
+        if (!r) { h.aika = 8 + R() * 12; continue; }   // every way out goes through a crater: not yet
         const alku = ovi || r.o[0];
         if (alku.talo?.romahtanut || this._turvaton(alku.x, alku.z) || this._kraatterissa(alku.x, alku.z)) { h.aika = 8 + R() * 12; h.ovi = null; continue; }
         this._reitille(h, r, false, alku);
@@ -293,9 +347,10 @@ export class Siviilit {
           if (h.k < 0 || h.k >= h.r.p.length) {
             const ovi = h.r.o[h.d > 0 ? 1 : 0];
             h.ovi = ovi;
-            if (pako || R() < 0.4 || h.i >= katto || !ovi.reitit.length) { h.tila = 'sisalla'; h.aika = pako ? 45 + R() * 60 : 3 + R() * 18; }
-            else this._reitille(h, valitse(ovi.reitit), false, ovi);
-          } else if (!pako && R() < 0.012) { h.tila = 'seisoo'; h.aika = 2 + R() * 7; }
+            const r = pako || R() < 0.4 || h.i >= katto ? null : this._ehjaReitti(ovi.reitit);
+            if (r) this._reitille(h, r, false, ovi);
+            else { h.tila = 'sisalla'; h.aika = pako ? 45 + R() * 60 : 3 + R() * 18; }
+          } else if (!pako && R() < 0.012 && !this._kraatterissa(h.x, h.z) && !this._turvaton(h.x, h.z)) { h.tila = 'seisoo'; h.aika = 2 + R() * 7; }   // nobody stops for a chat in a crater
         }
         if (h.koira) {   // the dog trots ahead and to the side
           const k = h.koira, tx = h.x + Math.sin(h.suunta) * 0.9 + Math.cos(h.suunta) * 0.55, tz = h.z + Math.cos(h.suunta) * 0.9 - Math.sin(h.suunta) * 0.55;
@@ -311,12 +366,13 @@ export class Siviilit {
       if (h.tila === 'paikalla' || h.tila === 'kuollut') continue;
       if (h.tila === 'pako') {
         if (h.kyyry > 0) { h.kyyry -= dt; continue; }
-        if (!p.pako) { if (haettu) continue; this._pakoreitti(p); haettu = true; }   // at most one search a frame
-        if (this._etene(h, p.pako[h.k], 3.9 + h.u.nopeus * 0.8, dt) && ++h.k >= p.pako.length) { h.tila = 'sisalla'; h.aika = 50 + R() * 70; }
+        this._juokse(h, dt);
       } else if (h.tila === 'sisalla') {
         h.aika -= dt;
         if (h.aika > 0 || p.talo?.romahtanut || this._turvaton(p.x, p.z) || this._kraatterissa(p.x, p.z) || (p.penkki && (p.penkki.tila >= 2 || this.sade))) continue;
-        h.tila = 'palaa'; h.k = p.pako.length - 2;
+        if (!p.pako) { if (haettu) continue; this._pakoreitti(p); haettu = true; }   // the gang's way out to the spot (one search a frame)
+        const ovi = p.pako[p.pako.length - 1];   // out of the gang's door (whichever one they ran into)
+        h.x = ovi.x; h.z = ovi.z; h.tila = 'palaa'; h.k = p.pako.length - 2;
       } else {   // strolling back to the spot
         const t = h.k >= 0 ? p.pako[h.k] : { x: h.x0, z: h.z0 };
         if (this._etene(h, t, h.u.nopeus, dt)) { if (h.k < 0) { h.tila = 'paikalla'; h.suunta = h.s0; } else h.k--; }
@@ -331,7 +387,7 @@ export class Siviilit {
       h.pois.t -= dt;
       const ax = h.x - h.pois.x, az = h.z - h.pois.z, l = Math.hypot(ax, az) || 1, a0 = Math.atan2(ax / l, az / l) + Math.sin(this.ika * 1.7 + h.vaihe) * 0.25;
       let ok = false;
-      for (const da of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.1, -2.1]) {
+      for (const da of POIS) {
         const a = a0 + da, nx = h.x + Math.sin(a) * 1.6, nz = h.z + Math.cos(a) * 1.6;
         if (!this.navi.kulkee(nx, nz)) continue;
         this._etene(h, { x: h.x + Math.sin(a) * 5, z: h.z + Math.cos(a) * 5 }, v, dt); ok = true; break;
@@ -342,18 +398,37 @@ export class Siviilit {
     if (h.odota > 0) {   // catching breath while the way to a door is being looked up
       h.odota -= dt;
       if (h.ovelle === null && !h._haetaan && this.navi.jono.length < 6) {
-        let ovi = null, od = Infinity;
-        for (const o of this.ovet) { if (o.talo?.romahtanut) continue; const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < od) { od = d; ovi = o; } }
+        const { ovi, pisteet } = this._pakoOvi(h.x, h.z, h.vaara, h.huonot);
         if (!ovi) { h.tila = 'sisalla'; h.aika = 60; return; }
+        if (pisteet >= 400 && h.vaara && (h.lisapako || 0) < 2) {   // every door is towards it: keep running away (twice at most)
+          h.lisapako = (h.lisapako || 0) + 1; h.pois = { x: h.vaara.x, z: h.vaara.z, t: 2 + R() * 2 }; h.odota = 0; return;
+        }
         h._haetaan = true;
-        this.navi.pyyda(h.x, h.z, ovi.x, ovi.z, 0, (polku) => { h._haetaan = false; h.ovelle = polku || [{ x: ovi.x, z: ovi.z }]; h.ok = 0; h.ovi = ovi; });
+        const nro = h._pyynto = (h._pyynto || 0) + 1, x0 = h.x, z0 = h.z;
+        this.navi.pyyda(h.x, h.z, ovi.x, ovi.z, 0, (polku) => {
+          if (h._pyynto !== nro) return;
+          h._haetaan = false;
+          // a way round the houses that leads back towards the danger: another door (three tries, then the least bad)
+          const V = h.vaara;
+          let tie = polku, kohde = ovi;
+          if (tie && V) {
+            const ohi = lahinOhi(x0, z0, tie, V);
+            if (ohi < Math.hypot(x0 - V.x, z0 - V.z) - 6) {
+              if (!h._paras || ohi > h._paras.ohi) h._paras = { tie, kohde, ohi };
+              if ((h.huonot?.length || 0) < 3) { (h.huonot ||= []).push(ovi); return; }
+              ({ tie, kohde } = h._paras);
+            }
+          }
+          h._paras = null;
+          h.ovelle = tie || [{ x: kohde.x, z: kohde.z }]; h.ok = 0; h.ovi = kohde;
+        });
       }
       if (h.odota <= 0 && !h.ovelle) h.odota = 0.2;
       if (!h.ovelle) return;
     }
     h.odota = 0;
     const t = h.ovelle[h.ok];
-    if (!t || (this._etene(h, t, v, dt) && ++h.ok >= h.ovelle.length)) { h.ovelle = null; h.tila = 'sisalla'; h.aika = 45 + R() * 60; }
+    if (!t || (this._etene(h, t, v, dt) && ++h.ok >= h.ovelle.length)) { h.ovelle = null; h.tila = 'sisalla'; h.aika = h.laji === 'kavelija' ? 45 + R() * 60 : 50 + R() * 70; }
   }
 
   // ---- deaths --------------------------------------------------------------------------------------------------------
@@ -366,6 +441,7 @@ export class Siviilit {
       if (h.tila === 'paikalla' && !h.porukka.aina && (h.porukka.i * 0.618) % 1 > (this.yo ? 0.6 : this.sade ? 0.55 : 1)) continue;
       yield h;
     }
+    for (const f of this.muutIhmiset) yield* f(romahdus);
   }
   _rajahdys(x, y, z, laji) {
     const Rj = RAJAHTEET[laji];

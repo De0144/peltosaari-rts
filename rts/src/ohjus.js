@@ -196,15 +196,15 @@ export class Ohjus {
         o.kierre = (o.kierre || 0) + 0.36;
         const ka = o.kierre * 0.21, kr = 0.2;
         const x = lerp(ennen.x, o.p.x, f) + pera.x + Math.cos(ka) * kr, y = lerp(ennen.y, o.p.y, f) + pera.y + Math.sin(ka) * kr, z = lerp(ennen.z, o.p.z, f) + pera.z + Math.sin(ka * 0.7) * kr;
-        // dense white core that thins slowly: reads as one drawn line, not a row of beads
+        // dense neutral white core that thins slowly: reads as one drawn line, not a row of beads
         ef.savu.lisaa({ x, y, z, vx: (R() - 0.5) * 0.3, vy: (R() - 0.5) * 0.3, vz: (R() - 0.5) * 0.3, vastus: 0.9, nousu: 0.03,
-          elin: 5.5 + R() * 2.5, k0: 0.5, k1: 1.6 + R() * 0.7, a: 0.5, hav: 0.25, c0: [0.92, 0.9, 0.86], c1: [0.68, 0.68, 0.69], tuuli: 0.45 });
-        // the stretch right behind the motor glows with it
-        ef.savu.lisaa({ x, y, z, vastus: 1, elin: 0.3 + R() * 0.2, k0: 0.7, k1: 1.5, a: 0.5, hav: 0.2, c0: [1.3, 0.78, 0.34], c1: [0.9, 0.7, 0.5], tuuli: 0.3 });
+          elin: 5.5 + R() * 2.5, k0: 0.5, k1: 1.6 + R() * 0.7, a: 0.5, hav: 0.25, c0: [0.97, 0.97, 0.96], c1: [0.62, 0.63, 0.65], tuuli: 0.45 });
+        // only the stretch right behind the motor glows with it: a short hot tail (6-12 m at this speed), not a cream ribbon
+        ef.savu.lisaa({ x, y, z, vastus: 1, elin: 0.07 + R() * 0.05, k0: 0.7, k1: 1.5, a: 0.5, hav: 0.2, c0: [1.7, 1.15, 0.62], c1: [1.0, 0.97, 0.93], tuuli: 0.3 });
         o.pitka = (o.pitka || 0) + 1;
         // a wide soft sheath billows out behind and drifts
         if (o.pitka % 3 === 0) ef.savu.lisaa({ x, y, z, vx: (R() - 0.5) * 1.2, vy: 0.1 + R() * 0.5, vz: (R() - 0.5) * 1.2, vastus: 0.7, nousu: 0.05,
-          elin: 9 + R() * 5, k0: 1.1, k1: 4.4 + R() * 2.4, a: 0.15, hav: 0.2, c0: [0.8, 0.78, 0.75], c1: [0.56, 0.56, 0.57], tuuli: 0.9 });
+          elin: 9 + R() * 5, k0: 1.1, k1: 4.4 + R() * 2.4, a: 0.15, hav: 0.2, c0: [0.86, 0.86, 0.86], c1: [0.56, 0.56, 0.57], tuuli: 0.9 });
         // and part of it stays for half a minute: the arc hangs over the town and the wind bends it
         if (o.pitka % 6 === 0 && y > 12) ef.savu.lisaa({ x, y, z, vy: 0.1, vastus: 0.5, elin: 24 + R() * 10, k0: 1.4, k1: 6.5 + R() * 3, a: 0.15, hav: 0.2, c0: [0.78, 0.76, 0.73], c1: [0.6, 0.6, 0.61], tuuli: 1.25 });
         ef.tuli.lisaa({ x, y, z, elin: 0.05 + R() * 0.07, k0: 0.8 + R() * 0.6, k1: 0.25, a: 0.85, hav: 0.2, c0: [1, 0.74, 0.36], c1: [1, 0.36, 0.08] });

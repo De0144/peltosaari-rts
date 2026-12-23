@@ -2,6 +2,7 @@
 // on screen (collapses, rocket strikes, destroyed tanks) are recorded as short video clips of the canvas; only the
 // five best are kept. Nothing here touches the simulation.
 import * as THREE from 'three';
+import { IKONIT } from './hud.js';
 
 const KLIPPI = 5200, MAARA = 5;
 const aika = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -83,16 +84,22 @@ export class Loppu {
     const sitkeimmat = [...this.ryhmat].filter(([r]) => r.puoli === 0)
       .map(([r, s]) => ({ r, kesto: (s.loppu ?? loppu) - s.alku, elossa: s.loppu === null }))
       .sort((x, y) => (y.elossa - x.elossa) || Math.round(y.kesto) - Math.round(x.kesto) || (y.r.tapot || 0) - (x.r.tapot || 0)).slice(0, 3);
+    // a 2 x 2 grid of numbers (ours in our colour, theirs in theirs) and the toughest squads as rows: icon, call sign,
+    // type and stars, kills on the right. Own .lk-* classes: elokuva.css styles .tilastot table/h3/p for the old card.
+    const meHe = (me, he) => `<b><span class="p0">${me}</span><i>/</i><span class="p1">${he}</span></b>`;
     const d = document.createElement('div');
     d.className = 'tilastot';
-    d.innerHTML = `<table><tr><th></th><th class="p0">ME</th><th class="p1">HE</th></tr>
-        <tr><td>Kaatuneet</td><td>${a.tappiot}</td><td>${b.tappiot}</td></tr>
-        <tr><td>Taloja hallussa</td><td>${peli.pisteet.filter((q) => q.omistaja === 0).length}</td><td>${peli.pisteet.filter((q) => q.omistaja === 1).length}</td></tr></table>
-      <p>Sortuneita taloja <b>${talot}</b> · taistelu kesti <b>${aika(loppu)}</b></p>
-      <h3>SITKEIMMÄT RYHMÄT</h3>
-      ${sitkeimmat.map(({ r, kesto, elossa }) => `<p>${r.tyyppi.nimi} ${'★'.repeat(r.taso || 0)} · ${aika(kesto)} · ${r.tapot || 0} tappoa${elossa ? '' : ' · kaatui'}</p>`).join('') || '<p>–</p>'}
+    d.innerHTML = `<div class="lk-luvut">
+        <div><b>${aika(loppu)}</b><span>Taistelu kesti</span></div>
+        <div><b>${talot}</b><span>Sortunutta taloa</span></div>
+        <div>${meHe(a.tappiot, b.tappiot)}<span>Kaatuneet me / he</span></div>
+        <div>${meHe(peli.pisteet.filter((q) => q.omistaja === 0).length, peli.pisteet.filter((q) => q.omistaja === 1).length)}<span>Taloja me / he</span></div>
+      </div>
+      <div class="lk-h">SITKEIMMÄT RYHMÄT</div>
+      <ol class="lk-ryhmat">${sitkeimmat.map(({ r, kesto, elossa }) => `<li class="${elossa ? '' : 'kaatui'}" title="${r.tyyppi.nimi} · mukana ${aika(kesto)}${elossa ? '' : ' · kaatui'}">
+        <span class="ik">${IKONIT[r.tyyppi.kuvake] || ''}</span><b>${r.kutsu || '–'}</b><span>${r.tyyppi.nimi}${r.taso ? ` <i>${'★'.repeat(r.taso)}</i>` : ''}</span><em>${r.tapot || 0} tappoa${elossa ? '' : ' · kaatui'}</em></li>`).join('') || '<li class="tyhja">–</li>'}</ol>
       ${this.klipit.length ? `<button type="button" class="koho">▶ KOHOKOHDAT (${this.klipit.length})</button>` : ''}`;
-    ruutu.insertBefore(d, ruutu.querySelector('button'));
+    ruutu.insertBefore(d, ruutu.querySelector(':scope > .lk-napit'));   // null (no buttons row): at the end
     d.querySelector('.koho')?.addEventListener('click', (e) => { e.stopPropagation(); this.nayta(); });
   }
 

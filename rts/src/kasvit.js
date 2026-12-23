@@ -16,8 +16,8 @@ function satunnainen(siemen) {
 
 /**
  * Atlas, 4 x 2 tiles of 256 px: 0 = clump of leaves, 1 = spray of needles fanning out from the bottom centre,
- * 2 = birch twigs hanging down from the top edge, 3 = pine needle tufts, 4 = a whole spruce and 5 = a whole pine
- * (both for the far forests, ymparisto.js).
+ * 2 = birch twigs hanging down from the top edge, 3 = pine needle tufts, 4 = a whole spruce and 5 = a whole pine,
+ * 6 = a pine crown and 7 = a spruce seen from above (4 to 7 only for the far forests, ymparisto.js).
  */
 const SARAKKEET = 4, RIVIT = 2;
 function lehtikuva() {
@@ -98,23 +98,62 @@ function lehtikuva() {
       }
     }
   }
-  // 5: a whole pine: bare reddish trunk, a flat irregular crown of tufts on crooked limbs
+  // 5: a whole pine: bare reddish trunk, a flat irregular crown of dark needle pads. Every limb leaves the trunk a little
+  // below its pad and rises into it (limbs fanning out of one point and a level dead stub read as a palm or a T-shaped
+  // power pole), and every pad is a dark mass first, tufts on top, so the crown is a cloud and not a burst of stars.
   {
     const ox = K, cx = ox + K * 0.5, ya = K + 4, yb = K * 2 - 3;
     const viiva = (x1, y1, x2, y2, lev, vari) => { g.strokeStyle = vari; g.lineWidth = lev; g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); };
     viiva(cx - 2, yb, cx + 3, ya + K * 0.62, 8, 'hsl(22, 20%, 30%)'); viiva(cx + 3, ya + K * 0.62, cx + 8, ya + K * 0.2, 6, 'hsl(20, 46%, 40%)');
-    viiva(cx + 2, ya + K * 0.56, cx + K * 0.12, ya + K * 0.53, 2.5, 'hsl(22, 16%, 34%)');   // a dead stub
     const tup = [[0.08, 0.13, 0.2], [-0.2, 0.25, 0.17], [0.27, 0.27, 0.16], [-0.05, 0.3, 0.15], [0.16, 0.38, 0.13], [-0.27, 0.4, 0.11]];
-    for (const [dx, dy, s] of tup) viiva(cx + 6, ya + K * 0.42, cx + dx * K, ya + dy * K, 3.5, 'hsl(20, 44%, 36%)');
-    for (const [dx, dy, s] of tup) for (let i = 0; i < 9; i++) {
-      const a = r() * 6.283, d = Math.sqrt(r()) * s * K;
-      tupsu(cx + dx * K + Math.cos(a) * d, ya + dy * K + Math.sin(a) * d * 0.5, K * 0.065, 16, ox + 3, ox + K - 3, ya, yb, Math.sin(a) < 0 ? -4 : -14);
+    for (const [dx, dy] of tup) viiva(cx + 4, ya + (dy + 0.1) * K, cx + dx * K, ya + dy * K, 2.2, 'hsl(20, 34%, 30%)');
+    g.fillStyle = 'hsl(100, 18%, 15%)';
+    for (const [dx, dy, s] of tup) { g.beginPath(); g.ellipse(cx + dx * K, ya + dy * K, s * K * 1.0, s * K * 0.5, 0, 0, 6.283); g.fill(); }
+    for (const [dx, dy, s] of tup) for (let i = 0; i < 13; i++) {
+      const a = r() * 6.283, d = Math.sqrt(r()) * s * K * 0.9;
+      tupsu(cx + dx * K + Math.cos(a) * d, ya + dy * K + Math.sin(a) * d * 0.5, K * 0.065, 16, ox + 3, ox + K - 3, ya, yb, Math.sin(a) < 0 ? -10 : -18);
     }
   }
-  // the canvas is premultiplied: empty pixels are black and would leave a dark fringe -> give them the mean leaf colour
-  const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  // 6: a pine crown from above (the lying cards of the far pines): dark needle masses, tufts on top, lighter on the sun side
+  {
+    const ox = K * 2, oy = K, cx = ox + K / 2, cy = oy + K / 2;
+    for (let i = 0; i < 9; i++) {   // masses spread round the centre (random angles left lone tufts on one side)
+      const a = (i + r() * 0.7) / 9 * 6.283, d = (i ? 0.1 + r() * 0.12 : 0) * K;
+      g.fillStyle = `hsl(${100 + r() * 20}, 20%, ${13 + r() * 6}%)`;
+      g.beginPath(); g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, K * (0.1 + r() * 0.1), 0, 6.283); g.fill();
+    }
+    for (let i = 0; i < 26; i++) {
+      const a = r() * 6.283, d = Math.sqrt(r()) * 0.33 * K, y = cy + Math.sin(a) * d;
+      tupsu(cx + Math.cos(a) * d, y, K * 0.075, 18, ox + 3, ox + K - 3, oy + 3, oy + K - 3, y < cy ? 8 : -6);
+    }
+  }
+  // 7: a spruce from above: rings of sprays fanning out from the top, the long lower ones darkest, a dark tip in the middle
+  {
+    const ox = K * 3, oy = K, cx = ox + K / 2, cy = oy + K / 2;
+    for (const [n, len, l0] of [[16, 0.46, 12], [12, 0.32, 18], [8, 0.18, 24]]) {
+      const a0 = r() * 6.283;
+      for (let i = 0; i < n; i++) {
+        const a = a0 + (i + (r() - 0.5) * 0.4) / n * 6.283, L = len * K * (0.9 + r() * 0.1);
+        g.fillStyle = `hsl(${122 + r() * 22}, ${26 + r() * 12}%, ${l0 + r() * 12}%)`;
+        g.beginPath(); g.ellipse(cx + Math.cos(a) * L / 2, cy + Math.sin(a) * L / 2, L / 2, K * 0.045, a, 0, 6.283); g.fill();
+      }
+    }
+    g.fillStyle = 'hsl(128, 26%, 12%)'; g.beginPath(); g.arc(cx, cy, K * 0.06, 0, 6.283); g.fill();
+  }
+  // the canvas is premultiplied: empty pixels are black and would leave a dark fringe -> give them the mean leaf colour.
+  // The dark whole-tree tiles of the second row (far forests only) take their own mean colour: the pale leaf colour made
+  // a light rim and a light midrib on the far spruces once the picture was mipmapped
+  const d = g.getImageData(0, 0, c.width, c.height), p = d.data, W = c.width, VAALEA = [150, 165, 120], tayte = [];
+  for (let s = 0; s < SARAKKEET; s++) {
+    let n = 0; const m = [0, 0, 0];
+    for (let y = K; y < 2 * K; y += 2) for (let x = s * K; x < (s + 1) * K; x += 2) { const i = (y * W + x) * 4; if (p[i + 3] > 110) { m[0] += p[i]; m[1] += p[i + 1]; m[2] += p[i + 2]; n++; } }
+    tayte.push(n ? m.map((v) => v / n) : VAALEA);
+  }
   for (let i = 0; i < p.length; i += 4) {
-    if (p[i + 3] < 250) { const a = p[i + 3] / 255; p[i] = p[i] * a + 150 * (1 - a); p[i + 1] = p[i + 1] * a + 165 * (1 - a); p[i + 2] = p[i + 2] * a + 120 * (1 - a); }
+    if (p[i + 3] < 250) {
+      const a = p[i + 3] / 255, j = i >> 2, f = j < W * K ? VAALEA : tayte[Math.floor((j % W) / K)];
+      p[i] = p[i] * a + f[0] * (1 - a); p[i + 1] = p[i + 1] * a + f[1] * (1 - a); p[i + 2] = p[i + 2] * a + f[2] * (1 - a);
+    }
     p[i + 3] = p[i + 3] > 110 ? 255 : 0;
   }
   const t = new THREE.DataTexture(new Uint8Array(p.buffer), c.width, c.height, THREE.RGBAFormat);
@@ -277,7 +316,7 @@ function kuusenOksat(L, r, H, R, savy) {
       const a = a0 + (i + (r() - 0.5) * 0.5) / n * 6.283, cx = Math.cos(a), cz = Math.sin(a);
       const d = norm([cx, -(lask + (r() - 0.5) * 0.2), cz]), sk = sade * (0.93 + r() * 0.16), p = pit * (0.9 + r() * 0.2);
       const karki = [cx * sk, Math.max(0.07, y - 0.22 - r() * 0.25), cz * sk];
-      const valo = (0.6 + 0.4 * t) * (0.84 + r() * 0.3);
+      const valo = (0.72 + 0.3 * t) * (0.86 + r() * 0.26);
       L.kortti([karki[0] - d[0] * p / 2, karki[1] - d[1] * p / 2, karki[2] - d[2] * p / 2], [-cz, 0, cx], d, lev * (0.9 + r() * 0.25), p, 1, kerro(savy, valo), norm([cx * 0.8, 0.55, cz * 0.8]), 0.15 + 0.5 * t);
     }
     y += pit * 0.42;
@@ -328,10 +367,10 @@ function rakenna(nimi) {
     oksa([0.02, 1.7, 0.01], [0.45, 2.5, 0.3], 0.025, KUORI_VAALEA); oksa([0.02, 1.9, 0.01], [-0.4, 2.7, -0.25], 0.025, KUORI_VAALEA);
     latvus(L, r, [{ c: [0, 2.95, 0], r: [1.15, 1.2, 1.15], paino: 1.6 }, { c: [0.35, 2.4, 0.25], r: [0.9, 0.8, 0.9] }, { c: [-0.35, 2.6, -0.2], r: [0.85, 0.8, 0.85] }], 32, 1.05, vari('#98b855'), 0, { ydin: 1 });
   } else if (nimi === 'SM_kuusi' || nimi === 'SM_kuusi_kapea') {
-    const H = nimi === 'SM_kuusi' ? 10.4 : 12.2, R = nimi === 'SM_kuusi' ? 2.5 : 1.75, savy = vari('#5a8562');
+    const H = nimi === 'SM_kuusi' ? 10.4 : 12.2, R = nimi === 'SM_kuusi' ? 2.5 : 1.75, savy = vari('#5f8d67');
     T.putki([...tyvi(), [0, H - 0.6, 0]], 0.2, 0.03, () => KUORI, 5, { juuri: true });
     const yla = kuusenOksat(L, r, H, R, savy);
-    T.putki([[0, 0.35, 0], [0, yla * 0.5, 0], [0, yla, 0]], R * 0.56, 0.12, (t) => kerro(savy, 0.2 + 0.1 * t), 6, { kuori: 3 });   // dark core behind the sprays
+    T.putki([[0, 0.35, 0], [0, yla * 0.5, 0], [0, yla, 0]], R * 0.56, 0.12, (t) => kerro(savy, 0.32 + 0.12 * t), 6, { kuori: 3 });   // dark green core behind the sprays (black showed through)
   } else if (nimi === 'SM_manty') {
     // Scots pine: tall bare trunk, grey-brown plates below and orange-red bark above, a flat irregular crown of tufts on crooked limbs
     const ala = vari('#6b5f54'), yla = vari('#a56a44'), savy = vari('#688a60');
@@ -398,8 +437,11 @@ const LAPIVALO = `
     }
     #endif
     #if NUM_HEMI_LIGHTS > 0
-    float _alas = 0.3 + 0.7 * saturate( 0.62 - 0.6 * inverseTransformDirection( geometryNormal, viewMatrix ).y );   // least on top, most underneath
-    reflectedLight.indirectDiffuse += hemisphereLights[ 0 ].skyColor * _alb * vec3( 0.85, 1.0, 0.6 ) * KASVI_AMB * _alas * _paiva;
+    // spruce sprays (tile 1, only the spruce uses it) get more of it: in a building's shadow only this light is left, and
+    // the dense cone of sprays (dark texture times dark vertex colour, ambient occlusion on top) read as a black hole
+    float _havu = step( 0.25, vMapUv.x ) * step( vMapUv.x, 0.5 ) * step( vMapUv.y, 0.5 );
+    float _alas = max( 0.3 + 0.7 * saturate( 0.62 - 0.6 * inverseTransformDirection( geometryNormal, viewMatrix ).y ), 0.6 * _havu );   // least on top, most underneath
+    reflectedLight.indirectDiffuse += hemisphereLights[ 0 ].skyColor * _alb * vec3( 0.85, 1.0, 0.6 ) * KASVI_AMB * ( 1.0 + 2.2 * _havu ) * _alas * _paiva;
     #endif
   }`.replace(/KASVI_LAPI/g, '0.30').replace(/KASVI_TAKA/g, '0.75').replace(/KASVI_AMB/g, '0.55');
 
@@ -508,9 +550,9 @@ export function paivitaKasvit(dt, voima = 1) { KASVI.uAika.value += dt; KASVI.uT
 
 /**
  * Cheap trees for the forests beyond the map edges (ymparisto.js: tens of thousands of instances, seen from far away).
- * Same pictures and colours as the trees of the map, but a handful of cards: 34 to 50 triangles a tree; trunk, dark core
+ * Same pictures and colours as the trees of the map, but a handful of cards: 20 to 50 triangles a tree; trunk, dark core
  * and cards in ONE geometry and one material (trunk and core vertices are flagged with uv.x < 0 and skip the picture).
- * Spruce and pine are two crossed cards with a picture of the whole tree (atlas tiles 4 and 5) plus lying cards for the
+ * Spruce and pine are two crossed cards with a picture of the whole tree (atlas tiles 4 and 5) plus lying cards (6, 7) for the
  * view from above. Returns { geot: [spruce, broadleaf, pine], mat }.
  */
 export function metsaPuut() {
@@ -541,13 +583,15 @@ export function metsaPuut() {
         L.kortti([d[0] * pit * 0.5, y + d[1] * pit * 0.5 + pit * 0.6, d[2] * pit * 0.5], [-cz, 0, cx], d, pit * 1.5, pit, 1, kerro(savy, (0.62 + 0.4 * (y / H)) * (0.9 + r() * 0.2)), norm([cx * 0.7, 0.65, cz * 0.7]), 0.4);
       }
     }
+    // the spruce seen from above (tile 7): from the game camera the crossed cards are almost edge-on and read as flat leaves
+    L.kortti([0, H * 0.2, 0], [1, 0, 0], [0, 0, 1], R * 2.0, R * 2.0, 7, kerro(savy, 0.85), [0, 1, 0], 0.3);
     return yhdista(T, L);
   })();
   // broadleaf (birch-like): pale trunk, one dark core, two crossed clumps and seven leaf cards
   const lehti = (() => {
     const r = satunnainen(97), T = new Rakentaja(false), L = new Rakentaja(true), savy = vari('#9cbb5e');
     T.putki([[0, 0, 0], [0.06, 2.4, 0.03], [0, 4.6, 0]], 0.15, 0.05, (t, k) => (k === 0 ? KUORI : vari('#cfcbbd')), 3);
-    T.pallo([0, 5.6, 0], [0.8, 1.25, 0.8], kerro(savy, 0.38));
+    T.pallo([0, 5.6, 0], [0.7, 1.1, 0.7], kerro(savy, 0.28));   // small and dark: a pale smooth ball showed through the leaves
     for (let i = 0; i < 2; i++) {   // two crossed upright clumps keep the outline solid from every side
       const a = i / 2 * Math.PI + 0.7, cx = Math.cos(a), cz = Math.sin(a);
       L.kortti([cx * 0.15, 5.7, cz * 0.15], [cx, 0, cz], [0, 1, 0], 4.3, 5.4, 0, kerro(savy, 0.7 + r() * 0.15), norm([-cz * 0.5, 0.8, cx * 0.5]), 0.5);
@@ -555,14 +599,15 @@ export function metsaPuut() {
     latvus(L, r, [{ c: [0, 5.4, 0], r: [1.8, 2.1, 1.8], paino: 2 }, { c: [0.4, 7.0, 0.2], r: [1.2, 1.3, 1.2] }], 7, 2.8, savy);
     return yhdista(T, L);
   })();
-  // pine: the picture of a whole pine on two crossed cards, three lying tufts on top for the view from above
+  // pine: the picture of a whole pine on two crossed cards, three lying crown cards on top for the view from above
+  // (tile 6, each turned its own way, so they do not repeat as one pale star)
   const manty = (() => {
     const r = satunnainen(59), T = new Rakentaja(false), L = new Rakentaja(true), H = 12.5, savy = vari('#688a60');
-    T.putki([[0, 0, 0], [0.1, H * 0.55, 0.05]], 0.2, 0.12, (t) => sekoita(vari('#6e5d4e'), vari('#b8703d'), t), 3);
+    T.putki([[0, 0, 0], [0.1, H * 0.55, 0.05]], 0.2, 0.12, (t) => sekoita(vari('#6e5d4e'), vari('#b8703d'), t), 5);
     ristikko(L, r, H, H * 0.95, 5, 1.0);
     for (let i = 0; i < 3; i++) {
-      const a = i * 2.1 + r(), e = i === 0 ? 0 : 1.7, s = 3.0 + r() * 0.8;
-      L.kortti([Math.cos(a) * e, H * (0.84 - 0.045 * i), Math.sin(a) * e], [1, 0, 0], [0, 0, 1], s, s, 3, kerro(savy, 0.42 + r() * 0.12), [0, 1, 0], 0.5);
+      const a = i * 2.1 + r(), e = i === 0 ? 0 : 1.2, s = 3.6 + r() * 0.8, k = r() * 6.283;
+      L.kortti([Math.cos(a) * e, H * (i === 0 ? 0.86 : 0.84 - 0.02 * i - r() * 0.02), Math.sin(a) * e], [Math.cos(k), 0, Math.sin(k)], [-Math.sin(k), 0, Math.cos(k)], s, s, 6, kerro(savy, 0.7 + r() * 0.15), [0, 1, 0], 0.5);
     }
     return yhdista(T, L);
   })();
@@ -572,11 +617,20 @@ export function metsaPuut() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
   vec4 sampledDiffuseColor = texture2D(map, vMapUv);
   if (vMapUv.x < 0.0) sampledDiffuseColor = vec4(1.0);   // trunk and core: plain vertex colour
-  else sampledDiffuseColor.a *= 1.0 + clamp(fwidth(vMapUv.x) * 1024.0 - 1.0, 0.0, 8.0) * 0.5;   // keep the coverage far away
+  else {
+    sampledDiffuseColor.a *= 1.0 + clamp(fwidth(vMapUv.x) * 1024.0 - 1.0, 0.0, 8.0) * 0.5;   // keep the coverage far away
+    // a card seen edge-on is a hard line: from the game camera the crossed cards drew a midrib on every spruce (a flat
+    // leaf). The lying crown cards are only for the view from above: from low down they are flat streaks and cost fill
+    vec3 _kn = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+    float _vaaka = step(0.9, abs(inverseTransformDirection(_kn, viewMatrix).y));
+    sampledDiffuseColor.a *= smoothstep(mix(0.1, 0.3, _vaaka), mix(0.32, 0.5, _vaaka), abs(dot(_kn, normalize(vViewPosition))));
+    // the alpha test, early: an empty texel need not run the colour work after this (elava.js adds noise there)
+    if (sampledDiffuseColor.a < 0.38) discard;
+  }
   diffuseColor *= sampledDiffuseColor;
 #endif`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  #ifdef DOUBLE_SIDED\n  normal *= faceDirection;\n  #endif');
   };
-  mat.customProgramCacheKey = () => 'kasvi-metsa';
+  mat.customProgramCacheKey = () => 'kasvi-metsa2';
   return { geot: [kuusi, lehti, manty], mat };
 }

@@ -129,6 +129,7 @@ export class Drooni {
     lampo.kytkenta = 1;
     const el = this.el = document.createElement('div');
     el.id = 'drooni'; el.innerHTML = HUD;
+    el.classList.toggle('bhot', lampo.musta);   // black-hot is a grey picture: the white symbology gets a darker edge
     document.body.appendChild(el);
     document.body.classList.add('droonissa');
     this._syote(el);
@@ -178,7 +179,7 @@ export class Drooni {
       if (k === 'Escape' || k === 'Slash') this.lopeta();
       else if (k === 'Digit1') this.ase = 0;
       else if (k === 'Digit2') this.ase = 1;
-      else if (k === 'KeyT') { this.X.lampo.musta = !this.X.lampo.musta; this.X.lampo.kytkenta = 0.3; }
+      else if (k === 'KeyT') { this.X.lampo.musta = !this.X.lampo.musta; this.X.lampo.kytkenta = 0.3; this.el?.classList.toggle('bhot', this.X.lampo.musta); }
       else if (k === 'KeyZ') this._zoomaa((this.zoom + 1) % ZOOMIT.length);
       else if (k === 'KeyF') this._lukitse();
       else if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) this.lukko = null;   // slewing by hand breaks the track
@@ -394,7 +395,7 @@ export class Drooni {
         while (q.matka > 0.6) {
           q.matka -= 0.6;
           const f = 1 - q.matka / Math.max(matka, 1e-3), x = lerp(ennen.x, q.p.x, f), y = lerp(ennen.y, q.p.y, f), z = lerp(ennen.z, q.p.z, f);
-          ef.savu.lisaa({ x, y, z, vy: 0.2, vastus: 1, elin: 2.4 + R() * 2, k0: 0.6, k1: 2, a: 0.4, hav: 0.2, c0: [0.86, 0.84, 0.8], c1: [0.6, 0.6, 0.6], tuuli: 0.5 });
+          ef.savu.lisaa({ x, y, z, vy: 0.2, vastus: 1, elin: 2.4 + R() * 2, k0: 0.6, k1: 1.2, a: 0.16, hav: 0.2, c0: [0.86, 0.84, 0.8], c1: [0.6, 0.6, 0.6], tuuli: 0.5 });   // a low-smoke motor: a faint thread
         }
         ef.tuli.lisaa({ x: q.p.x, y: q.p.y, z: q.p.z, elin: 0.05, k0: 1.5, a: 1, c0: [1, 0.86, 0.55] });
         const osuma = s > 0.4 ? P.kartta.osuma(ennen.x, ennen.y, ennen.z, q.p.x, q.p.y, q.p.z) : null;

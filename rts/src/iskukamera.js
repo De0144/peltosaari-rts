@@ -30,7 +30,8 @@ export function iskutehoste(X, laji, p, d, talo, vaihe) {
   }
   const iso = laji === 'isopommi', pommi = laji === 'pommi' || iso;
   const k = iso ? 2.4 : pommi ? 1 : 0.55;
-  ef.aallot.push({ x: p.x, y: p.y + 1, z: p.z, t: 0, kesto: iso ? 1.4 : 0.7, R: 34 * (iso ? 2.6 : k), voima: 1.4, siemen: R() * 30 });
+  // the shock's refraction: the big one's is wide, so it is kept gentler or the next houses seem to melt
+  ef.aallot.push({ x: p.x, y: p.y + 1, z: p.z, t: 0, kesto: iso ? 1.4 : 0.7, R: 34 * (iso ? 2.6 : k), voima: iso ? 0.8 : 1.4, siemen: R() * 30 });
   // thrown forward along the attack, back and up, and burning lumps in high arcs
   if (l > 0.05) S.kartio({ keskus, akseli: _v.set(ex, 0.55, ez), leveys: 0.42, n: Math.round(100 * k), v0: 14, v1: 38 + 8 * k, koko0: 0.08, koko1: 0.7, vari, vana: 0.12, kuuma: 0.15 });
   S.kartio({ keskus, akseli: _v.set(-ex * 0.25, 1, -ez * 0.25), leveys: iso ? 1.1 : 0.8, n: Math.round(70 * k), v0: 9, v1: 24 + 12 * k, koko0: 0.1, koko1: 0.8 * Math.sqrt(k) + 0.3, vari, vana: 0.08, kuuma: 0.06 });

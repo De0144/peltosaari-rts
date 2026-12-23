@@ -61,3 +61,7 @@ body.ohjuskamera #hud, body.droonissa #hud { display: none; }
    screen pixels and stay unscaled) */
 #drooni .dr-tieto, #drooni .dr-ala, #drooni .dr-dtg, #drooni .dr-gimbaali, #drooni .dr-tila, #drooni .dr-varoitus, #drooni .dr-pohjoinen, #drooni .dr-kulma { zoom: var(--uiz, 1); }
 #drooni kbd { color: #f7f7f5; border-color: rgba(247, 247, 245, .35); background: none; }
+/* black-hot (T): the picture is a light grey, so the white symbology needs a harder dark edge to stay legible */
+#drooni.bhot { text-shadow: 0 0 3px #000, 0 0 1.5px #000, 1px 1px 0 #000; }
+#drooni.bhot .dr-ase { background: rgba(0, 0, 0, .55); }
+#drooni.bhot .dr-ohje { color: #f7f7f5; background: rgba(0, 0, 0, .45); }

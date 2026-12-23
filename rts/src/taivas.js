@@ -1,5 +1,5 @@
 // Times of day (AAMU, PÄIVÄ, ILTA, YÖ) and the sky dome: gradient, sun / moon, drifting clouds, stars, and a hazy
-// treeline with distant blocks on the horizon (seen by the cinema director's low shots). Visual only.
+// treeline on the horizon (seen by the cinema director's low shots and when zoomed far out). Visual only.
 import * as THREE from 'three';
 
 // aurinko = [colour, intensity], suunta = towards the sun (or moon), taivas = hemisphere [sky, ground, intensity]
@@ -35,7 +35,7 @@ void main(){
   gl_Position.z = gl_Position.w * 0.99999;   // at the far plane: only uncovered pixels run the cloud noise
 }`;
 const FS = /* glsl */`
-uniform vec4 uKauko[3]; uniform vec3 uHorisontti, uZeniitti, uAurinko, uKehra, uPilviVari; uniform float uPilvet, uYo, uAika, uSalama; uniform vec2 uSalamaSuunta;
+uniform vec4 uKauko[3]; uniform vec3 uHorisontti, uZeniitti, uAurinko, uKehra, uPilviVari; uniform float uPilvet, uYo, uAika, uSalama, uKaato, uSiluetti; uniform vec2 uSalamaSuunta;
 varying vec3 vSuunta;
 float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float kohina(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -61,8 +61,10 @@ void main(){
   vec2 t = vec2(atan(d.z, d.x) * 190.0, asin(clamp(y, -1.0, 1.0)) * 190.0);
   float tahti = step(0.985, h2(floor(t))) * smoothstep(0.35, 0.0, length(fract(t) - 0.5));
   col += vec3(0.8, 0.85, 1.0) * tahti * uYo * (1.0 - pilvi) * smoothstep(0.03, 0.2, y) * (0.6 + 0.4 * sin(uAika * 3.0 + h2(floor(t)) * 40.0));
-  // horizon: forest with spruce tips, here and there a block of flats
   float a = atan(d.z, d.x);
+  // the horizon drops with the camera height (uKaato): the treeline stands where the 3D ground ends in the haze. At
+  // eye height it is the true horizon; from 75 m up a treeline drawn at y = 0 floated over a pale band of fog
+  float ys = y + uKaato;
   // distant strikes: a fire glow behind the forest and on the cloud bellies; a column of smoke and dust stands a while
   for (int i = 0; i < 3; i++) {
     vec4 k = uKauko[i];   // azimuth, age (s), strength, seed
@@ -70,28 +72,26 @@ void main(){
     float da = atan(sin(a - k.x), cos(a - k.x));
     float palaa = (exp(-k.y * 2.6) + 0.35 * exp(-abs(k.y - 0.5) * 9.0)) * k.z;
     float koho = sqrt(k.y / 14.0);
-    float h = y / (0.03 + 0.1 * koho * k.z + 0.02);
+    float h = ys / (0.03 + 0.1 * koho * k.z + 0.02);
     float r = (0.022 + 0.05 * koho) * (0.55 + h * 0.75) * (0.6 + 0.5 * k.z);
-    float ryppy = kohina(vec2(da * 90.0 + k.w, y * 120.0 - k.y * 0.8)) * 0.65 + kohina(vec2(da * 230.0, y * 300.0 - k.y * 1.7 + k.w)) * 0.35;
+    float ryppy = kohina(vec2(da * 90.0 + k.w, ys * 120.0 - k.y * 0.8)) * 0.65 + kohina(vec2(da * 230.0, ys * 300.0 - k.y * 1.7 + k.w)) * 0.35;
     float patsas = smoothstep(r, r * 0.35, abs(da - h * 0.014) + (ryppy - 0.5) * r * 1.1) * smoothstep(1.25, 0.75, h + (ryppy - 0.5) * 0.45)
-      * min(1.0, k.y * 1.4) * (1.0 - smoothstep(9.0, 16.0, k.y)) * step(0.0, y);
+      * min(1.0, k.y * 1.4) * (1.0 - smoothstep(9.0, 16.0, k.y)) * step(0.0, ys);
     vec3 savu = mix(vec3(0.16, 0.13, 0.11), vec3(0.36, 0.31, 0.26), ryppy) * mix(1.0, 0.18, uYo);
     col = mix(col, savu + vec3(1.0, 0.36, 0.08) * palaa * (1.0 - h) * 0.9, patsas * 0.88);
-    float hehku = exp(-da * da * 16.0) * exp(-max(y, 0.0) * 13.0);
+    float hehku = exp(-da * da * 16.0) * exp(-max(ys, 0.0) * 13.0);
     float pilvissa = exp(-da * da * 5.0) * pilvi * smoothstep(0.0, 0.05, y) * exp(-max(y, 0.0) * 4.0);
     col += (vec3(1.5, 0.62, 0.18) * hehku + vec3(0.9, 0.42, 0.2) * pilvissa) * palaa * mix(0.4, 1.5, uYo);
   }
-  float puut = 0.012 + 0.012 * kohina(vec2(a * 23.0, 1.0)) + 0.006 * kohina(vec2(a * 260.0, 2.0)) + 0.004 * kohina(vec2(a * 620.0, 3.0));
-  float lohko = floor(a * 55.0);
-  float talo = step(0.83, h2(vec2(lohko, 5.0))) * step(0.12, fract(a * 55.0)) * step(fract(a * 55.0), 0.8);
-  float korkeus = max(puut, talo * (0.024 + 0.02 * h2(vec2(lohko, 9.0))));
-  if (y < korkeus) {
-    vec3 siluetti = mix(uHorisontti * 0.42, uHorisontti, smoothstep(korkeus * 0.2, -0.02, y));
-    vec2 ikk = vec2(a * 2200.0, y * 700.0);
-    float valo = talo * step(puut, y) * step(0.86, h2(floor(ikk))) * step(0.35, fract(ikk.x)) * step(0.4, fract(ikk.y));
-    col = siluetti + vec3(1.0, 0.65, 0.3) * valo * uYo * 0.8;
+  // horizon: a low treeline with spruce tips, a few kilometres away, so always paler than the 3D forest in front of it
+  // (uSiluetti follows the haze). No blocks of flats: from up high they stood over Riihimäki like a Manhattan skyline
+  float korkeus = 0.009 + 0.009 * kohina(vec2(a * 23.0, 1.0)) + 0.005 * kohina(vec2(a * 260.0, 2.0)) + 0.003 * kohina(vec2(a * 620.0, 3.0));
+  if (ys < korkeus) {
+    col = mix(uHorisontti * (1.0 - uSiluetti), uHorisontti, smoothstep(korkeus * 0.2, -0.02, ys));
+    float valo = step(0.985, h2(vec2(floor(a * 900.0), 3.0))) * step(-0.003, ys) * step(ys, korkeus * 0.3);   // a far light here and there at night
+    col += vec3(1.0, 0.65, 0.3) * valo * uYo * 0.6;
   }
-  if (y < 0.0) col = mix(col, uHorisontti, smoothstep(0.0, -0.015, y));
+  if (ys < 0.0) col = mix(col, uHorisontti, smoothstep(0.0, -0.015, ys));
   if (uSalama > 0.0) {   // lightning: the clouds light up around the strike
     vec2 d2 = normalize(d.xz + 1e-5);
     float kohti = pow(max(dot(d2, uSalamaSuunta), 0.0), 3.0);
@@ -109,10 +109,10 @@ export class Taivas {
     const u = {
       uSade: { value: 700 }, uHorisontti: { value: new THREE.Color() }, uZeniitti: { value: new THREE.Color() }, uAurinko: { value: new THREE.Vector3(0, 1, 0) },
       uKehra: { value: new THREE.Color() }, uPilviVari: { value: new THREE.Color() }, uPilvet: { value: 0.4 }, uYo: { value: 0 }, uAika: { value: 0 },
-      uSalama: { value: 0 }, uSalamaSuunta: { value: new THREE.Vector2(1, 0) },
+      uSalama: { value: 0 }, uSalamaSuunta: { value: new THREE.Vector2(1, 0) }, uKaato: { value: 0 }, uSiluetti: { value: 0.3 },
       uKauko: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
     };
-    this.u = u;
+    this.u = u; this.scene = scene;
     this.kupu = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: u, side: THREE.BackSide, depthWrite: false }));
     this.kupu.frustumCulled = false; this.kupu.renderOrder = 100;   // after the other opaques
     scene.add(this.kupu);
@@ -193,5 +193,10 @@ export class Taivas {
     this.katse = Math.atan2(-e[10], -e[8]);   // azimuth the camera looks towards
     for (const k of this.u.uKauko.value) if (k.z > 0) { k.y += dt; if (k.y > 16) k.z = 0; }
     this.u.uSade.value = Math.min(kamera.far * 0.6, 900);
+    // the treeline at the far end of the ground; its haze from the fog density of the last frame (main.js sets it by
+    // zoom): about 18 % darker than the fog in low shots, 45 % when zoomed far out
+    this.u.uKaato.value = Math.max(0, kamera.position.y) / (0.9 * kamera.far);
+    const tih = this.scene.fog?.density ?? 0.0019;
+    this.u.uSiluetti.value = THREE.MathUtils.clamp(0.75 * Math.exp(-((tih * 1400) ** 2)), 0.18, 0.45);
   }
 }

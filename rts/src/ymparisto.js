@@ -14,11 +14,15 @@ const RUUTU = 480;                                          // tree instances ar
 const arvo = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };   // stable hash
 
 // ------------------------------------------------------------------------------------------------ colours from the map
+/** Colours of the map's ground materials, and for grass, asphalt and gravel their textures with the mean texture colour
+ *  (linear, from a 64 x 64 reduction: a 1 x 1 drawImage only samples the middle) -> v.lahi = { nurmi: {map, ka}, ... }. */
 function karttaVarit(kartta) {
-  const v = { nurmi: '#5d6b45', asfaltti: '#4a4a4d', metsa: '#3d4a30', sora: '#7c766b', vesi: '#2f4650', kiveys: '#8a837a' };
+  const v = { nurmi: '#5d6b45', asfaltti: '#4a4a4d', metsa: '#3d4a30', sora: '#7c766b', vesi: '#2f4650', kiveys: '#8a837a', lahi: {} };
   const lahde = { nurmi: /Nurmi/, asfaltti: /Asfaltti/, metsa: /Metsa/, sora: /Sora/, vesi: /Vesi/ };
   const c = document.createElement('canvas'); c.width = c.height = 1;
   const g = c.getContext('2d', { willReadFrequently: true });
+  const c16 = document.createElement('canvas'); c16.width = c16.height = 64;
+  const g16 = c16.getContext('2d', { willReadFrequently: true }), lin = new THREE.Color();
   for (const [avain, re] of Object.entries(lahde)) {
     let mat = null;
     for (const m of kartta.maaMeshit) {
@@ -31,10 +35,90 @@ function karttaVarit(kartta) {
       g.drawImage(mat.map.image, 0, 0, 1, 1);
       const p = g.getImageData(0, 0, 1, 1).data;
       col.multiply(new THREE.Color().setRGB(p[0] / 255, p[1] / 255, p[2] / 255, THREE.SRGBColorSpace));
+      if (/nurmi|asfaltti|sora/.test(avain)) {
+        g16.clearRect(0, 0, 64, 64); g16.drawImage(mat.map.image, 0, 0, 64, 64);
+        const q = g16.getImageData(0, 0, 64, 64).data, ka = new THREE.Color(0, 0, 0);
+        for (let i = 0; i < q.length; i += 4) ka.add(lin.setRGB(q[i] / 255, q[i + 1] / 255, q[i + 2] / 255, THREE.SRGBColorSpace));
+        ka.multiplyScalar(1 / 4096);
+        if (Math.min(ka.r, ka.g, ka.b) > 0.002) v.lahi[avain] = { map: mat.map, ka };
+      }
     }
     v[avain] = '#' + col.getHexString(THREE.SRGBColorSpace);
   }
   return v;
+}
+
+/**
+ * The painted ground outside the map gets the map's own look: up close the grass, asphalt and gravel textures of the map
+ * (divided by their mean colour, so the painted tone stays), further out the dry patches and darker clumps of the map's
+ * lawns and oil stains and patches on paved ground (from kartta.js, MAA_GLSL): at the game camera's 170 m the 2-3 m
+ * textures are flat in their mipmaps. Green, dark grey or other is read from the painted colour itself. The rain darkens
+ * the material colour (saa.js), which this multiplies.
+ */
+/** Four channels of tileable value noise (16 cells across, 8 px a cell): texture fetches instead of hashing in the shader. */
+function kohinaKuva() {
+  const N = 128, S = 16, d = new Uint8Array(N * N * 4), solut = Array.from({ length: S * S * 4 }, (_, i) => arvo(i + 7.7));
+  const h = (i, j, c) => solut[((i % S) * S + (j % S)) * 4 + c];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const fx = x / N * S, fy = y / N * S, ix = Math.floor(fx), iy = Math.floor(fy);
+    let u = fx - ix, w = fy - iy; u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w);
+    for (let c = 0; c < 4; c++) {
+      const a = h(ix, iy, c), b = h(ix + 1, iy, c), e = h(ix, iy + 1, c), f = h(ix + 1, iy + 1, c);
+      d[(y * N + x) * 4 + c] = Math.round(255 * ((a + (b - a) * u) * (1 - w) + (e + (f - e) * u) * w));
+    }
+  }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+function maanTarkkuus(mat, lahi) {
+  const valkoinen = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); valkoinen.needsUpdate = true;
+  const koh = { value: kohinaKuva() };
+  const osa = (n) => ({ map: { value: lahi[n]?.map ?? valkoinen }, ka: { value: lahi[n]?.ka ?? new THREE.Color(1, 1, 1) } });
+  const n = osa('nurmi'), a = osa('asfaltti'), so = osa('sora');
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uYNurmi: n.map, uYNurmiKa: n.ka, uYAsf: a.map, uYAsfKa: a.ka, uYSora: so.map, uYSoraKa: so.ka, uYKoh: koh });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vYmp;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vYmp = (modelMatrix * vec4(transformed, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vYmp;
+uniform sampler2D uYNurmi, uYAsf, uYSora, uYKoh; uniform vec3 uYNurmiKa, uYAsfKa, uYSoraKa;
+float yhash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }   // no sine: cheaper`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    // the canvas is 0.78 m a pixel and blurs when magnified: unsharp mask against its next mip level, so road and field
+    // edges stay crisp. Only big steps (an edge, not the canvas grain, which would show the pixel grid) and only where
+    // the canvas is magnified (further out the mipmaps are the right answer)
+    {
+      vec3 _kb = textureLod(map, vMapUv, 1.0).rgb * diffuse, _d = diffuseColor.rgb - _kb;
+      float _reuna = smoothstep(0.16, 0.32, length(_d) / max(length(_kb), 0.01));
+      float _suur = 1.0 - smoothstep(0.35, 0.9, fwidth(vMapUv.x) * ${PX.toFixed(1)});
+      diffuseColor.rgb = max(diffuseColor.rgb + _d * 1.1 * _reuna * _suur, 0.0);
+    }
+    vec3 c = diffuseColor.rgb;
+    vec2 q = vYmp;
+    float vih = smoothstep(0.012, 0.035, c.g - 0.5 * (c.r + c.b));     // painted green (lawn, forest, field) vs grey
+    float tumma = smoothstep(0.11, 0.06, dot(c, vec3(0.2126, 0.7152, 0.0722)));   // dark grey = asphalt, lighter = gravel
+    float pxm = fwidth(q.x) + fwidth(q.y);   // metres per pixel
+    float lahella = 1.0 - smoothstep(0.04, 0.15, pxm);   // the textures only up close: at the game camera they are flat in their mipmaps
+    if (lahella > 0.0) {
+      vec3 harmaa = mix(texture2D(uYSora, q * 0.5).rgb / uYSoraKa, texture2D(uYAsf, q * 0.5).rgb / uYAsfKa, tumma);
+      diffuseColor.rgb *= mix(vec3(1.0), mix(harmaa, texture2D(uYNurmi, q / 3.0).rgb / uYNurmiKa, vih), lahella);
+    }
+    // noise (value noise in a texture, cells of 1 / scale metres): dry patches 0.06, clumps, stains and mottling 0.37,
+    // grass blades / asphalt grain 8 (a pixel at the game camera; the mipmaps fade it further out, no shimmer)
+    vec4 k1 = texture2D(uYKoh, q * (0.06 / 16.0) + 0.31), k2 = texture2D(uYKoh, q * (0.37 / 16.0) + 0.19), k4 = texture2D(uYKoh, q * (8.0 / 16.0) + 0.07);
+    // small mottling and grass blades / asphalt grain as on the map (mean 1): the canvas alone is smooth at 0.78 m a pixel
+    diffuseColor.rgb *= (0.9 + 0.15 * k2.a) / 0.975 * (1.0 + (mix(k4.b, k4.g, vih) - 0.5) * mix(0.3 * tumma, 0.6, vih));
+    float kuiva = smoothstep(0.42, 0.8, k1.r);
+    vec3 nurmiK = mix(vec3(1.0), vec3(1.3, 1.13, 0.6), kuiva * 0.5) * (1.0 - 0.17 * smoothstep(0.48, 0.74, k2.g));
+    float harmaaK = (1.0 - 0.3 * smoothstep(0.78, 0.95, k2.b)) * (1.0 - 0.12 * step(0.86, yhash(floor(q / 3.0) + 0.5)));
+    diffuseColor.rgb *= mix(vec3(harmaaK), nurmiK, vih) * 1.03;   // about 1 on average
+  }`);
+  };
+  mat.customProgramCacheKey = () => 'ymp-maa';
 }
 const savy = (hex, k) => { const c = new THREE.Color(hex); c.multiplyScalar(k); return '#' + c.getHexString(); };
 
@@ -130,10 +214,46 @@ function maalaaMaa(d, v) {
   return c;
 }
 
+/**
+ * The painted ground as a mesh in world coordinates: the area rectangle with the district cut out (inset by 4 m, so
+ * the seam stays under the map's own ground). Under the map it was shaded for nothing, and its shader is no longer cheap.
+ */
+function maanGeometria(raja) {
+  let r = raja.slice();
+  if (r.length > 1 && r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1]) r.pop();
+  let ala = 0;
+  for (let i = 0; i < r.length; i++) { const a = r[i], b = r[(i + 1) % r.length]; ala += a[0] * b[1] - b[0] * a[1]; }
+  const sisaan = (ex, ez) => (ala > 0 ? [-ez, ex] : [ez, -ex]);
+  const reika = r.map((q, i) => {
+    const p = r[(i + r.length - 1) % r.length], n = r[(i + 1) % r.length];
+    const l1 = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, l2 = Math.hypot(n[0] - q[0], n[1] - q[1]) || 1;
+    const n1 = sisaan((q[0] - p[0]) / l1, (q[1] - p[1]) / l1), n2 = sisaan((n[0] - q[0]) / l2, (n[1] - q[1]) / l2);
+    const mx = n1[0] + n2[0], mz = n1[1] + n2[1], ml = Math.hypot(mx, mz) || 1, k = 4 / Math.max(0.4, (mx * n1[0] + mz * n1[1]) / ml);
+    return new THREE.Vector2(q[0] + mx / ml * k, q[1] + mz / ml * k);
+  });
+  const ulko = [[ALUE.x0, ALUE.z0], [ALUE.x1, ALUE.z0], [ALUE.x1, ALUE.z1], [ALUE.x0, ALUE.z1]].map(([x, z]) => new THREE.Vector2(x, z));
+  const kolmiot = THREE.ShapeUtils.triangulateShape(ulko, [reika]), kaikki = [...ulko, ...reika];
+  const pos = [], uv = [], nor = [];
+  for (const t of kolmiot) {
+    const [a, b, c] = t.map((i) => kaikki[i]);
+    const ylos = (b.y - a.y) * (c.x - a.x) - (b.x - a.x) * (c.y - a.y) > 0;
+    for (const q of ylos ? [a, b, c] : [a, c, b]) {
+      pos.push(q.x, 0, q.y); nor.push(0, 1, 0);
+      uv.push((q.x - ALUE.x0) / (ALUE.x1 - ALUE.x0), 1 - (q.y - ALUE.z0) / (ALUE.z1 - ALUE.z0));
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.computeBoundingSphere();
+  return g;
+}
+
 // ---------------------------------------------------------------------------------------------------------- buildings
 const SEINAT = {
-  kerros: ['#b6a68c', '#c3bcae', '#9d9488', '#8c5445', '#a8977b', '#cfc9bb'],
-  pien: ['#7e3428', '#b89552', '#cfc7b4', '#6d7b72', '#8d6a4c', '#a44b34'],
+  kerros: ['#b6a68c', '#c3bcae', '#9d9488', '#87594b', '#a8977b', '#cfc9bb'],
+  pien: ['#7b4034', '#ad9870', '#cfc7b4', '#6d7b72', '#8d6a4c', '#8e4f3f'],
   halli: ['#7e868c', '#9a9a95', '#6f7d86', '#8e877c'],
 };
 const KATOT = ['#38393c', '#44403d', '#2f3235', '#5a3129', '#3d4640'];
@@ -152,17 +272,18 @@ function talojenGeometria(talot) {
     const paletti = iso ? SEINAT.halli : pieni ? SEINAT.pien : SEINAT.kerros;
     const seina = new THREE.Color(t.t === 'train_station' ? '#c9a45c' : paletti[Math.floor(arvo(k) * paletti.length)]);
     const katto = new THREE.Color(KATOT[Math.floor(arvo(k + 31) * KATOT.length)]);
-    const h = t.h, ikkunat = /garage|shed|carport|roof|hut|industrial|warehouse/.test(t.t) ? 0 : 1 + arvo(k + 5);
-    let u = arvo(k + 9) * 3;
+    const h = t.h, ikkunat = !/garage|shed|carport|roof|hut|industrial|warehouse/.test(t.t);
     for (let i = 0; i < p.length; i++) {
       const a = p[i], b = p[(i + 1) % p.length];
       const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz);
       if (l < 0.3) continue;
       const n = [dz / l, 0, -dx / l];
       vari.copy(seina).multiplyScalar(0.94 + arvo(k * 13 + i) * 0.1);
-      const q = [[a[0], 0, a[1], 0, 0], [b[0], 0, b[1], l, 0], [b[0], h, b[1], l, h], [a[0], h, a[1], 0, h]];
-      for (const j of [0, 2, 1, 0, 3, 2]) lisaa([q[j][0], q[j][1], q[j][2]], n, vari, [u + q[j][3], q[j][4], ikkunat]);
-      u += l;
+      // aIkk: x = window bays along this wall (whole bays of about 3.3 m, so no half windows at the corners), y = height,
+      // z = seed of the wall's windows (1..2), 0.01 = a wall without windows (still gets the plinth), 0 = roof
+      const lkm = ikkunat && l >= 2.6 ? Math.max(1, Math.round(l / 3.3)) : 0, siemen = lkm ? 1 + ((arvo(k + 5) + i * 0.37) % 1) : 0.01;
+      const q = [[a[0], 0, a[1], 0, 0], [b[0], 0, b[1], lkm, 0], [b[0], h, b[1], lkm, h], [a[0], h, a[1], 0, h]];
+      for (const j of [0, 2, 1, 0, 3, 2]) lisaa([q[j][0], q[j][1], q[j][2]], n, vari, [q[j][3], q[j][4], siemen]);
     }
     if (pieni && p.length === 4) {   // gable roof, ridge along the longer side
       const l01 = Math.hypot(p[1][0] - p[0][0], p[1][1] - p[0][1]), l12 = Math.hypot(p[2][0] - p[1][0], p[2][1] - p[1][1]);
@@ -207,7 +328,8 @@ function laatikko(lisaa, x, y, z, w, h, d, c) {
   for (let i = 0; i < p.count; i++) lisaa([p.getX(i) + x, p.getY(i) + y + h / 2, p.getZ(i) + z], [n.getX(i), n.getY(i), n.getZ(i)], c, [0, 0, 0]);
 }
 
-/** Procedural window grid on the walls; some of them lit at night. */
+/** Procedural windows on the walls (whole bays per wall, light frame, glass that takes the sky's tone by day), a darker
+ *  plinth; some windows lit at night. */
 function taloMateriaali(uYo) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
   m.onBeforeCompile = (sh) => {
@@ -217,15 +339,17 @@ function taloMateriaali(uYo) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vIkk; uniform float uYo; float vValo = 0.0;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+  if (vIkk.z > 0.005 && vIkk.y < 0.55) diffuseColor.rgb *= 0.62;   // plinth
   if (vIkk.z > 0.5) {
-    vec2 q = vec2(vIkk.x / 3.0, (vIkk.y - 0.5) / 2.85);
+    vec2 q = vec2(vIkk.x, (vIkk.y - 0.5) / 2.85);
     vec2 f = fract(q), w = fwidth(q);
-    float a = smoothstep(0.22 - w.x, 0.22 + w.x, f.x) * (1.0 - smoothstep(0.72 - w.x, 0.72 + w.x, f.x))
-            * smoothstep(0.3 - w.y, 0.3 + w.y, f.y) * (1.0 - smoothstep(0.8 - w.y, 0.8 + w.y, f.y));
-    a = mix(a, 0.25, smoothstep(0.35, 0.8, max(w.x, w.y))) * step(0.0, q.y);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.06, 0.08), a);
+    #define IKK_LAATIKKO(x0, x1, y0, y1) (smoothstep(x0 - w.x, x0 + w.x, f.x) * (1.0 - smoothstep(x1 - w.x, x1 + w.x, f.x)) * smoothstep(y0 - w.y, y0 + w.y, f.y) * (1.0 - smoothstep(y1 - w.y, y1 + w.y, f.y)))
+    float kauko = smoothstep(0.35, 0.8, max(w.x, w.y)), ala = step(0.0, q.y);
+    float ikk = mix(IKK_LAATIKKO(0.3, 0.7, 0.3, 0.76), 0.184, kauko) * ala, lasi = mix(IKK_LAATIKKO(0.33, 0.67, 0.33, 0.73), 0.136, kauko) * ala;
     float h = fract(sin(dot(floor(q) + floor(vIkk.z * 91.0), vec2(12.9898, 78.233))) * 43758.5453);
-    vValo = a * step(0.8, h) * (0.5 + fract(h * 17.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.6, 0.56), (ikk - lasi) * 0.85);   // frame
+    diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05, 0.06, 0.075), vec3(0.30, 0.34, 0.39), (0.25 + 0.4 * fract(h * 7.0)) * (1.0 - uYo)), lasi);
+    vValo = lasi * step(0.8, h) * (0.5 + fract(h * 17.0));
   }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   totalEmissiveRadiance += vec3(1.0, 0.62, 0.28) * vValo * uYo * 1.5;`);
@@ -501,8 +625,9 @@ export class Ymparisto {
     laaja.rotation.x = -Math.PI / 2; laaja.position.y = -0.6;
     const tex = new THREE.CanvasTexture(maalaaMaa(d, v));
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const maa = new THREE.Mesh(new THREE.PlaneGeometry(ALUE.x1 - ALUE.x0, ALUE.z1 - ALUE.z0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
-    maa.rotation.x = -Math.PI / 2; maa.position.set((ALUE.x0 + ALUE.x1) / 2, -0.1, (ALUE.z0 + ALUE.z1) / 2);
+    const maa = new THREE.Mesh(maanGeometria(d.raja), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+    maanTarkkuus(maa.material, v.lahi);
+    maa.position.y = -0.1;
     maa.receiveShadow = true;
     ryhma.add(laaja, maa);
     this.maaMat = maa.material;

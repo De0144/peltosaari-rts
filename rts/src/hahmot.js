@@ -107,6 +107,15 @@ const HAAMU = [[0.007, 0.03, 0.048], [0.055, 0.009, 0.006]];
 const PAIKKA = ['vartalo', 'paa', 'reisi', 'saari', 'olka', 'kyynar'];
 
 const _v = new V.Vector3(), _w = new V.Vector3(), _u = new V.Vector3(), _pole = new V.Vector3(), _ALAS = new V.Vector3(0, -1, 0);
+const _pa = new V.Vector3(), _pb = new V.Vector3(), _sa = new V.Vector3(), _sb = new V.Vector3(), _qa = new V.Quaternion(), _qb = new V.Quaternion();
+const aseta = (p, x, y, z) => { p[0] = x; p[1] = y; p[2] = z; };
+/** Hip height that keeps the lower foot on the ground for legs [[thigh, knee, spread], ...]. */
+const lonkka = (j) => Math.max(REISI * Math.cos(j[0][0]) + SAARI * Math.cos(j[0][0] - j[0][1]), REISI * Math.cos(j[1][0]) + SAARI * Math.cos(j[1][0] - j[1][1]));
+/** Swings a hand target p round its shoulder (sv -1 / 1, at hipY + 0.5) in the body's plane; d > 0 raises the arm. */
+function nosta(p, sv, d, hipY) {
+  const a = sv * d, ox = sv * 0.2, oy = hipY + 0.5, x = p[0] - ox, y = p[1] - oy, c = Math.cos(a), sn = Math.sin(a);
+  p[0] = ox + x * c - y * sn; p[1] = oy + x * sn + y * c;
+}
 /** Two-bone IK in the man's local frame: shoulder S, hand target T -> elbow E (pole: down and outwards). */
 function kyynarpaa(E, S, T, a, b, sivu) {
   _u.subVectors(T, S); let d = _u.length();
@@ -175,6 +184,8 @@ export class SotilasPiirto {
     this._J = new V.Matrix4(); this._B = new V.Matrix4(); this._W = new V.Matrix4(); this._L = new V.Matrix4(); this._T = new V.Matrix4(); this._K = new V.Matrix4();
     this._S = [new V.Vector3(), new V.Vector3()]; this._H = [new V.Vector3(), new V.Vector3()]; this._E = new V.Vector3();
     this._ruudukko = new Map(); this._kello = performance.now();
+    this._J0 = new V.Matrix4(); this._Lr = new V.Matrix4(); this._Wa = new V.Matrix4();   // the dead: frame before the fall, low-ready rifle, falling rifle
+    this._F = [[0, 0, 0], [0, 0, 0]]; this._G = [[0, 0, 0], [0, 0, 0]]; this._kadet = [[0, 0, 0], [0, 0, 0]];
     this.keilat = new Keilat(scene);   // weapon lights at night
   }
 
@@ -196,7 +207,7 @@ export class SotilasPiirto {
     const R = 0.62, g = this._ruudukko; g.clear();
     const avain = (x, z) => (Math.floor(x) + 4096) * 8192 + Math.floor(z) + 4096;
     for (const s of sotilaat) {
-      if (s.tila === 'kuollut' || s.talo) { s._ox = s._oz = 0; continue; }
+      if (s.tila === 'kuollut' || s.talo) { if (s.talo || s._ox === undefined) s._ox = s._oz = 0; continue; }   // the dead keep theirs: no jump as he falls
       if (s._ox === undefined) { s._ox = 0; s._oz = 0; }
       const k = avain(s.x, s.z); let l = g.get(k); if (!l) g.set(k, (l = [])); l.push(s);
     }
@@ -225,7 +236,7 @@ export class SotilasPiirto {
     const nyt = performance.now(), dt = Math.min(0.1, (nyt - this._kello) / 1000); this._kello = nyt;
     this._hajauta(sotilaat, dt);
     let n = 0, nr = 0, nk = 0, ny = 0, np = 0, nkk = 0;
-    const yo = !!window.PELTOSAARI?.peli?.yo;
+    const yo = !!window.PELTOSAARI?.peli?.yo, ef = window.PELTOSAARI?.ef;
     const c = this._c, J = this._J, B = this._B, W = this._W, K = this._K, S = this._S, H = this._H, E = this._E;
     // the living first, corpses after: corpses pile up in the list over a long game and must never push
     // newly bought soldiers past the instance limit (they would become invisible)
@@ -235,6 +246,17 @@ export class SotilasPiirto {
       const p = s.puoli, kuollut = s.tila === 'kuollut', kaatunut = s.tila === 'kaatunut';
       this._np0 = np; this._nkk0 = nkk;
       const ox = s._ox || 0, oz = s._oz || 0;
+      // a pool of blood spreads under the body: the dead's over ~5 s, the wounded's slowly (every 6 s) until he is
+      // patched up; at most 6 decals a body (the 1 600-decal ring keeps the old blood); game time, so not while paused
+      if ((kuollut || kaatunut) && !s.lento && ef?.veri) {
+        const nl = s._lamm || 0;
+        const tavoite = kuollut ? Math.min(6, Math.floor((aika - s.kuoli) * 1.2) + 1) : s.vuotoSeis ? 0 : Math.min(4, Math.floor((aika - (s._maahan ?? aika)) / 6) + 1);
+        if (nl < tavoite) {
+          const h = (((s.id * 31 + nl) * 2654435761) >>> 0) / 4294967296;
+          ef.veri.lisaa(s.x + ox + (h - 0.5) * 0.5, s.z + oz + ((h * 7.31) % 1 - 0.5) * 0.5, 0.6 + nl * 0.2, ((h * 13.17) % 1) * 6.28, (s.y || 0) + 0.045);
+          s._lamm = nl + 1;
+        }
+      }
       // special jobs (17./18.12. käsky 2): dragging a wounded buddy, first aid / medic kneeling over him, mortar
       const toimii = s.tila === 'ok' && s.asento !== 'maassa';
       const potilas = s.raahattava || (s.r?.laakari ? s.hoidettava : null);
@@ -250,11 +272,14 @@ export class SotilasPiirto {
       let hipY, hipZ = 0, nojaa = 0, kierto = 0, kalt = 0, paaX = 0, paaY = 0, paaZ = 0;
       const jalka = [[0, 0, 0.04], [0, 0, 0.04]];   // [thigh forward angle, knee bend, sideways spread]
       let aseX = 0.11, aseY = 0, aseZ = 0.3, aseRx = 0, aseRy = 0, aseRz = 0, aseKasissa = true, aseMaassa = false;
+      let pudotus = -1, maaX = 0, maaZ = 0, maaY = 0;   // weapon falling out of the hands (0..1); where it lies (frame _J0)
       let kadet = null;   // free hand targets [[x,y,z],[x,y,z]] (not on the weapon)
       const makaa = kuollut || kaatunut || s.asento === 'maassa';
-      if (s.tila === 'ok') s._tapa = undefined;
+      if (s.tila === 'ok') { s._tapa = undefined; s._lamm = 0; }
       if (makaa && !(s.asento === 'maassa' && s.tila === 'ok')) {
-        // ---- down: wounded on his back, or dead in one of three slack poses; the fall tips the whole body over
+        // ---- down: wounded on his back, or dead in one of five slack poses. The fall: the knees give and the body
+        // slumps, then it tips over pivoting at the feet; the rifle stays in his hands until it slips out at k 0.45
+        // and drops beside him, and only then do the arms flop out (no hands-up moment)
         // how he falls is decided once, when he goes down: away from whoever hit him (shot from the front -> on his
         // back, from behind -> on his face, from the side -> on the side away from it); wounded men lie on the back
         if (s._tapa === undefined) {
@@ -272,23 +297,72 @@ export class SotilasPiirto {
         const putoaa = aika - (s._maahan ?? -9);
         let k = 1;
         if (putoaa >= 0 && putoaa < 0.55 && !s.lento) k = Math.min(1, (putoaa / 0.55) ** 2);
-        const kk = Math.min(1, k * 1.6);   // limbs go slack a little before the body lands
-        hipY = 0.92 - 0.1 * kk;
+        const ll = Math.min(1, k * 1.6);   // limbs go slack a little before the body lands
+        // each dead man's own variety from his id (no RNG calls): mirror image, pose, arm angles, twist, heading
+        const h1 = ((s.id * 2654435761) >>> 0) / 4294967296, h2 = (h1 * 7.31) % 1, h3 = (h1 * 13.17) % 1, h4 = (h1 * 23.9) % 1, h5 = (h1 * 41.3) % 1;
+        const peili = kuollut && (s.id & 1) === 1;
+        let va = -1;   // dead on the back: 0 arms flung out, 1 hand on the chest, 2 arms by the sides
         if (tapa === 0) {          // face down, one arm up by the head, head turned to the side
-          jalka[0][0] = -0.04; jalka[0][2] = 0.08; jalka[1][0] = -0.08 * kk; jalka[1][1] = 0.35 * kk; jalka[1][2] = 0.3 * kk;
-          kadet = [[-0.3 - 0.1 * kk, 0.95 + 0.1 * (1 - kk), 0.12], [0.4 + 0.15 * kk, 1.25 + 0.75 * kk, 0.1]];
-          paaY = 1.25 * kk; paaX = -0.2 * kk;
-        } else if (tapa === 1) {   // on the back, arms out, one knee up
-          const vaantelee = kaatunut ? Math.sin(aika * 2.2 + s.vaihe) : 0;
-          jalka[0][0] = 0.05; jalka[0][2] = 0.18 * kk; jalka[1][0] = (0.65 + 0.2 * vaantelee) * kk; jalka[1][1] = (1.15 + 0.25 * vaantelee) * kk; jalka[1][2] = 0.1;
-          kadet = kaatunut ? [[-0.72, 1.3, -0.1], [0.05 + 0.04 * vaantelee, 1.28, 0.22]] : [[-0.72 * kk - 0.25, 1.3, -0.1], [0.75 * kk + 0.25, 1.4, -0.1]];
-          paaY = (kaatunut ? 0.4 * vaantelee : 0.7) * kk; paaX = kaatunut ? -0.3 : 0.1;
+          jalka[0][0] = -0.04; jalka[0][2] = 0.08; jalka[1][0] = -0.08 * ll; jalka[1][1] = 0.35 * ll; jalka[1][2] = 0.3 * ll;
+          paaY = 1.25 * ll; paaX = -0.2 * ll;
+        } else if (kaatunut) {     // wounded on the back, writhing, one hand on the wound
+          const vaantelee = Math.sin(aika * 2.2 + s.vaihe);
+          jalka[0][0] = 0.05; jalka[0][2] = 0.18 * ll; jalka[1][0] = (0.65 + 0.2 * vaantelee) * ll; jalka[1][1] = (1.15 + 0.25 * vaantelee) * ll; jalka[1][2] = 0.1;
+          paaY = 0.4 * vaantelee * ll; paaX = -0.3;
+        } else if (tapa === 1) {   // dead on the back
+          va = h1 < 0.34 ? 0 : h1 < 0.67 ? 1 : 2;
+          if (va === 0) { jalka[0][0] = 0.05; jalka[0][2] = 0.18 * ll; jalka[1][0] = 0.65 * ll; jalka[1][1] = 1.15 * ll; jalka[1][2] = 0.1; paaY = 0.7 * ll; paaX = 0.1; }   // one knee up
+          else if (va === 1) { for (const j of jalka) { j[0] = 0.03; j[1] = 0.06 * ll; j[2] = 0.14 * ll; } paaY = (h4 - 0.5) * 1.2 * ll; paaX = 0.15; }   // legs straight, apart
+          else { jalka[0][0] = 0.02; jalka[0][2] = -0.02; jalka[1][0] = 0.04; jalka[1][1] = 0.1 * ll; jalka[1][2] = -0.16 * ll; paaY = (h4 < 0.5 ? -0.9 : 0.9) * ll; paaX = 0.05; }   // ankles crossed, head turned away
         } else {                   // on the side, curled
-          nojaa = 0.25 * kk; jalka[0][0] = 0.95 * kk; jalka[0][1] = 1.25 * kk; jalka[1][0] = 0.6 * kk; jalka[1][1] = 0.9 * kk; jalka[1][2] = 0.1;
-          kadet = [[0.08, 1.0 + 0.1 * (1 - kk), 0.38], [-0.1, 1.15, 0.32]];
-          paaX = 0.35 * kk;
+          nojaa = 0.25 * ll; jalka[0][0] = 0.95 * ll; jalka[0][1] = 1.25 * ll; jalka[1][0] = 0.6 * ll; jalka[1][1] = 0.9 * ll; jalka[1][2] = 0.1;
+          paaX = 0.35 * ll;
         }
-        // tip over, pivoting at the feet and sliding back so the body ends up centred on (x, z)
+        if (kuollut) { kierto += (h2 - 0.5) * 0.5 * ll; kalt += (h3 - 0.5) * 0.2 * ll; }
+        if (peili) { const j = jalka[0]; jalka[0] = jalka[1]; jalka[1] = j; paaY = -paaY; kierto = -kierto; kalt = -kalt; }
+        // the knees give first: the hips drop and the torso folds before the body tips over
+        hipY = 0.92 - 0.1 * ll;
+        if (k < 0.6 && !s.lento) {
+          const b = Math.sin(PI * k / 0.6), ennen = lonkka(jalka);
+          for (const j of jalka) { j[0] += 0.65 * b; j[1] += 1.3 * b; }
+          hipY -= ennen - lonkka(jalka); nojaa += 0.3 * b;
+        }
+        // where the hands end up (man's standing frame; the shoulders are at hipY + 0.5)
+        const F = this._F, ulos = (i, sv, f, r) => { F[i][0] = sv * (0.2 + r * Math.cos(f)); F[i][1] = hipY + 0.5 + r * Math.sin(f); F[i][2] = -0.1; };
+        if (tapa === 0) { aseta(F[0], -0.4, 0.95, 0.12); aseta(F[1], 0.55, 2.0, 0.1); }
+        else if (kaatunut) { const vaantelee = Math.sin(aika * 2.2 + s.vaihe); aseta(F[0], -0.72, 1.3, -0.1); aseta(F[1], 0.05 + 0.04 * vaantelee, 1.28, 0.22); }
+        else if (va === 0) { ulos(0, -1, -0.6 + 0.9 * h2, 0.52); ulos(1, 1, -0.5 + 0.8 * h3, 0.55); }   // each arm at its own angle, elbows a little bent
+        else if (va === 1) { aseta(F[0], -0.55, 1.1, -0.05); aseta(F[1], -0.08, hipY + 0.45, 0.22); }
+        else if (va === 2) { aseta(F[0], -0.3, 0.72, -0.05); aseta(F[1], 0.3, 0.74, -0.05); }
+        else { aseta(F[0], 0.08, 1.0, 0.38); aseta(F[1], -0.1, 1.15, 0.32); }
+        if (kuollut && tapa !== 1) { const d = (h4 - 0.5) * 0.5; nosta(F[0], -1, d, hipY); nosta(F[1], 1, -d * 0.7, hipY); }   // arm angles vary
+        if (peili) { const x0 = F[0][0], y0 = F[0][1], z0 = F[0][2]; aseta(F[0], -F[1][0], F[1][1], F[1][2]); aseta(F[1], -x0, y0, z0); }
+        // the weapon: low ready in his hands while he crumples (the launcher stays on his back), slipping out at
+        // k 0.45 and landing beside him at k 1; the hands go from where they held it to where they end up
+        aseKasissa = !putki && !s.lento && k < 0.45;
+        aseMaassa = k >= 1 || !!s.lento;
+        if (!aseKasissa && !aseMaassa) pudotus = Math.max(0, (k - 0.45) / 0.55);
+        const G = this._G;
+        if (putki) { aseta(G[0], -0.2, hipY - 0.02, 0.04); aseta(G[1], 0.2, hipY - 0.02, 0.04); }
+        else {
+          aseX = 0.13; aseY = hipY + 0.36; aseZ = 0.22 + Math.sin(nojaa) * 0.4; aseRx = 0.55; aseRy = -0.32; aseRz = 0;
+          const Lr = this._Lr.makeRotationFromEuler(this._e.set(aseRx, aseRy, aseRz, 'YXZ'));
+          if (lyhyt) Lr.scale(this._s.set(1, 1, 0.7));
+          Lr.setPosition(aseX, aseY, aseZ);
+          _w.set(0, -0.04, 0).applyMatrix4(Lr).toArray(G[1]); _w.set(0, 0.02, lyhyt ? 0.18 : s.rooli === 'kk' ? 0.34 : 0.28).applyMatrix4(Lr).toArray(G[0]);
+        }
+        if (!aseKasissa) {
+          const t = putki ? ll : Math.min(1, Math.max(0, (k - 0.45) / 0.5)), b = t * t * (3 - 2 * t);
+          kadet = this._kadet;
+          for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) kadet[i][j] = G[i][j] + (F[i][j] - G[i][j]) * b;
+        }
+        // the weapon on the ground: beside the thigh (on the back / face down), behind the back (on the side)
+        if (tapa === 2) { maaX = 0.1 * s._sivu; maaZ = -0.5 - 0.15 * h2; maaY = PI / 2 + (h3 - 0.5); }
+        else { const sv = peili ? -1 : 1, a = sv * (0.1 + 0.35 * h3); maaX = sv * (0.5 + 0.2 * h2); maaZ = (tapa === 0 ? -0.3 : 0.3) * (0.6 + h4); maaY = h5 > 0.5 ? PI - a : a; }   // the muzzle angled away from him
+        // the dead end up pointing every which way (turning as they fall); then tip over, pivoting at the feet and
+        // sliding back so the body ends up centred on (x, z)
+        if (kuollut) J.multiply(K.makeRotationY((h5 - 0.5) * 0.8 * k));
+        this._J0.copy(J);
         const lentaa = s.lento ? s.lento.y : 0, pyorii = s.lento ? (aika - s.kuoli) * 9 : 0;
         if (tapa === 2) {
           const sv = s._sivu;
@@ -297,8 +371,6 @@ export class SotilasPiirto {
           const sv = tapa === 0 ? 1 : -1;
           J.multiply(this._T.makeTranslation(0, (tapa === 0 ? 0.13 : 0.25) * k + lentaa, -0.86 * k * sv)).multiply(K.makeRotationX(sv * k * PI / 2 + pyorii));
         }
-        aseKasissa = false;
-        if (k >= 1 || s.lento) aseMaassa = true;
       } else if (makaa) {
         // ---- prone (alive): body flat along +z, head up, rifle forward; crawling alternates arms and legs
         const ryomii = s.liikkuu ? aika * 4 + s.vaihe : 0, r1 = s.liikkuu ? Math.sin(ryomii) : 0;
@@ -404,10 +476,15 @@ export class SotilasPiirto {
         if (putki) { H[1].set(0, -0.04, 0).applyMatrix4(L); H[0].set(-0.07, 0.04, 0.12).applyMatrix4(L); }
         else { H[1].set(0, -0.04, 0).applyMatrix4(L); H[0].set(0, 0.02, lyhyt ? 0.18 : kk ? 0.34 : 0.28).applyMatrix4(L); }
       } else {
-        if (aseMaassa) {   // dropped beside the body, lying on its side
-          const a = s.suunta + s.id;
-          this._e.set(0, 1.2 + (s.id % 5) * 0.3, PI / 2, 'YXZ');
-          W.compose(this._p.set(s.x + ox + Math.cos(a) * 0.8, s.y + 0.04, s.z + oz + Math.sin(a) * 0.8), this._q.setFromEuler(this._e), this._s.set(1, 1, lyhyt ? 0.7 : 1));
+        if (aseMaassa || pudotus >= 0) {   // dropped beside the body, lying on its side
+          this._nivel(W, this._J0, maaX, 0.04, maaZ, 0, maaY, PI / 2);
+          if (lyhyt && !putki) W.multiply(this._T.makeScale(1, 1, 0.7));
+          if (pudotus >= 0) {   // still falling: from his hands (the launcher: his back) down to where it lands
+            const Wa = this._Wa, u = pudotus;
+            if (putki) this._nivel(Wa, B, 0.05, 0.25, -0.34, -0.9, 0, 0.5); else Wa.multiplyMatrices(J, this._Lr);
+            Wa.decompose(_pa, _qa, _sa); W.decompose(_pb, _qb, _sb);
+            W.compose(_pa.lerp(_pb, u * u), _qa.slerp(_qb, Math.min(1, u * 1.4)), _sa.lerp(_sb, u));
+          }
           piirretty = true;
         } else if ((putki || selkaan) && !kuollut) { this._nivel(W, B, 0.05, 0.25, -0.34, -0.9, 0, 0.5); piirretty = true; }   // slung across the back
         if (!laasti) { H[0].fromArray(kadet ? kadet[0] : [-0.2, hipY, 0.05]); H[1].fromArray(kadet ? kadet[1] : [0.2, hipY, 0.05]); }

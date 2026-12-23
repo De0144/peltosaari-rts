@@ -11,6 +11,10 @@ export const HEHKU = {
   blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
 };
 
+/** The UAV's thermal picture is up: ilmatuki.js then draws every frame through lampo.js, which sees heat, not light.
+ *  Glows and reflections hide themselves for it (the lamp heads stay: they are warm). False where there is no UAV. */
+export const lampokuvassa = () => !!window.PELTOSAARI?.ilmatuki?.drooni?.paalla;
+
 function poolTex() {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d');
@@ -19,6 +23,43 @@ function poolTex() {
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
+}
+
+/** A street lamp's pool: a hot core right under the head, fading out at about 0.8-0.9 x the lit radius of the rules
+ *  (peli._valoRuudut counts 1.1 x sade_m as lit), so the pool still shows where it is safe. */
+function lamppuTex() {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [s, a] of [[0, 1], [0.1, 0.85], [0.25, 0.55], [0.5, 0.26], [0.8, 0.1], [0.92, 0.035], [1, 0]]) gr.addColorStop(s, `rgba(255,255,255,${a})`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** The lamp head seen as a light: a camera-facing glow in front of the hat (from above the bulb is under it). Shares
+ *  the bulbs' matrices and colours, so whatever dims, kills or hides a bulb does the same to its glow. The glow grows
+ *  with distance up to 150 m only: up close it stays a small hot point instead of a balloon. */
+function hehkuMateriaali() {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, ...HEHKU,
+    vertexShader: `attribute float aKoko; varying vec2 vUv; varying vec3 vVari;
+void main() {
+  vec3 p = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec4 mv = viewMatrix * vec4(p, 1.0);
+  float s = length(instanceMatrix[0].xyz) * aKoko * clamp(-mv.z / 150.0, 0.3, 1.0);
+  mv.xyz += normalize(-mv.xyz) * 0.5;
+  mv.xy += position.xy * s * 2.0;
+  vUv = position.xy * 2.0; vVari = instanceColor;
+  gl_Position = projectionMatrix * mv;
+}`,
+    fragmentShader: `varying vec2 vUv; varying vec3 vVari;
+void main() {
+  float r2 = dot(vUv, vUv);
+  float a = (exp(-r2 * 22.0) * 1.5 + exp(-r2 * 5.0) * 0.16) * (1.0 - smoothstep(0.6, 1.0, r2));
+  gl_FragColor = vec4(vVari * a, 1.0);
+}`,
+  });
 }
 
 /** Soft round glow for the flare's core and halo. */
@@ -66,25 +107,41 @@ export class Yovalot {
     const n = valot.length;
     this.lamput = new THREE.InstancedMesh(new THREE.SphereGeometry(0.2, 8, 6).scale(1, 0.6, 1), new THREE.MeshBasicMaterial({ color: 0xffffff }), Math.max(1, n));
     const pg = new THREE.PlaneGeometry(1, 1); pg.rotateX(-Math.PI / 2);
-    this.lammet = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: poolTex(), color: 0xffffff, transparent: true, depthWrite: false, ...HEHKU, polygonOffset: true, polygonOffsetFactor: -2, fog: false }), Math.max(1, n));
+    this.lammet = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: lamppuTex(), color: 0xffffff, transparent: true, depthWrite: false, ...HEHKU, polygonOffset: true, polygonOffsetFactor: -2, fog: false }), Math.max(1, n));
     this.lammet.renderOrder = 2;
     for (const m of [this.lamput, this.lammet]) { m.frustumCulled = false; m.visible = false; m.count = n; scene.add(m); }
     const M = new THREE.Matrix4(), c = new THREE.Color();
     this.tolpat = [];
     const tolpat = kartta.tuhottavat.filter((e) => e.laji === 'tolppa');
+    const koko = new Float32Array(Math.max(1, n));
+    let puisto = 0;
     valot.forEach((v, i) => {
       const x = v.p[0], y = v.p[2], z = -v.p[1];
-      const k = Math.min(1.6, (v.teho_W || 220) / 220);
+      const W = v.teho_W || 220;
+      // no two lamps alike: tired bulbs, dirty glass, and every 8th park lamp an older, warmer bulb
+      const h = Math.sin(i * 91.345 + 7.13) * 43758.5453;
+      const k = Math.min(1.6, W / 220) * (0.82 + 0.36 * (h - Math.floor(h)));
+      const lamin = W === 220 && puisto++ % 8 === 0 ? [1.05, 0.98, 0.88] : [1, 1, 1];
+      const vr = v.vari[0] * lamin[0], vg = v.vari[1] * lamin[1], vb = v.vari[2] * lamin[2];
       M.makeTranslation(x, y, z); this.lamput.setMatrixAt(i, M);
-      this.lamput.setColorAt(i, c.setRGB(v.vari[0] * 2.3 * k, v.vari[1] * 2.3 * k, v.vari[2] * 2.3 * k));
+      this.lamput.setColorAt(i, c.setRGB(vr * 2.3 * k, vg * 2.3 * k, vb * 2.3 * k));
       const r = (v.sade_m || 8) * 2.1;
       M.makeScale(r, 1, r).setPosition(x, 0.07, z); this.lammet.setMatrixAt(i, M);
-      this.lammet.setColorAt(i, c.setRGB(v.vari[0] * 0.13 * k, v.vari[1] * 0.125 * k, v.vari[2] * 0.11 * k));
+      this.lammet.setColorAt(i, c.setRGB(vr * 0.17 * k, vg * 0.163 * k, vb * 0.143 * k));
+      koko[i] = W >= 900 ? 2.4 : W >= 450 ? 2.0 : W >= 220 ? 1.7 : 0.9;
       let paras = null, pd2 = 1.6;
       for (const e of tolpat) { const d = Math.hypot(e.x - x, e.z - z); if (d < pd2) { pd2 = d; paras = e; } }
       if (paras) this.tolpat.push({ e: paras, i });
     });
+    if (!this.lamput.instanceColor) { this.lamput.setColorAt(0, c.setRGB(0, 0, 0)); this.lammet.setColorAt(0, c); }
     this.lamput.instanceColor.needsUpdate = true; this.lammet.instanceColor.needsUpdate = true;
+    // the glows ride on the bulbs' own buffers: sammuta, flicker, power cuts, fallen posts, collapsed walls (scale 0)
+    // and paineaalto.js put the glow out with no code of their own. Drawn before dust (10) and smoke (11-12).
+    const hg = new THREE.PlaneGeometry(1, 1); hg.setAttribute('aKoko', new THREE.InstancedBufferAttribute(koko, 1));
+    this.hehkut = new THREE.InstancedMesh(hg, hehkuMateriaali(), Math.max(1, n));
+    this.hehkut.instanceMatrix = this.lamput.instanceMatrix; this.hehkut.instanceColor = this.lamput.instanceColor;
+    this.hehkut.count = n; this.hehkut.frustumCulled = false; this.hehkut.visible = false; this.hehkut.renderOrder = 8;
+    scene.add(this.hehkut);
     // lit windows: the facade kit marks ~1/3 of the windows with Kit_Lasi_valo / _valo2 (dark by day)
     this.ikkunat = [];
     for (const t of kartta.taloLista) for (const lista of [t.ala, t.yla, t.koko, t.muut]) for (const m of lista) {
@@ -116,7 +173,7 @@ export class Yovalot {
     // fire light pools at night: flickering orange glow on the ground under every burning source
     this.paloMax = 112;   // 64 fires + short muzzle-flash pools
     this.valahdykset = [];
-    this.palot = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: this.lammet.material.map, color: 0xffffff, transparent: true, depthWrite: false, ...HEHKU, polygonOffset: true, polygonOffsetFactor: -2, fog: false }), this.paloMax);
+    this.palot = new THREE.InstancedMesh(pg, new THREE.MeshBasicMaterial({ map: poolTex(), color: 0xffffff, transparent: true, depthWrite: false, ...HEHKU, polygonOffset: true, polygonOffsetFactor: -2, fog: false }), this.paloMax);
     this.palot.frustumCulled = false; this.palot.visible = false; this.palot.count = 0; this.palot.renderOrder = 2;
     this.palot.setColorAt(0, new THREE.Color()); scene.add(this.palot);
     this._s3 = new THREE.Vector3();
@@ -289,7 +346,7 @@ export class Yovalot {
     this.palot.instanceMatrix.needsUpdate = true; if (this.palot.instanceColor) this.palot.instanceColor.needsUpdate = true;
   }
   aseta(yo) {
-    this.yo = yo; this.lamput.visible = yo; this.lammet.visible = yo;
+    this.yo = yo; this.lamput.visible = yo; this.lammet.visible = yo; this.hehkut.visible = yo && !lampokuvassa();
     // main.js has just set the moon for this time of day: that is what the flares bend and then give back
     if (this.kuu) { this._kuuPerus = { suunta: this.kuu.suunta.clone(), teho: this.kuu.valo.intensity, vari: this.kuu.valo.color.clone() }; this._kuuW = 0; }
     for (const w of this.ikkunat) {
@@ -339,6 +396,9 @@ export class Yovalot {
     }
   }
   paivita(dt) {
+    // every frame before the draw: the glows are light, so the UAV's thermal camera does not see them (a white halo
+    // round every lamp head read as the hottest things in its picture, hotter than the men)
+    this.hehkut.visible = this.yo && !lampokuvassa();
     this._paivitaKatkot(dt);
     this._sammutaRomahtaneet();
     if (!this.lamput.visible) return;

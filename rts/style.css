@@ -264,3 +264,107 @@ kbd { font-size: 10.5px; padding: 0 4px; line-height: 1.35; background: rgba(255
 #ohje .ruutu .sarakkeet h3:first-child { margin-top: 0; }
 #ohje .ruutu .sarakkeet p { break-inside: avoid; font-size: 13px; }
 .kortti .na { font-size: 11.5px; font-weight: 600; color: #8f8b7f; top: 1px; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Ultra 23.12. (1): the right column fits the window. On a 16" MacBook Chrome window (≈ 1728 × 1000) the
+   JOUKOT panel ran past the bottom edge with 17+ squads, at 1512 × 860 only its heading showed. The column now has a
+   height limit; minimap and cards keep their size and the squad grid scrolls. TUKI and the two ILMA-ASEET cards share
+   one 4 × 2 grid (ilmatuki.js adds its own heading after #tuki; it is hidden, Ohjus and UAV fill TUKI's free slots).
+   rts-lite has no ilmatuki.js: there `#tuki + .otsake` matches nothing and TUKI is 4 + 2.
+   That holds from a window height of about 800 px (one row of squads shows). Lower, minimap and cards alone fill the
+   column, so below 800 px the whole column scrolls instead (wheel or trackpad over it; the canvas has its own wheel)
+   with JOUKOT in full under the cards. Its scrollbar is hidden so the 4-wide card grid keeps its width.
+   --------------------------------------------------------------------------------------------------------------- */
+#oikea { max-height: calc(100vh / var(--uiz) - 46px); }
+#oikea > .paneeli:has(> #tuotanto) { flex: 0 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 0 7px 7px; }
+#oikea > .paneeli:has(> #tuotanto) > .otsake { grid-column: 1 / -1; margin: 0 -7px; }
+#oikea > .paneeli:has(> #tuotanto) > .kortit { display: contents; }
+#tuki + .otsake { display: none; }
+#oikea #ilma .kortti { justify-content: flex-start; }
+#minikartta { flex: 0 0 auto; }
+#joukot-paneeli { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#joukot { max-height: none; min-height: 40px; flex: 0 1 auto; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(220, 214, 196, .3) transparent; }
+.kortti .ni { white-space: nowrap; letter-spacing: 0; }
+@media (max-height: 799px) {
+  #oikea { overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; }
+  #joukot-paneeli { flex: 0 0 auto; }
+  #joukot { overflow-y: visible; min-height: 0; }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Ultra 23.12. (3): the end card. It used to flash in the middle for 1.5 s, vanish when the film started and come back
+   on the right 5 s later; now it fades in after 2.2 s (in cinema mode elokuva.css's `body.elokuva #loppu` wins and shows
+   it once, on the right). Numbers in a 2 x 2 grid, the toughest squads as rows, both buttons on one row.
+   The fade is a Web Animation in hud.js, not a CSS animation here: a CSS one restarted every time the cinema rule
+   stopped applying (leaving the end film hid the card for another 2.2 s) and its unseen buttons took clicks.
+   --------------------------------------------------------------------------------------------------------------- */
+#loppu .ruutu.lk { width: 400px; max-width: calc(100vw / var(--uiz) - 24px); text-align: left; padding: 20px 22px 18px; }
+.lk .lk-tulos { font-size: 44px; letter-spacing: 11px; font-weight: 700; line-height: 1; margin: 0 0 6px; }
+.lk .lk-ala { color: #cfc9b9; margin: 0 0 14px; font-size: 13.5px; }
+.lk div.lk-ala p { margin: 0 0 2px; }
+.lk .tilastot { margin: 0; }
+.lk .lk-luvut { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(220, 214, 196, .13); border: 1px solid rgba(220, 214, 196, .13); margin: 0 0 14px; }
+.lk .lk-luvut > div { background: rgb(18, 19, 18); padding: 7px 10px 6px; }
+.lk .lk-luvut b { display: block; font-size: 21px; line-height: 1.15; color: #f0ead8; font-variant-numeric: tabular-nums; letter-spacing: 1px; font-weight: 600; }
+.lk .lk-luvut b i { font-style: normal; color: #6f6c63; margin: 0 3px; }
+.lk .lk-luvut > div > span { font-size: 10.5px; letter-spacing: 1.6px; color: #8d8a80; text-transform: uppercase; }
+.lk .lk-h { font-size: 11px; letter-spacing: 3px; color: var(--otsikko); margin: 0 0 4px; }
+.lk .lk-ryhmat { list-style: none; margin: 0 0 16px; padding: 0; }
+.lk .lk-ryhmat li { display: grid; grid-template-columns: 16px 74px 1fr auto; align-items: center; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(220, 214, 196, .08); font-size: 13px; color: #d6d0bf; }
+.lk .lk-ryhmat li.kaatui { opacity: .6; }
+.lk .lk-ryhmat li .ik svg { width: 16px; height: 16px; display: block; color: #cfe3f2; }
+.lk .lk-ryhmat li b { letter-spacing: 1.5px; color: #f0ead8; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk .lk-ryhmat li span i { font-style: normal; color: #e8c060; font-size: 11px; letter-spacing: 0; }
+.lk .lk-ryhmat li em { font-style: normal; color: #8d8a80; font-variant-numeric: tabular-nums; }
+.lk .lk-napit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#loppu .lk .lk-napit button { margin: 0; padding: 8px 6px 7px; font-size: 12.5px; letter-spacing: 2px; line-height: 1.2; }
+.lk .lk-napit small { display: block; font-size: 10px; letter-spacing: 1.5px; opacity: .7; margin-top: 1px; }
+#loppu .lk .lk-napit button.paa:hover { background: #cdc89c; }
+#loppu .lk .lk-napit button.toissij { background: transparent; color: #e6e0cf; border: 1px solid rgba(220, 214, 196, .3); }
+#loppu .lk .lk-napit button.toissij:hover { border-color: var(--khaki); color: #f0ead8; }
+#loppu .lk .tilastot button.koho { display: block; width: 100%; margin: 0 0 8px; padding: 7px 6px 6px; font-size: 12px; letter-spacing: 2px; }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Ultra 23.12. (4): our own tooltip and click feedback. #vinkki is made by hud.js (rts-lite too); it sits in <body>,
+   in screen pixels, and grows with the UI scale by its sizes (no zoom). A card that cannot be used is .ei (dimmed but
+   clickable): a click shakes it red (.kielto) and the tooltip says why; a purchase flashes green (.ok).
+   --------------------------------------------------------------------------------------------------------------- */
+#vinkki { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; max-width: calc(280px * var(--uiz)); padding: calc(6px * var(--uiz)) calc(9px * var(--uiz)) calc(7px * var(--uiz));
+  background: rgba(14, 15, 15, .95); border: 1px solid rgba(220, 214, 196, .28); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); color: #dcd7c9;
+  font: calc(12px * var(--uiz))/1.4 var(--fontti); letter-spacing: .3px; text-transform: none; animation: vinkki-esiin .09s ease-out; }
+@keyframes vinkki-esiin { from { opacity: 0; } }
+#vinkki b { color: #f0ead8; font-weight: 600; letter-spacing: .8px; }
+#vinkki kbd { font-size: calc(10.5px * var(--uiz)); margin-left: 2px; }
+#vinkki .ei { color: #ff8a70; } #vinkki .ok { color: #9fd47a; } #vinkki .him { color: #8d8a80; font-size: calc(11px * var(--uiz)); } #vinkki .tahti { color: #e8c060; letter-spacing: 0; }
+/* dimmed, not disabled: the parts fade so the charging seconds on top stay readable */
+.kortti.ei { cursor: default; background: rgba(34, 35, 33, .8); }
+.kortti.ei:hover { border-color: var(--reuna); background: rgba(34, 35, 33, .8); }
+.kortti.ei .ik, .kortti.ei .ni, .kortti.ei .hi, .kortti.ei .na, .kortti.ei .jo { opacity: .42; }
+.kortti .sek { position: absolute; left: 50%; top: 9px; transform: translateX(-50%); padding: 0 5px; background: rgba(10, 11, 10, .72); color: #f0ead8; font-size: 13px; font-weight: 600;
+  letter-spacing: .5px; line-height: 1.35; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.kortti .sek:empty { display: none; }
+@keyframes kielto { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-3px); } 45% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
+.kortti.kielto { animation: kielto .32s ease-out; border-color: #d8705a; }
+.kortti.kielto.ei .ik, .kortti.kielto.ei .ni, .kortti.kielto.ei .na { opacity: .75; }
+.kortti.kielto .hi { color: #ff8a70; opacity: 1; }
+@keyframes kortti-ok { from { border-color: #9fd47a; background: rgba(86, 116, 58, .75); } }
+.kortti.ok { animation: kortti-ok .3s ease-out; }
+#tuki .kortti.valittu { border-color: #ffb347; background: rgba(120, 76, 20, .65); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Ultra 23.12. (5): own line icons instead of font glyphs (↶ ↷ ▲ ▼ P↑ ⇅ ❚❚ ◆ ▣ ▶), the cards' style: 24-unit box,
+   one stroke weight, round ends. Inline SVG in the camera strip, the pause button and the help text; on the start
+   screen a CSS mask (puolustus.js rewrites its button's text and would drop an inline icon).
+   --------------------------------------------------------------------------------------------------------------- */
+.ik-s { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#kamerat button { display: inline-flex; align-items: center; justify-content: center; }
+#kamerat button[data-kam="pohjoinen"] { width: 28px; }
+#ylapalkki button[data-nopeus="0"] { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; height: 22px; padding: 0 8px; }
+#ylapalkki button[data-nopeus="0"] .ik-s { width: 13px; height: 13px; }
+#ohje .ik-s { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -.22em; }
+.jchip .t { top: 2px; left: 2px; } .jchip .t .ik-s { width: 10px; height: 10px; stroke-width: 2.6; }
+#aloitus .elo::before { content: ''; display: inline-block; width: 16px; height: 16px; margin: 0 10px 0 0; vertical-align: -3px; background: currentColor;
+  mask: var(--ik) center / contain no-repeat; }
+#b-puolustus { --ik: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 2.6V11c0 4.6-3 8-7 9.6C8 19 5 15.6 5 11V5.6z'/></svg>"); }
+#b-hiekka { --ik: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='6.5'/><path d='M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5'/></svg>"); }
+#b-katsele { --ik: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5' width='18' height='14' rx='2'/><path d='M10.2 9.2l4.6 2.8-4.6 2.8z'/></svg>"); }

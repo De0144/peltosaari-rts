@@ -52,6 +52,24 @@ const MAA_KERROS = [
   ['SM_Tiet_kokoojakadut', 7], ['SM_Tiet_kevyt_liikenne', 7], ['SM_Telluskatu', 8],
 ];
 const MAA_TASO = new Map(MAA_KERROS.map(([n, t], i) => [n, { y: 0.008 + i * 0.00002, taso: t, jarj: i }]));
+// The pond and the brooks: a calm surface with the sky's sheen (the reflections follow the time of day at 0.55 of the
+// windows' strength) and a faint ripple that drifts; the clock is set when a water mesh is drawn.
+const VESI_AIKA = { value: 0 };
+const VESI_VAREILY = `#include <normal_fragment_maps>
+  {
+    vec2 q = vMaa.xz; float e = 0.12;
+    vec2 t1 = vec2(0.11, 0.07) * uVesiAika, t2 = vec2(-0.08, 0.05) * uVesiAika;
+    float pxv = fwidth(q.x) + fwidth(q.y), wH = 1.0 - smoothstep(0.08, 0.3, pxv), wK = 1.0 - smoothstep(0.3, 1.2, pxv);   // no shimmer far away
+    if (wK > 0.0) {   // (a broad third swell would tilt the surface by almost nothing: left out, 6 noise reads per pixel)
+      #define VH(p) (mkohina((p) * 1.9 + vec2(3.0, 7.0) + t1) * 0.6 * wK + mkohina((p) * vec2(5.3, 4.1) + vec2(11.0, 2.0) + t2) * 0.3 * wH)
+      float h0 = VH(q), hx = VH(q + vec2(e, 0.0)), hz = VH(q + vec2(0.0, e));
+      #undef VH
+      float kk = 0.04 * (1.0 - gRanta);   // still mud at the waterline
+      vec3 nW = normalize(vec3(-(hx - h0) / e * kk, 1.0, -(hz - h0) / e * kk));
+      normal = normalize((viewMatrix * vec4(nW, 0.0)).xyz);
+    }
+  }`;
+const vesiKello = () => { VESI_AIKA.value = performance.now() / 1000; };
 
 /** Draws ground (and buildings) from above in painter's order, blurs it, returns the mipmapped texture. */
 function piirraMaski(renderer, kohteet, mpp, sigma) {
@@ -94,6 +112,129 @@ ${painot.map((p, i) => `  s += texture2D(t, vUv + d * ${(i - R).toFixed(1)}) * $
   sumu.uniforms.t.value = b.texture; sumu.uniforms.d.value.set(0, 1 / H); renderer.setRenderTarget(c); renderer.render(sc2, cam2);
   a.dispose(); b.dispose(); sumu.dispose(); nelio.geometry.dispose(); for (const m of mats.values()) m.dispose();
   return c;
+}
+
+// --- shore: reed beds and stones along the water's edge --------------------------------------------------------------
+// The pond and the brooks ended in bare mud on straight polygon sides with sharp corners. Along every boundary edge of
+// the water polygons (an edge with one triangle), every 0.9 m: reeds in patches 0.15-1.25 m out into the water, now
+// and then a stone on the waterline. None where the land side is water too (brook meets pond) or where a path or road
+// runs along or across. Two InstancedMeshes, nothing destructible, no shadows from the reeds.
+/** Triangles (flat x1,z1,x2,z2,x3,z3 list) in 2 m cells: (x, z) => inside one of them? */
+function kolmioHaku(t) {
+  const solut = new Map(), K = 2;
+  for (let i = 0; i < t.length; i += 6) {
+    const a0 = Math.floor(Math.min(t[i], t[i + 2], t[i + 4]) / K), a1 = Math.floor(Math.max(t[i], t[i + 2], t[i + 4]) / K);
+    const b0 = Math.floor(Math.min(t[i + 1], t[i + 3], t[i + 5]) / K), b1 = Math.floor(Math.max(t[i + 1], t[i + 3], t[i + 5]) / K);
+    if ((a1 - a0 + 1) * (b1 - b0 + 1) > 20000) continue;
+    for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const k = a * 100003 + b; if (!solut.has(k)) solut.set(k, []); solut.get(k).push(i); }
+  }
+  return (x, z) => {
+    for (const i of solut.get(Math.floor(x / K) * 100003 + Math.floor(z / K)) || []) {
+      const x1 = t[i], z1 = t[i + 1], x2 = t[i + 2], z2 = t[i + 3], x3 = t[i + 4], z3 = t[i + 5];
+      const d1 = (x - x2) * (z1 - z2) - (x1 - x2) * (z - z2), d2 = (x - x3) * (z2 - z3) - (x2 - x3) * (z - z3), d3 = (x - x1) * (z3 - z1) - (x3 - x1) * (z - z1);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+    }
+    return false;
+  };
+}
+/** One reed clump: 20 thin blades leaning out, olive at the foot, pale or straw at the tip; normals mostly up. */
+function kaislaGeo() {
+  let sd = 11;
+  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const pos = [], nor = [], col = [], e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < 20; i++) {
+    const a = rnd() * 6.283, rr = Math.sqrt(rnd()) * 0.25, x0 = Math.cos(a) * rr, z0 = Math.sin(a) * rr;
+    const H = 0.8 + rnd() * 0.9, kal = 0.1 + rnd() * 0.35, w = (0.04 + rnd() * 0.02) / 2, kb = rnd() * 6.283;
+    const px = Math.cos(kb) * w, pz = Math.sin(kb) * w;
+    const v = [[x0 - px, 0, z0 - pz], [x0 + px, 0, z0 + pz], [x0 + Math.cos(a) * kal, H, z0 + Math.sin(a) * kal]];
+    e1.set(v[1][0] - v[0][0], 0, v[1][2] - v[0][2]); e2.set(v[2][0] - v[0][0], v[2][1], v[2][2] - v[0][2]);
+    n.crossVectors(e1, e2).normalize().multiplyScalar(0.4); n.y += 0.6; n.normalize();
+    const karki = rnd() < 0.3 ? [0.55, 0.5, 0.3] : [0.45, 0.45, 0.22];
+    for (const [k, p] of v.entries()) { pos.push(...p); nor.push(n.x, n.y, n.z); col.push(...(k < 2 ? [0.16, 0.2, 0.08] : karki)); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+function rantaKasvit(maaMeshit, kartta) {
+  const t0 = performance.now(), v = new THREE.Vector3();
+  const kolmiot = (m, suodatin = null) => {
+    const p = m.geometry.attributes.position, idx = m.geometry.index, n = idx ? idx.count : p.count, out = [];
+    for (let i = 0; i + 2 < n; i += 3) {
+      const k = [];
+      for (let j = 0; j < 3; j++) { v.fromBufferAttribute(p, idx ? idx.getX(i + j) : i + j).applyMatrix4(m.matrix); k.push(v.x, v.z); }
+      if (!suodatin || suodatin(k)) out.push(...k);
+    }
+    return out;
+  };
+  const vedet = maaMeshit.filter((m) => [m.material].flat().some((x) => /Vesi/.test(x.name || '')));
+  if (!vedet.length) return { ms: 0, kaislat: 0, kivet: 0, piirrot: 0, kolmiot: 0 };
+  const vesi = vedet.flatMap((m) => kolmiot(m));
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+  for (let i = 0; i < vesi.length; i += 2) { x0 = Math.min(x0, vesi[i]); x1 = Math.max(x1, vesi[i]); z0 = Math.min(z0, vesi[i + 1]); z1 = Math.max(z1, vesi[i + 1]); }
+  const lahella = (k) => Math.max(k[0], k[2], k[4]) > x0 - 5 && Math.min(k[0], k[2], k[4]) < x1 + 5 && Math.max(k[1], k[3], k[5]) > z0 - 5 && Math.min(k[1], k[3], k[5]) < z1 + 5;
+  const vedessa = kolmioHaku(vesi);
+  const tiella = kolmioHaku(maaMeshit.filter((m) => /^SM_(Tiet|Telluskatu)|aukio|pysakointi/.test(m.name)).flatMap((m) => kolmiot(m, lahella)));
+  const h = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
+  const laikku = (x, z) => 0.5 + 0.25 * Math.sin(x * 0.21 + z * 0.13) + 0.25 * Math.sin(x * 0.07 - z * 0.19 + 1.7);
+  const vapaa = (x, z, r) => !tiella(x, z) && !tiella(x + r, z) && !tiella(x - r, z) && !tiella(x, z + r) && !tiella(x, z - r);   // no blade or stone over a path
+  const kaislat = [], kivet = [];
+  for (const m of vedet) {
+    // boundary edges, outwards = away from the triangle's third corner = to land
+    const t = kolmiot(m), reunat = new Map(), av = (i) => Math.round(t[i] * 20) + ',' + Math.round(t[i + 1] * 20);
+    for (let i = 0; i < t.length; i += 6) for (let j = 0; j < 3; j++) {
+      const a = i + j * 2, b = i + ((j + 1) % 3) * 2, c = i + ((j + 2) % 3) * 2, ka = av(a), kb = av(b);
+      if (ka === kb) continue;
+      const k = ka < kb ? ka + '|' + kb : kb + '|' + ka, e = reunat.get(k);
+      if (e) e.n++; else reunat.set(k, { n: 1, a, b, c });
+    }
+    for (const e of reunat.values()) {
+      if (e.n !== 1) continue;
+      const ax = t[e.a], az = t[e.a + 1], dx = t[e.b] - ax, dz = t[e.b + 1] - az, L = Math.hypot(dx, dz);
+      if (L < 0.2) continue;
+      let nx = dz / L, nz = -dx / L;
+      if ((t[e.c] - ax) * nx + (t[e.c + 1] - az) * nz > 0) { nx = -nx; nz = -nz; }
+      for (let s = 0.45; s < L; s += 0.9) {
+        const x = ax + dx / L * s, z = az + dz / L * s, r = h(x, z);
+        if (vedessa(x + nx * 1.5, z + nz * 1.5) || [0, 0.5, 1, 1.5].some((d) => tiella(x + nx * d, z + nz * d))) continue;
+        const k = laikku(x, z);
+        if (k > 0.55) for (let j = 0; j < 2; j++) {
+          const r2 = h(x + j * 3.1, z - j * 1.7), sis = 0.15 + r2 * 1.1;
+          const px = x - nx * sis + (h(z, x + j) - 0.5) * 0.6, pz = z - nz * sis + (h(x - j, z) - 0.5) * 0.6;
+          if (vapaa(px, pz, 0.9)) kaislat.push([px, pz, r2]);
+        } else if (k < 0.32 && r < 0.3) {
+          const o = h(z + 1, x) * 1.2 - 0.15, px = x + nx * o, pz = z + nz * o;
+          if (vapaa(px, pz, 0.7)) kivet.push([px, pz, h(x + 5.3, z - 2.1)]);
+        }
+      }
+    }
+  }
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), T = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  const tulos = { kaislat: kaislat.length, kivet: kivet.length, piirrot: 0, kolmiot: 0 };
+  if (kaislat.length) {
+    // two-sided blades lit by their own up-tilted normal from both sides (the flip would turn the back side black)
+    const mat = new THREE.MeshStandardMaterial({ name: 'Kit_Hionta_kaisla', vertexColors: true, side: THREE.DoubleSide, roughness: 0.9 });
+    mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(vNormal);'); };
+    mat.customProgramCacheKey = () => 'kaisla1';
+    const g = kaislaGeo(), im = new THREE.InstancedMesh(g, mat, kaislat.length);
+    kaislat.forEach(([x, z, r], i) => { Q.setFromAxisAngle(Y, r * 6.283); const s = 0.75 + r * 0.6; S.set(s, s * (0.8 + r * 0.5), s); T.set(x, 0, z); im.setMatrixAt(i, M.compose(T, Q, S)); });
+    im.castShadow = false; im.receiveShadow = true; im.name = 'SM_ranta_kaislat'; im.computeBoundingSphere();
+    kartta.add(im); tulos.piirrot++; tulos.kolmiot += kaislat.length * 20;
+  }
+  if (kivet.length) {
+    const g = new THREE.IcosahedronGeometry(0.5, 1), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const f = 0.82 + 0.36 * h(p.getX(i) * 7.1, p.getZ(i) * 5.3 + p.getY(i)); p.setXYZ(i, p.getX(i) * f, Math.max(-0.1, p.getY(i) * f * 0.6), p.getZ(i) * f); }
+    g.deleteAttribute('uv'); g.computeVertexNormals();
+    const im = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ name: 'Kit_Hionta_rantakivi', roughness: 0.85 }), kivet.length);
+    kivet.forEach(([x, z, r], i) => {
+      Q.setFromAxisAngle(Y, r * 6.283); const s = 0.5 + r * 1.1; S.set(s, s, s * (0.7 + r * 0.5)); T.set(x, -0.06 * s, z); im.setMatrixAt(i, M.compose(T, Q, S));
+      const k = 0.8 + h(z, x + 3.3) * 0.35; im.setColorAt(i, c.setRGB(0.155 * k, 0.144 * k * (0.96 + r * 0.08), 0.122 * k));
+    });
+    im.castShadow = true; im.receiveShadow = true; im.name = 'SM_ranta_kivet'; im.computeBoundingSphere();
+    kartta.add(im); tulos.piirrot++; tulos.kolmiot += kivet.length * g.attributes.position.count / 3;
+  }
+  tulos.ms = performance.now() - t0;
+  return tulos;
 }
 
 /** Mean colour of a ground material (texture x colour), linear. */
@@ -304,6 +445,72 @@ function ruutuSiemen(geo) {
   return g;
 }
 
+/**
+ * Stairwells lit at night (the blocks were black boxes with a few flats lit): the half-landing panes above the stair
+ * doors (kit_facades.entrance: 0.84 m wide, under 1 m high, from 1.5 m up; door glass is 0.64 m, flat windows 1.5 m)
+ * move from the plain glass to the same object's night-lit glass (Lasi_valo2, else Lasi_valo), so yovalot.js lights
+ * them with the flats, power cuts and collapses included, and no draw call is added. About 70 % of the stairwells, the
+ * whole column alike. aRuutu 2..2.5 marks them (talon koukku: one even cool light instead of a room).
+ */
+const _pv = new THREE.Vector3();
+function porrasIkkunat(osat) {
+  const nimi = (q) => (Array.isArray(q.mat) ? '' : q.mat.name || '');
+  const valo = osat.find((q) => /Lasi_valo2/.test(nimi(q))) || osat.find((q) => /Lasi_valo/.test(nimi(q)));
+  if (!valo || valo.geo.index || !valo.geo.attributes.aRuutu) return 0;
+  let n = 0;
+  for (const q of osat) {
+    if (q === valo || !/Lasi/.test(nimi(q)) || /Lasi_valo|parveke|Auto/.test(nimi(q))) continue;
+    const g = q.geo, p = g.attributes.position, ru = g.attributes.aRuutu;
+    if (g.index || !ru || !g.attributes.normal) continue;
+    const valitut = [];
+    for (let i = 0; i + 5 < p.count; i += 6) {
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let k = 0; k < 6; k++) {
+        _pv.fromBufferAttribute(p, i + k); if (q.rel) _pv.applyMatrix4(q.rel);
+        x0 = Math.min(x0, _pv.x); x1 = Math.max(x1, _pv.x); y0 = Math.min(y0, _pv.y); y1 = Math.max(y1, _pv.y); z0 = Math.min(z0, _pv.z); z1 = Math.max(z1, _pv.z);
+      }
+      if (Math.abs(Math.hypot(x1 - x0, z1 - z0) - 0.84) > 0.04 || y1 - y0 < 0.3 || y1 - y0 > 0.97 || y0 < 1.5) continue;
+      if (tHash(Math.round((x0 + x1) / 2) + ',' + Math.round((z0 + z1) / 2)) >= 0.7) continue;   // one answer per column
+      valitut.push(i);
+    }
+    if (!valitut.length) continue;
+    // into the lit glass: its own attributes (position and normal in its space, the stairwell mark, the rest zero)
+    const T = q.rel || valo.rel ? new THREE.Matrix4().copy(valo.rel || new THREE.Matrix4()).invert().multiply(q.rel || new THREE.Matrix4()) : null;
+    const N3 = T ? new THREE.Matrix3().getNormalMatrix(T) : null;
+    const lisa = new THREE.BufferGeometry(), m = valitut.length * 6;
+    for (const [an, va] of Object.entries(valo.geo.attributes)) {
+      const arr = new va.array.constructor(m * va.itemSize), s = va.itemSize;
+      valitut.forEach((i, j) => {
+        for (let k = 0; k < 6; k++) {
+          const d = (j * 6 + k) * s;
+          if (an === 'position' || an === 'normal') {
+            _pv.fromBufferAttribute(g.attributes[an], i + k);
+            if (T) { if (an === 'position') _pv.applyMatrix4(T); else _pv.applyMatrix3(N3).normalize(); }
+            arr[d] = _pv.x; arr[d + 1] = _pv.y; arr[d + 2] = _pv.z;
+          } else if (an === 'aRuutu') arr[d] = 2 + ru.getX(i + k) * 0.5;
+        }
+      });
+      lisa.setAttribute(an, new THREE.BufferAttribute(arr, s, va.normalized));
+    }
+    valo.geo = mergeGeometries([valo.geo, lisa]);
+    // and out of the plain glass
+    const pois = new Set(valitut), jaa = new THREE.BufferGeometry();
+    for (const [an, a] of Object.entries(g.attributes)) {
+      const s = a.itemSize, arr = new a.array.constructor((p.count - m) * s);
+      let o = 0;
+      for (let i = 0; i < p.count; i += 6) {
+        if (pois.has(i)) continue;
+        const loppu = Math.min(p.count, i + 6);
+        arr.set(a.array.subarray(i * s, loppu * s), o); o += (loppu - i) * s;
+      }
+      jaa.setAttribute(an, new THREE.BufferAttribute(arr, s, a.normalized));
+    }
+    q.geo = jaa;
+    n += valitut.length;
+  }
+  return n;
+}
+
 /** Thin bars along the top and bottom edge of every upright pane (pair of triangles) of a glass geometry. */
 function profiilit(geo) {
   const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, osat = [];
@@ -354,8 +561,27 @@ float tHash(vec2 p){ return fract(sin(dot(p, vec2(41.31, 289.13))) * 43758.5453)
 float tKoh(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(tHash(i), tHash(i + vec2(1.0, 0.0)), f.x), mix(tHash(i + vec2(0.0, 1.0)), tHash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
 const ALAPINTA = 'diffuseColor.rgb *= 1.0 - (1.0 - smoothstep(-0.9, -0.5, normalize(vObjN).y)) * vec3(0.46, 0.44, 0.4);';   // soffits and slab undersides: shaded concrete, a touch cool
-const SEINA_GLSL = (p) => `{
+// Brick from the game camera (käyttäjä: "It still looks like Minecraft"): the pale mortar covers about a quarter of the
+// texture, so its mips average the red brick to a grey violet. Past about 1-3 cm per pixel the colour is pulled to a
+// thin-jointed brick: (0.9 x brick + 0.1 x mortar) / whole texture, linear means measured from the textures (the dark
+// brick keeps 15 % mortar so the R51 west wall does not go black). Up close the joints stay grey.
+const TIILI_K = [[/Tiili_punainen/, [0.915, 0.769, 0.741]], [/Tiili_oranssi/, [0.986, 0.901, 0.843]], [/Tiili_tumma/, [0.8, 0.72, 0.68]]];
+const tiiliK = (mat) => new THREE.Vector3(...(TIILI_K.find(([re]) => re.test(mat.name || ''))?.[1] || [1, 1, 1]));
+// Warm light bounced off the sunlit ground onto every wall (the shaded side was lit by the blue sky alone and read
+// grey-blue): tied to the sun's colour and height, so it is orange in the evening and nothing under the moon, strongest
+// at the foot of the wall.
+const POMPPU = `{
+  float seina = 1.0 - smoothstep(0.35, 0.75, abs(normalize(vObjN).y));
+  vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), aur = vec3(0.0);
+  #if NUM_DIR_LIGHTS > 0
+  for (int i = 0; i < NUM_DIR_LIGHTS; i++) aur += directionalLights[i].color * max(dot(directionalLights[i].direction, upV), 0.0);
+  #endif
+  irradiance += aur * vec3(0.13, 0.07, 0.03) * seina * mix(1.0, 0.45, clamp(vObj.y / 14.0, 0.0, 1.0));
+}
+#include <lights_fragment_end>`;
+const SEINA_GLSL = (p, tiili) => `{
   vec3 n = normalize(vObjN);
+  ${tiili ? 'diffuseColor.rgb *= mix(vec3(1.0), uTiiliK, smoothstep(0.008, 0.03, length(fwidth(vObj))));   // (outside any branch: fwidth)' : ''}
   float pv = 0.5;
   if (abs(n.y) < 0.5) {   // one shade per panel (concrete elements 3.6 x 2.98 m) or per brick bay
     vec2 tg = normalize(vec2(-n.z, n.x));
@@ -443,16 +669,23 @@ function taloKoukku(sh, mat, h) {
   const l = taloLaji(mat);
   if (!l) return;
   Object.assign(sh.uniforms, h);
-  const lasi = l === 'l';
+  const lasi = l === 'l', tiili = l === 't';
+  if (tiili) sh.uniforms.uTiiliK = { value: tiiliK(mat) };
   sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TALO_V + (lasi ? '\nattribute float aRuutu; varying float vRuutu;' : ''))
     .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vObj = transformed; vObjN = objectNormal; vOsa = aOsa;' + (lasi ? ' vRuutu = aRuutu;' : ''));
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TALO_F + (lasi ? '\nvarying float vRuutu;' : ''))
-    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (lasi ? LASI_GLSL : l === 'k' ? KATTO_GLSL : l === 'm' ? '{' + ALAPINTA + '}' : SEINA_GLSL(PANEELI[l])));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + TALO_F + (lasi ? '\nvarying float vRuutu;' : '') + (tiili ? '\nuniform vec3 uTiiliK;' : ''))
+    .replace('#include <color_fragment>', '#include <color_fragment>\n' + (lasi ? LASI_GLSL : l === 'k' ? KATTO_GLSL : l === 'm' ? '{' + ALAPINTA + '}' : SEINA_GLSL(PANEELI[l], tiili)));
+  if (!lasi) sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', POMPPU);
   if (lasi) sh.fragmentShader = sh.fragmentShader
     // a pane is never quite flush with its neighbours: the reflection of the sky shifts from pane to pane
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normal + (vec3(fract(vRuutu * 31.7), fract(vRuutu * 57.3), fract(vRuutu * 7.9)) - 0.5) * 0.09);')
     // and some panes are dusty: duller, softer reflections
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * (0.6 + 2.6 * fract(vRuutu * 23.1) * fract(vRuutu * 23.1)), 0.02, 0.4);');
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(roughnessFactor * (0.6 + 2.6 * fract(vRuutu * 23.1) * fract(vRuutu * 23.1)), 0.02, 0.4);')
+    // stairwell panes (aRuutu 2..2.5, porrasIkkunat): one even cool light at night, set before tuho.js's broken glass,
+    // fire and x-ray lines (they follow this include) and kept past yovalot.js's room tint (it goes in front of the
+    // lighting include after this hook: no curtains, no telly)
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  if (vRuutu > 1.5) totalEmissiveRadiance = vec3(0.25, 0.37, 0.55) * dot(emissive, vec3(0.2126, 0.7152, 0.0722));')
+    .replace('#include <lights_physical_fragment>', '  vec3 porrasValo = totalEmissiveRadiance;\n#include <lights_physical_fragment>\n  if (vRuutu > 1.5) totalEmissiveRadiance = porrasValo;');
 }
 const _a1 = new THREE.Vector3(), _a2 = new THREE.Vector3();
 /** The direction of a building's longest outline edge (the felt rolls run along it). */
@@ -741,10 +974,12 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
     const syvyys = (m) => { if (taso && !m.transparent) m.depthFunc = THREE.AlwaysDepth; return m; };
     if (/Vesi/.test(mat.name || '')) {   // water: lighter, browner shallows towards the shore and the same mud line as the land
       const v = syvyys(mat.clone()), kuivaV = { value: mat.color.clone() };
+      v.roughness = 0.05; v.userData.kiiltava = true; v.userData.heijastusK = 0.55; kiiltavat.push(v);   // the sky in the pond (envMap set below)
       v.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, MAA_U); sh.uniforms.uKuivaVari = kuivaV; sh.uniforms.uKuivaKarheus = { value: mat.roughness };
+        Object.assign(sh.uniforms, MAA_U); sh.uniforms.uKuivaVari = kuivaV; sh.uniforms.uKuivaKarheus = { value: mat.roughness }; sh.uniforms.uVesiAika = VESI_AIKA;
         maaVertex(sh);
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + MAA_GLSL)
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + MAA_GLSL + '\nuniform float uVesiAika;')
+          .replace('#include <normal_fragment_maps>', VESI_VAREILY)
           .replace('#include <color_fragment>', `#include <color_fragment>
   {
     vec2 q = vMaa.xz;
@@ -758,7 +993,7 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
           // mud has no water sheen: fade the specular out (a roughness ramp instead drew a bright streak under a low sun)
           .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n  material.specularColorBlended *= 1.0 - smoothstep(0.0, 0.25, gRanta);\n  material.specularF90 *= 1.0 - smoothstep(0.0, 0.25, gRanta);');
       };
-      v.customProgramCacheKey = () => 'vesi2';
+      v.customProgramCacheKey = () => 'vesi3';
       maaKorvatut.set(avain, v); return v;
     }
     const n = mat.name || '';
@@ -865,6 +1100,7 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
   // --- meshes by name ----------------------------------------------------------------------------------------------
   gm.scene.updateMatrixWorld(true);
   const meshit = new Map(), lasiVc = new Map();
+  let porrasRuudut = 0;
   const punaProfiili = new THREE.MeshStandardMaterial({ name: 'Kit_Lista_punainen_profiili', color: new THREE.Color(0.42, 0.035, 0.03), roughness: 0.45, metalness: 0.3 });
   for (const o of gm.scene.children) {
     const osat = [];
@@ -876,15 +1112,18 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
       osat.push({ geo: c.geometry, mat: Array.isArray(c.material) ? c.material.map(kasittele) : kasittele(c.material), rel: identiteetti ? null : rel });
     });
     const valmiit = kasvinOsat(o.name) || yhdista(o.name, osat);   // trees and bushes are rebuilt (kasvit.js)
-    if (/^SM_R\d/.test(o.name)) for (const q of valmiit) {
-      const n = q.mat.name || '';
-      if (Array.isArray(q.mat) || !/Lasi/.test(n) || /Lasi_parveke/.test(n) || q.mat.map) continue;
-      if (/Lasi_valo/.test(n)) { q.geo = ruutuSiemen(q.geo); continue; }
-      q.geo = ikkunaVarit(q.geo, q.mat.vertexColors ? null : q.mat.color);
-      if (!q.mat.vertexColors) {
-        if (!lasiVc.has(q.mat)) { const m = q.mat.clone(); m.vertexColors = true; m.color.set(0xffffff); m.userData.kiiltava = true; kiiltavat.push(m); lasiVc.set(q.mat, m); }
-        q.mat = lasiVc.get(q.mat);
+    if (/^SM_R\d/.test(o.name)) {
+      for (const q of valmiit) {
+        const n = q.mat.name || '';
+        if (Array.isArray(q.mat) || !/Lasi/.test(n) || /Lasi_parveke/.test(n) || q.mat.map) continue;
+        if (/Lasi_valo/.test(n)) { q.geo = ruutuSiemen(q.geo); continue; }
+        q.geo = ikkunaVarit(q.geo, q.mat.vertexColors ? null : q.mat.color);
+        if (!q.mat.vertexColors) {
+          if (!lasiVc.has(q.mat)) { const m = q.mat.clone(); m.vertexColors = true; m.color.set(0xffffff); m.userData.kiiltava = true; kiiltavat.push(m); lasiVc.set(q.mat, m); }
+          q.mat = lasiVc.get(q.mat);
+        }
       }
+      porrasRuudut += porrasIkkunat(valmiit);
     }
     // Telluskatu 4: the red aluminium profiles along the top and bottom of every smoked balcony pane
     if (/^SM_R41_/.test(o.name)) for (const q of [...valmiit]) if (/Lasi_parveke_tumma/.test(q.mat.name || '')) {
@@ -966,6 +1205,7 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
             mesh.renderOrder = -100 + kerros.jarj;
           }
           mesh.material = maaMat(mesh.material, kerros ? 1 : 0); maaMeshit.push(mesh);
+          if ([mesh.material].flat().some((x) => /Vesi/.test(x.name || ''))) mesh.onBeforeRender = vesiKello;
         }
         if (talo) {
           mesh.userData.perus = mesh.matrix.clone();
@@ -1004,6 +1244,8 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
   }
 
   const maaMaski = rakennaMaaMaski(renderer, maaMeshit, talot);   // before the trim meshes join the building lists
+  const ranta = rantaKasvit(maaMeshit, kartta);
+  piirrot += ranta.piirrot; kolmiot += ranta.kolmiot;
 
   // --- building trim: eaves and plinths from each building's own outline --------------------------------------------
   // (käyttäjä 17.12.: "It still looks like Minecraft") The cut surface at 3.5 m is the footprint: its boundary edges
@@ -1163,9 +1405,9 @@ vec3 rantaMuta(vec2 q){ return vec3(0.075, 0.07, 0.052) * (0.8 + 0.4 * mkohina(q
   piirrot += taloHionta(talot, kartta, navi, pd);
   const taloMs = performance.now() - _th;
 
-  for (const m of [...yhdMat.values(), ...kiiltavat]) if (m.userData.kiiltava) { m.envMap = taivasKuva; m.envMapIntensity = 0.9; }
+  for (const m of [...yhdMat.values(), ...kiiltavat]) if (m.userData.kiiltava) { m.envMap = taivasKuva; m.envMapIntensity = 0.9 * (m.userData.heijastusK ?? 1); }
 
-  return new Kartta({ kartta, talot, tuhottavat, maaMeshit, staattinen, pd, sij, tormays, navi, maaMaski, tilasto: { kolmiot: Math.round(kolmiot), piirrot, colNimet, maaMaskiMs: Math.round(maaMaski.ms), taloMs: Math.round(taloMs) } });
+  return new Kartta({ kartta, talot, tuhottavat, maaMeshit, staattinen, pd, sij, tormays, navi, maaMaski, tilasto: { kolmiot: Math.round(kolmiot), piirrot, colNimet, maaMaskiMs: Math.round(maaMaski.ms), taloMs: Math.round(taloMs), porrasRuudut, rantaMs: Math.round(ranta.ms), rantaKaislat: ranta.kaislat, rantaKivet: ranta.kivet } });
 }
 
 const _ray = new THREE.Ray(), _dir = new THREE.Vector3();
@@ -1180,7 +1422,7 @@ export class Kartta {
   heijastus(k) {
     this._heijastus = k;
     if (this._eiHeijastuksia) k = 0;
-    this.kartta.traverse((o) => { if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m.userData.kiiltava) m.envMapIntensity = k; });
+    this.kartta.traverse((o) => { if (o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m.userData.kiiltava) m.envMapIntensity = k * (m.userData.heijastusK ?? 1); });
   }
 
   /**

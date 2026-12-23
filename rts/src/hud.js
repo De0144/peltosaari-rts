@@ -22,7 +22,14 @@ export const IKONIT = {
   savuverho: svg('<path d="M4 16a4 4 0 0 1 4-4 5 5 0 0 1 9 1 3 3 0 0 1 3 3v1H4z"/><path d="M8 8a3 3 0 0 1 5-2"/>'),
 };
 
+// the squad chip's "in a building" mark (was the ▣ glyph; ultra 23.12.: line icons like the cards)
+const TALO_IKONI = '<svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5 12 4.5l9 8"/><path d="M6 10.5V20h12v-9.5"/></svg>';
+
 const MX0 = -348, MZ0 = -372, MW = 1140, MH = 748;
+// the ground masks' region (kartta.js MASKI): the minimap base samples the same GPU masks the ground shader uses
+const MASKI = { x0: -352, z0: -376, w: 1150, h: 760 };
+const MK_FONTTI = '"Barlow Condensed", "Roboto Condensed", "Arial Narrow", "Helvetica Neue", sans-serif';
+const MK_YKSIKKO = ['#a6d4f5', '#ff6a50', '#ffffff', '#ffa040'];   // minimap dots: own, enemy, selected, own under fire (drawn in this order)
 
 class Rintama {
   constructor(scene, peli, navi) {
@@ -106,6 +113,7 @@ export class Hud {
     this.$ = (id) => document.getElementById(id);
     this.tagit = new Map(); this.talotagit = new Map();
     this._rakennaKortit();
+    this._vinkkiAlusta();
     // camera strip under the minimap: hold the arrows to turn or tilt, drag the compass to turn, click it for north up
     for (const b of document.querySelectorAll('#kamerat [data-kam]')) {
       const k = b.dataset.kam;
@@ -164,14 +172,16 @@ export class Hud {
 
   // ------------------------------------------------------------------------------------------- cards
   _rakennaKortit() {
+    // no title: the card's own tooltip (#vinkki) says what it costs, what it does and why it cannot be used right now
     const t = this.$('tuotanto');
-    t.innerHTML = RYHMAT.map((r) => `<button class="kortti" data-osta="${r.id}" title="${r.nimi}">
+    t.innerHTML = RYHMAT.map((r) => `<button class="kortti" data-osta="${r.id}">
       <span class="ik">${IKONIT[r.kuvake]}</span><span class="ni">${r.nimi}</span><span class="hi">${r.hinta}</span><span class="na">${r.nappi}</span><span class="jo"></span></button>`).join('');
-    t.querySelectorAll('[data-osta]').forEach((b) => b.addEventListener('click', () => this._osta(b.dataset.osta)));
+    // blur: a clicked card keeps no focus ring (a later key press showed one) and Space never buys again
+    t.querySelectorAll('[data-osta]').forEach((b) => b.addEventListener('click', () => { b.blur(); this._osta(b.dataset.osta); }));
     const s = this.$('tuki');
-    s.innerHTML = Object.entries(TUKI).map(([k, v]) => `<button class="kortti" data-tuki="${k}" title="${v.nimi}">
-      <span class="ik">${IKONIT[k]}</span><span class="ni">${v.nimi}</span><span class="hi">${v.hinta}</span><span class="na">${v.nappi}</span><span class="aj"></span></button>`).join('');
-    s.querySelectorAll('[data-tuki]').forEach((b) => b.addEventListener('click', () => this.asetaTila(b.dataset.tuki)));
+    s.innerHTML = Object.entries(TUKI).map(([k, v]) => `<button class="kortti" data-tuki="${k}">
+      <span class="ik">${IKONIT[k]}</span><span class="ni">${v.nimi}</span><span class="hi">${v.hinta}</span><span class="na">${v.nappi}</span><span class="aj"></span><span class="sek"></span></button>`).join('');
+    s.querySelectorAll('[data-tuki]').forEach((b) => b.addEventListener('click', () => { b.blur(); this.asetaTila(b.dataset.tuki); }));
     // sandbox: a normal start with the enemy commander switched off and strikes free of cost and cooldown
     document.getElementById('b-hiekka')?.addEventListener('click', () => {
       this.peli.hiekka = true;
@@ -197,8 +207,102 @@ export class Hud {
   }
   _nopeusNapit() { for (const b of document.querySelectorAll('[data-nopeus]')) b.classList.toggle('on', +b.dataset.nopeus === this.nopeus); }
   _osta(id) {
-    if (this.peli.osta(0, id)) { this.aani?.kuittaus?.('osto'); }
-    else this.peli.viesti('Ei tarpeeksi tarvikkeita', 0);
+    const b = document.querySelector(`#tuotanto [data-osta="${id}"]`);
+    if (this.peli.osta(0, id)) { this.aani?.kuittaus?.('osto'); this._okVilaus(b); }
+    else { this._kielto(b); this.peli.viesti(this.peli.puolet[0].jono.length >= 6 ? 'Tuotantojono täynnä' : 'Ei tarpeeksi tarvikkeita', 0); }
+  }
+
+  // ------------------------------------------------------------------------------------------- tooltips and click feedback
+  // Ultra 23.12.: the browser's own title box came late and only repeated the name on the card; a card that could not be
+  // used did nothing on a click. Now one tooltip of our own (#vinkki, made here so rts-lite has it too) shows 200 ms after
+  // the pointer stops on anything in the HUD with a title, a card or a squad chip, next to it; a refused click shakes the
+  // card red and the tooltip tells why.
+  _vinkkiAlusta() {
+    const v = this._vinkki = document.createElement('div');
+    v.id = 'vinkki'; v.hidden = true; v.setAttribute('role', 'tooltip');
+    document.body.appendChild(v);
+    const KOHDE = '#hud [title], #hud [data-vinkki], #hud .kortti, #hud .jchip';
+    addEventListener('pointerover', (e) => {
+      const el = e.target.closest?.(KOHDE);
+      if (el === this._vKohde) return;
+      this._vinkkiPiilota();
+      if (!el || e.pointerType === 'touch' || e.buttons) return;
+      if (el.hasAttribute('title')) this._titleVinkiksi(el);   // no native box on top of ours
+      this._vKohde = el;
+      this._vAj = setTimeout(() => this._vinkkiNayta(), 200);
+    }, true);
+    addEventListener('pointerout', (e) => { if (this._vKohde && !this._vKohde.contains(e.relatedTarget)) { this._vinkkiPiilota(); this._vKohde = null; } }, true);
+    addEventListener('pointerdown', () => this._vinkkiPiilota(), true);
+    addEventListener('wheel', () => this._vinkkiPiilota(), { capture: true, passive: true });
+    addEventListener('blur', () => { this._vinkkiPiilota(); this._vKohde = null; });
+  }
+  _vinkkiPiilota() { clearTimeout(this._vAj); this._vAj = 0; if (this._vinkki && !this._vinkki.hidden) this._vinkki.hidden = true; }
+  /** Move a title into data-vinkki. An icon-only button (the camera strip) keeps it as its aria-label: the title was its only name. */
+  _titleVinkiksi(el) {
+    const t = el.getAttribute('title');
+    el.dataset.vinkki = t; el.removeAttribute('title');
+    if (el.localName === 'button' && !el.hasAttribute('aria-label') && !el.textContent.trim()) el.setAttribute('aria-label', t);
+  }
+  /** Show (or refresh) the tooltip of the element under the pointer: beside a card in the right column, under the top
+   *  bar's buttons, over the selection panel's; always inside the window. */
+  _vinkkiNayta() {
+    const el = this._vKohde, v = this._vinkki;
+    this._vAj = 0;
+    if (!el?.isConnected || !el.getClientRects().length) { this._vinkkiPiilota(); return; }
+    const html = this._vinkkiTeksti(el);
+    if (!html) { this._vinkkiPiilota(); return; }
+    if (html !== this._vHtml || v.hidden) { v.innerHTML = this._vHtml = html; }
+    v.hidden = false;
+    const r = el.getBoundingClientRect(), w = v.offsetWidth, h = v.offsetHeight, M = 6;
+    let x, y;
+    if (r.left > innerWidth * 0.6) { x = r.left - w - 8; y = r.top + r.height / 2 - h / 2; }
+    else if (r.top < innerHeight / 2) { x = r.left; y = r.bottom + 6; }
+    else { x = r.left; y = r.top - h - 6; }
+    x = clamp(x, M, innerWidth - w - M); y = clamp(y, M, innerHeight - h - M);
+    v.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  }
+  _vinkkiTeksti(el) {
+    const peli = this.peli, P = peli.puolet[0], esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const nappi = (n) => (n ? ` <kbd>${esc(n)}</kbd>` : '');
+    if (el.dataset.osta) {
+      const r = RYHMAT.find((q) => q.id === el.dataset.osta); if (!r) return '';
+      const jonossa = P.jono.filter((j) => j.tyyppi === r).length, puuttuu = Math.ceil(r.hinta - P.tarvikkeet);
+      return `<b>${r.nimi}</b>${nappi(r.nappi)}<br>${r.vaunu ? 'Panssarivaunu' : `${r.miehet.length} ${r.miehet.length === 1 ? 'mies' : 'miestä'}`} · valmis ${r.aika} s`
+        + `<br>Hinta ${r.hinta}${jonossa ? ` · jonossa ${jonossa}` : ''}`
+        + (P.jono.length >= 6 ? '<br><span class="ei">Tuotantojono täynnä</span>' : puuttuu > 0 ? `<br><span class="ei">Puuttuu ${puuttuu} tarviketta</span>` : '');
+    }
+    if (el.dataset.tuki) {
+      const k = el.dataset.tuki, T = TUKI[k]; if (!T) return '';
+      const aj = P.tukiAj[k] || 0, puuttuu = Math.ceil(T.hinta - P.tarvikkeet), vapaa = peli.hiekka;
+      const iskuun = ['a10', 'pommi', 'palopommi'].includes(k) ? 'n. 10 s (kone merkitsee kohteen savulla)' : `${String(T.viive).replace('.', ',')} s`;
+      const tila = this.tila === k ? '<span class="ok">Valittu: klikkaa kohde · Esc peruu</span>'
+        : vapaa ? '<span class="ok">Valmis: klikkaa kohde</span>'
+        : aj > 0 ? `<span class="ei">Latautuu ${Math.ceil(aj)} s</span>` : puuttuu > 0 ? `<span class="ei">Puuttuu ${puuttuu} tarviketta</span>` : '<span class="ok">Valmis: klikkaa kohde</span>';
+      return `<b>${T.nimi}</b>${nappi(T.nappi)}<br>${vapaa ? 'VAPAA' : T.hinta} · lataus ${T.latautuminen} s · iskuun ${iskuun}<br>${tila}`;
+    }
+    if (el.classList.contains('jchip') && el._r) {
+      const r = el._r, e = r.elossa;
+      if (!e.length) return '';
+      let hp = 0, max = 0; for (const u of e) { hp += Math.max(0, u.hp); max += u.hpMax; }
+      return `<b>${esc(r.kutsu)}</b> · ${r.tyyppi.nimi}${r.taso ? ` · ${ARVOT[r.taso]} <span class="tahti">${'★'.repeat(r.taso)}</span>` : ''}`
+        + `<br>${r.vaunu ? `kunto ${Math.round(hp / max * 100)} %` : e.length === 1 ? '1 mies' : `${e.length} miestä`} · ${el._vTila || ''}${r.tapot ? ` · ${r.tapot} tappoa` : ''}`
+        + '<br><span class="him">klikkaus valitsee · tuplaklikkaus vie kameran · Shift lisää</span>';
+    }
+    if (el.dataset.vinkki) return esc(el.dataset.vinkki);
+    const n = el.querySelector?.('.ni');   // a card from another module without a title (ILMA-ASEET has one)
+    return n ? esc(n.textContent) : '';
+  }
+  /** Refused: the card shakes red for a moment; if the pointer is on it, its tooltip says why at once. */
+  _kielto(b) {
+    if (!b) return;
+    b.classList.remove('kielto', 'ok'); void b.offsetWidth; b.classList.add('kielto');
+    clearTimeout(b._kAj); b._kAj = setTimeout(() => b.classList.remove('kielto'), 320);
+    if (this._vKohde === b) { clearTimeout(this._vAj); this._vinkkiNayta(); }
+  }
+  _okVilaus(b) {
+    if (!b) return;
+    b.classList.remove('kielto', 'ok'); void b.offsetWidth; b.classList.add('ok');
+    clearTimeout(b._kAj); b._kAj = setTimeout(() => b.classList.remove('ok'), 300);
   }
 
   // ------------------------------------------------------------------------------------------- input
@@ -240,7 +344,17 @@ export class Hud {
     if (this.valitut.size) this.aani?.kuittaus?.('valinta', [...this.valitut]);
   }
   asetaTila(t) {
+    // a support strike that is still charging or too dear: no targeting mode, the card shakes and says why (sandbox: free)
+    if (t && TUKI[t] && !this.peli.hiekka) {
+      const P = this.peli.puolet[0], T = TUKI[t], aj = P.tukiAj[t] || 0;
+      if (aj > 0 || P.tarvikkeet < T.hinta) {
+        this._kielto(document.querySelector(`#tuki [data-tuki="${t}"]`));
+        this.peli.viesti(aj > 0 ? `${T.nimi} latautuu (${Math.ceil(aj)} s)` : `${T.nimi}: puuttuu ${Math.ceil(T.hinta - P.tarvikkeet)} tarviketta`, 0);
+        return;
+      }
+    }
     this.tila = t;
+    for (const b of document.querySelectorAll('#tuki [data-tuki]')) b.classList.toggle('valittu', b.dataset.tuki === t);   // the card being aimed
     document.body.classList.toggle('tahtaa', !!t);
     const nimet = { hyokkaa: 'HYÖKKÄYS: klikkaa maata, taloa tai vihollista', kranaatti: 'KÄSIKRANAATTI: klikkaa kohde', savu: 'SAVUKRANAATTI: klikkaa kohde',
       raketit: `RAKETTI-ISKU (${TUKI.raketit.hinta}): klikkaa kohdealue`, tulisuoja: `TULISUOJA: klikkaa lamautettava kohta (max ${KYVYT.tulisuoja.kantama} m)`, savuverho: `SAVUVERHO (${TUKI.savuverho.hinta}): klikkaa kohde`, valtaa: 'VALTAA TALO: klikkaa taloa',
@@ -463,7 +577,7 @@ export class Hud {
     let ok = true;
     if (TUKI[t]) {
       ok = this.peli.kaytaTuki(0, t, p.talo ? p.hx ?? p.x : p.x, p.talo ? p.hz ?? p.z : p.z);
-      if (!ok) this.peli.viesti(this.peli.puolet[0].tukiAj[t] > 0 ? 'Tuki latautuu' : 'Ei tarpeeksi tarvikkeita', 0);
+      if (!ok) { this.peli.viesti(this.peli.puolet[0].tukiAj[t] > 0 ? 'Tuki latautuu' : 'Ei tarpeeksi tarvikkeita', 0); this._kielto(document.querySelector(`#tuki [data-tuki="${t}"]`)); }
     } else if (t === 'kranaatti' || t === 'savu') {
       ok = this.peli.kaskeKranaatti(y, p.x, p.z, t === 'savu');
       if (!ok) this.peli.viesti(t === 'savu' ? 'Ei savukranaatteja' : 'Ei käsikranaatteja', 0);
@@ -529,7 +643,111 @@ export class Hud {
       const b = t.bbox;
       g.fillRect((b.x0 - MX0) / MW * w, (b.z0 - MZ0) / MH * h, (b.x1 - b.x0) / MW * w, (b.z1 - b.z0) / MH * h);
     }
-    this.mkPohja = pohja;
+    this.mkPohja = pohja;   // the walkable grid + bounding boxes: only a fallback until the mask base below is ready
+    this._mkPolut = new Map();
+    setTimeout(() => this._mkMaskista(), 0);   // under the start screen, where the minimap is hidden
+  }
+  /** Minimap base from the ground masks the map already has on the GPU (kartta.maaMaski; first R hard surface,
+   *  G street, B gravel and rails, A building; second R forest, G lawn, B water): streets, car parks, the railway, the
+   *  forest and the real building outlines instead of the walkable grid and bounding boxes (ultra 23.12.: "tasainen
+   *  harmaa möykky"). Built once; any failure keeps the fallback base. */
+  _mkMaskista() {
+    if (this.mkMaski) return;
+    const mm = this.kartta?.maaMaski, r = this.renderer, t1 = mm?.kohde?.texture, t2 = mm?.kohde2?.texture;
+    if (!t1 || !t2 || !r?.readRenderTargetPixels || Math.abs(mm.kohde.width / mm.kohde.height - MASKI.w / MASKI.h) > 0.01) return;
+    const t0 = performance.now();
+    const S = Math.min(3, Math.max(2, Math.ceil(this.mkS || 2)));   // base pixels per minimap unit: sharp at the canvas scale
+    const w = this.mkW * S, h = this.mkH * S;
+    const vanha = { rt: r.getRenderTarget(), auto: r.autoClear };
+    let rt, mat, geo;
+    try {
+      // one full-screen quad per mask into a target covering exactly the minimap's area; row 0 read back = north row
+      rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.UnsignedByteType, depthBuffer: false });
+      const f = (v) => v.toFixed(1);
+      mat = new THREE.ShaderMaterial({ uniforms: { m: { value: null } }, depthTest: false, depthWrite: false,
+        vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: `uniform sampler2D m; varying vec2 vUv; void main() {
+          vec2 p = vec2(${f(MX0)}, ${f(MZ0)}) + vUv * vec2(${f(MW)}, ${f(MH)});
+          gl_FragColor = texture2D(m, vec2((p.x - (${f(MASKI.x0)})) / ${f(MASKI.w)}, 1.0 - (p.y - (${f(MASKI.z0)})) / ${f(MASKI.h)})); }` });
+      geo = new THREE.PlaneGeometry(2, 2);
+      const sc = new THREE.Scene(), quad = new THREE.Mesh(geo, mat); quad.frustumCulled = false; sc.add(quad);
+      const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      r.autoClear = true;
+      const lue = (tex) => { mat.uniforms.m.value = tex; r.setRenderTarget(rt); r.render(sc, cam); const px = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, px); return px; };
+      const a = lue(t1), b = lue(t2);
+      r.setRenderTarget(vanha.rt); r.autoClear = vanha.auto;
+      // the area: anything on a mask or walkable; a 3 x 3 closing fills the holes (cars, hedges), outside stays clear
+      const n = this.navi, alue = new Uint8Array(w * h);
+      for (let j = 0, k = 0; j < h; j++) {
+        const z = MZ0 + (j + 0.5) / h * MH;
+        for (let i = 0; i < w; i++, k++) {
+          const o = k * 4;
+          alue[k] = a[o] > 50 || a[o + 2] > 50 || a[o + 3] > 50 || b[o] > 50 || b[o + 1] > 50 || b[o + 2] > 50 || n.kulkee(MX0 + (i + 0.5) / w * MW, z) ? 1 : 0;
+        }
+      }
+      const al = alue.slice();
+      for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) {
+        const k = j * w + i; if (alue[k]) continue;
+        if (alue[k - w - 1] + alue[k - w] + alue[k - w + 1] + alue[k - 1] + alue[k + 1] + alue[k + w - 1] + alue[k + w] + alue[k + w + 1] >= 5) al[k] = 1;
+      }
+      // colours: lawn under everything, then forest, water, gravel, hard surface, street and buildings mixed by coverage
+      const pohja = document.createElement('canvas'); pohja.width = w; pohja.height = h;
+      const g = pohja.getContext('2d'), im = g.createImageData(w, h), d = im.data, talo = new Uint8Array(w * h);
+      const KERROKSET = [[b, 0, 41, 50, 41], [b, 2, 40, 54, 62], [a, 2, 86, 81, 70], [a, 0, 74, 76, 76], [a, 1, 100, 101, 98], [a, 3, 162, 156, 143]];
+      for (let j = 0, k = 0; j < h; j++) for (let i = 0; i < w; i++, k++) {
+        const o = k * 4;
+        if (!al[k]) { d[o + 3] = 0; continue; }
+        let cr = 52, cg = 60, cb = 50;
+        for (const [m, c, kr, kg, kb] of KERROKSET) { const v = m[o + c] / 255; if (v) { cr += (kr - cr) * v; cg += (kg - cg) * v; cb += (kb - cb) * v; } }
+        if (a[o + 3] > 127) {
+          talo[k] = 1;
+          if (i > 0 && j > 0 && i < w - 1 && j < h - 1 && (a[o - 1] < 128 || a[o + 7] < 128 || a[o - w * 4 + 3] < 128 || a[o + w * 4 + 3] < 128)) { cr = 46; cg = 46; cb = 43; }   // 1 px wall line
+        }
+        d[o] = cr; d[o + 1] = cg; d[o + 2] = cb; d[o + 3] = 255;
+      }
+      g.putImageData(im, 0, 0);
+      this.mkPohja = pohja;
+      // an ImageBitmap draws without the canvas snapshot a canvas source costs on every minimap refresh
+      if (typeof createImageBitmap === 'function') createImageBitmap(pohja).then((bm) => { if (this.mkPohja === pohja) this.mkPohja = bm; }).catch(() => {});
+      this.mkMaski = { S, w, h, talo };
+      this._mkPolut.clear();
+      this.mkPohjaMs = Math.round(performance.now() - t0);
+      console.log(`minikartta: pohja maskeista ${w}×${h} ${this.mkPohjaMs} ms`);
+    } catch (e) {
+      console.warn('minikartta: maskipohja ei onnistunut, käytetään kulkuruudukkoa', e);
+    } finally {
+      r.setRenderTarget(vanha.rt); r.autoClear = vanha.auto;
+      rt?.dispose(); mat?.dispose(); geo?.dispose();
+    }
+  }
+  /** A building's outline on the minimap (minimap units): its own pixels of the building mask inside its bounding box;
+   *  where boxes overlap, a pixel belongs to the smaller box. Made once per building, the first time it collapses or
+   *  burns; the bounding box (null) until the mask base exists. */
+  _mkTaloPolku(t) {
+    const M = this.mkMaski; if (!M) return null;
+    if (this._mkPolut.has(t)) return this._mkPolut.get(t);
+    const { S, w, h, talo } = M, sx = w / MW, sz = h / MH, b = t.bbox;
+    const ala = (q) => (q.bbox.x1 - q.bbox.x0) * (q.bbox.z1 - q.bbox.z0), oma = ala(t);
+    const pienet = this.kartta.taloLista.filter((q) => q !== t && ala(q) < oma && q.bbox.x0 < b.x1 && q.bbox.x1 > b.x0 && q.bbox.z0 < b.z1 && q.bbox.z1 > b.z0);
+    const i0 = Math.max(0, Math.floor((b.x0 - MX0) * sx) - 1), i1 = Math.min(w - 1, Math.ceil((b.x1 - MX0) * sx) + 1);
+    const j0 = Math.max(0, Math.floor((b.z0 - MZ0) * sz) - 1), j1 = Math.min(h - 1, Math.ceil((b.z1 - MZ0) * sz) + 1);
+    const p = new Path2D(); let n = 0;
+    for (let j = j0; j <= j1; j++) {
+      const z = MZ0 + (j + 0.5) / sz;
+      let alku = -1;
+      for (let i = i0; i <= i1 + 1; i++) {
+        let on = false;
+        if (i <= i1 && talo[j * w + i]) {
+          const x = MX0 + (i + 0.5) / sx;
+          on = x > b.x0 - 1.5 && x < b.x1 + 1.5 && z > b.z0 - 1.5 && z < b.z1 + 1.5 && !pienet.some((q) => x > q.bbox.x0 && x < q.bbox.x1 && z > q.bbox.z0 && z < q.bbox.z1);
+        }
+        if (on && alku < 0) alku = i;
+        else if (!on && alku >= 0) { p.rect(alku / S, j / S, (i - alku) / S, 1 / S); n++; alku = -1; }
+      }
+    }
+    const polku = n ? p : null;
+    this._mkPolut.set(t, polku);
+    return polku;
   }
   /** Minimap pixel (CSS) -> world point. */
   _mkMaailmaan(e) {
@@ -545,31 +763,38 @@ export class Hud {
     if (this._mkS !== this._mkS0) this._mkTarkkuus();
     g.setTransform(this.mkS, 0, 0, this.mkS, 0, 0);
     g.fillStyle = '#121313'; g.fillRect(0, 0, 300, 300);
-    g.translate(150, 150); g.rotate(this.rtsk.kierto); g.translate(-w / 2, -h / 2);
-    g.drawImage(this.mkPohja, 0, 0);
+    const kierto = this.rtsk.kierto;
+    g.translate(150, 150); g.rotate(kierto); g.translate(-w / 2, -h / 2);
+    g.drawImage(this.mkPohja, 0, 0, w, h);
     if (this.rintama.mesh.visible) { g.globalAlpha = 0.9; g.drawImage(this.rintama.c, 0, 0, w, h); g.globalAlpha = 1; }
-    for (const t of this.kartta.taloLista) if (t.romahtanut) { const b = t.bbox; g.fillStyle = '#4a4440'; g.fillRect(X(b.x0), Z(b.z0), X(b.x1) - X(b.x0), Z(b.z1) - Z(b.z0)); }
-    // burning buildings: flickering orange
+    // collapsed (rubble) and burning (flickering orange) buildings in their own outline
     const vilk = 0.55 + 0.45 * Math.sin(performance.now() / 120);
-    for (const t of this.kartta.taloLista) if (!t.romahtanut && t.palot?.length) { const b = t.bbox; g.fillStyle = `rgba(255,${90 + 60 * vilk | 0},30,${0.45 + 0.4 * vilk})`; g.fillRect(X(b.x0), Z(b.z0), X(b.x1) - X(b.x0), Z(b.z1) - Z(b.z0)); }
+    for (const t of this.kartta.taloLista) {
+      if (!t.romahtanut && !t.palot?.length) continue;
+      g.fillStyle = t.romahtanut ? '#4a4440' : `rgba(255,${90 + 60 * vilk | 0},30,${0.45 + 0.4 * vilk})`;
+      const p = this._mkTaloPolku(t);
+      if (p) g.fill(p); else { const b = t.bbox; g.fillRect(X(b.x0), Z(b.z0), X(b.x1) - X(b.x0), Z(b.z1) - Z(b.z0)); }
+    }
     // rally point for new squads
     { const kp = this.peli.puolet[0].kokoon; g.strokeStyle = '#8fc6f0'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(kp.x), Z(kp.z), 4, 0, Math.PI * 2); g.moveTo(X(kp.x), Z(kp.z) - 7); g.lineTo(X(kp.x), Z(kp.z) + 7); g.stroke(); }
     const vilkku = Math.floor(performance.now() / 260) % 2 === 0;
+    const vinonelio = (x, z, s) => { g.beginPath(); g.moveTo(x, z - s); g.lineTo(x + s, z); g.lineTo(x, z + s); g.lineTo(x - s, z); g.closePath(); };
     for (const q of this.peli.pisteet) {
-      const px = X(q.talo.x), pz = Z(q.talo.z);
-      g.fillStyle = q.omistaja === null ? '#c9c4b8' : PUOLEN_VARI[q.omistaja];
-      g.strokeStyle = '#111'; g.lineWidth = 1;
-      if (q.paamaja >= 0) {   // headquarters: bigger diamond with a light rim
-        g.beginPath(); g.moveTo(px, pz - 6); g.lineTo(px + 6, pz); g.lineTo(px, pz + 6); g.lineTo(px - 6, pz); g.closePath();
-        g.fill(); g.strokeStyle = '#f0ead8'; g.lineWidth = 1.5; g.stroke();
-      } else { g.fillRect(px - 2.5, pz - 2.5, 5, 5); g.strokeRect(px - 2.5, pz - 2.5, 5, 5); }
+      // capture points: diamonds in the owner's colour (light grey = nobody's), a dark rim so they stand out from the
+      // light building outlines; the headquarters bigger with a light rim. Upright on screen whatever the map's turn.
+      const hq = q.paamaja >= 0, s = hq ? 6 : 3.6;
+      g.save(); g.translate(X(q.talo.x), Z(q.talo.z)); g.rotate(-kierto);
+      vinonelio(0, 0, s);
+      g.fillStyle = q.omistaja === null ? '#d9d3c3' : PUOLEN_VARI[q.omistaja]; g.fill();
+      g.lineWidth = hq ? 1.5 : 1.1; g.strokeStyle = hq ? '#f0ead8' : '#0b0c0c'; g.stroke();
       // being captured (both sides present, or the bar moving against the owner): blinking rim in the attacker's colour;
       // enemy captures of buildings that are not ours stay hidden (no information through the fog)
       const n = q.n || [0, 0];
       const hyokkaaja = n[0] && n[1] ? (q.omistaja === 0 ? 1 : 0) : q.omistaja === 0 && n[1] ? 1 : q.omistaja === 1 && n[0] ? 0 : q.omistaja === null && (n[0] || n[1]) ? (n[0] ? 0 : 1) : -1;
-      if (hyokkaaja >= 0 && vilkku && !(hyokkaaja === 1 && q.omistaja !== 0)) { g.strokeStyle = PUOLEN_VARI[hyokkaaja]; g.lineWidth = 1.5; g.strokeRect(px - 5, pz - 5, 10, 10); }
+      if (hyokkaaja >= 0 && vilkku && !(hyokkaaja === 1 && q.omistaja !== 0)) { vinonelio(0, 0, s + 3.2); g.strokeStyle = PUOLEN_VARI[hyokkaaja]; g.lineWidth = 1.5; g.stroke(); }
       // own garrison inside: dark centre dot
-      if (q.talo.sisalla.some((u) => u.puoli === 0)) { g.fillStyle = '#10161c'; g.fillRect(px - 1, pz - 1, 2, 2); }
+      if (q.talo.sisalla.some((u) => u.puoli === 0)) { g.fillStyle = '#10161c'; g.fillRect(-1, -1, 2, 2); }
+      g.restore();
     }
     // substations: yellow bolt marks, grey once blown (their sector is dark)
     for (const m of this.peli.ef.yovalot?.muuntamot?.lista || []) {
@@ -577,14 +802,23 @@ export class Hud {
       g.fillStyle = m.tuhottu ? '#5a5750' : '#f2c81e'; g.strokeStyle = '#111'; g.lineWidth = 1;
       g.beginPath(); g.moveTo(px + 1, pz - 5); g.lineTo(px - 3, pz + 1); g.lineTo(px, pz + 1); g.lineTo(px - 1, pz + 5); g.lineTo(px + 3, pz - 1); g.lineTo(px, pz - 1); g.closePath(); g.fill(); g.stroke();
     }
-    const aika = this.peli.aika;
+    // units: round dots (tanks squares) with a dark rim, so they read on a light roof as well as on the lawn; the rims of
+    // all units are one dark fill under the colours (one fill per colour on top, no strokes: cheaper to rasterise), so a
+    // squad reads as one outlined blob
+    const aika = this.peli.aika, reuna = new Path2D(), polut = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
+    let kaytossa = 0;
     for (const u of this.peli.yksikot()) {
       if (u.tila === 'kuollut' || !this.peli.nakyvissa(u)) continue;
       const tulessa = u.puoli === 0 && vilkku && (aika - (u.ryhma?._osuttu ?? -99) < 4 || (u.talo && aika - (u.talo._osuttu ?? -99) < 4));
-      g.fillStyle = u.puoli === 0 ? (tulessa ? '#ffa040' : u.valittu ? '#ffffff' : '#8fc6f0') : '#ff6a50';
+      const i = u.puoli !== 0 ? 1 : tulessa ? 3 : u.valittu ? 2 : 0, p = polut[i];
       const x = X(u.talo ? u.talo.x : u.x), z = Z(u.talo ? u.talo.z : u.z);
-      if (u.vaunu) { g.fillRect(x - 2.5, z - 2.5, 5, 5); g.strokeStyle = '#111'; g.lineWidth = 1; g.strokeRect(x - 2.5, z - 2.5, 5, 5); }
-      else g.fillRect(x - 1.5, z - 1.5, 3, 3);
+      if (u.vaunu) { reuna.rect(x - 3.25, z - 3.25, 6.5, 6.5); p.rect(x - 2.5, z - 2.5, 5, 5); }
+      else { reuna.moveTo(x + 2.35, z); reuna.arc(x, z, 2.35, 0, Math.PI * 2); p.moveTo(x + 1.6, z); p.arc(x, z, 1.6, 0, Math.PI * 2); }
+      kaytossa |= 1 << i;
+    }
+    if (kaytossa) {
+      g.fillStyle = 'rgba(6,7,7,.9)'; g.fill(reuna);
+      for (let i = 0; i < 4; i++) if (kaytossa & (1 << i)) { g.fillStyle = MK_YKSIKKO[i]; g.fill(polut[i]); }
     }
     for (const v of this.peli.varoitukset) {
       if (v.puoli !== 0 && this.peli.aika < v.alku - 3.5) continue;
@@ -599,19 +833,19 @@ export class Hud {
       g.strokeStyle = m.halytys ? `rgba(255,150,60,${1 - f})` : m.puoli === 1 ? `rgba(255,106,80,${1 - f})` : `rgba(143,198,240,${1 - f})`;
       g.lineWidth = 2; g.beginPath(); g.arc(X(m.x), Z(m.z), 3 + f * 14, 0, Math.PI * 2); g.stroke();
     }
-    // camera view
+    // camera view: a dark band under a white line, readable on the light buildings too
     const kulmat = [[0, 0], [innerWidth, 0], [innerWidth, innerHeight], [0, innerHeight]].map(([x, y]) => this.rtsk.nakymaPiste(x, y));
-    {
-      g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1;
-      g.beginPath(); kulmat.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath(); g.stroke();
-    }
+    g.beginPath(); kulmat.forEach((p, i) => (i ? g.lineTo(X(p.x), Z(p.z)) : g.moveTo(X(p.x), Z(p.z)))); g.closePath();
+    g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 2.6; g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.92)'; g.lineWidth = 1.1; g.stroke(); g.lineJoin = 'miter';
+    // north: an upright P just off the map's north edge, turning round the map with the camera (the fixed arrow and
+    // P in the corner pointed right with P under it in the default view)
+    g.translate(w / 2, -8); g.rotate(-kierto);
+    g.font = `600 11px ${MK_FONTTI}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText('P', 0, 0.5);
+    g.fillStyle = '#ece6d4'; g.fillText('P', 0, 0.5);
+    g.textAlign = 'start'; g.textBaseline = 'alphabetic'; g.lineJoin = 'miter';
     g.setTransform(this.mkS, 0, 0, this.mkS, 0, 0);
-    // north arrow
-    const k = this.rtsk.kierto;
-    g.save(); g.translate(286, 14); g.rotate(k);
-    g.fillStyle = '#d8d2c0'; g.beginPath(); g.moveTo(0, -8); g.lineTo(4, 3); g.lineTo(-4, 3); g.closePath(); g.fill();
-    g.restore();
-    g.fillStyle = '#d8d2c0'; g.font = '9px sans-serif'; g.fillText('P', 283 + Math.sin(k) * 0 - 3 + Math.cos(k) * 0, 30);
   }
 
   // ------------------------------------------------------------------------------------------- tags over the world
@@ -858,9 +1092,8 @@ export class Hud {
       let el = this.jchipit.get(r);
       if (!el) {
         el = document.createElement('div'); el.className = 'jchip'; el._r = r;
-        el.innerHTML = `<span class="ik">${IKONIT[r.tyyppi.kuvake]}</span><span class="n"></span><span class="t">▣</span><span class="vet"></span><span class="g"></span><i class="hp"><b></b></i>`;
+        el.innerHTML = `<span class="ik">${IKONIT[r.tyyppi.kuvake]}</span><span class="n"></span><span class="t">${TALO_IKONI}</span><span class="vet"></span><span class="g"></span><i class="hp"><b></b></i>`;
         el._n = el.querySelector('.n'); el._hp = el.querySelector('.hp b'); el._vet = el.querySelector('.vet'); el._g = el.querySelector('.g');
-        el.title = `${r.kutsu} · ${r.tyyppi.nimi}`;
         this.jchipit.set(r, el);
       }
       if (kont.children[i] !== el) jarjestys = false;
@@ -878,7 +1111,8 @@ export class Hud {
       const tulessa = peli.aika - (r._osuttu ?? -99) < 4 || e.some((u) => u.talo && peli.aika - (u.talo._osuttu ?? -99) < 4);
       const tila = tulessa ? 'tulen alla' : talossa ? `talossa: ${e[0].talo.nimi || e[0].talo.id}` : joutilaat.has(r) ? 'joutilas' : 'liikkeellä';
       const otsikko = `${r.kutsu} · ${r.tyyppi.nimi}${r.taso ? ` · ${ARVOT[r.taso]} ${'★'.repeat(r.taso)}` : ''} · ${r.vaunu ? Math.round(hp / max * 100) + ' %' : e.length === 1 ? '1 mies' : e.length + ' miestä'} · ${tila}${r.tapot ? ` · ${r.tapot} tappoa` : ''}`;
-      if (el.title !== otsikko) el.title = otsikko;
+      if (el.dataset.vinkki !== otsikko) el.dataset.vinkki = otsikko;   // our tooltip (#vinkki) shows it at once; no slow native title
+      el._vTila = tila;
       el.classList.toggle('valittu', e.some((u) => u.valittu));
       el.classList.toggle('talossa', talossa);
       el.classList.toggle('joutilas', joutilaat.has(r));
@@ -899,21 +1133,29 @@ export class Hud {
     this.$('miehet').textContent = peli.sotilaat.filter((s) => s.puoli === 0 && s.tila === 'ok').length;
     if ((this._jAj = (this._jAj || 0) + 1) % 15 === 0) { const nj = this._joutilaat().length; this.$('joutilaat').textContent = nj; this.$('b-joutilaat').classList.toggle('ei', !nj); }
     this.$('tilanne').innerHTML = `<b class="p0">${omat}</b> TALOA <span>/</span> <b class="p1">${vihun}</b> VIHOLLISELLA <span>·</span> TAPPIOT ${P.tappiot} <span>·</span> KAATUNEITA VIHOLLISIA ${P.tapot}`;
+    // a card that cannot be used now is dimmed (.ei) but stays clickable: the click is refused with a shake and the reason
+    const ei = (b, pois) => { if (b.classList.contains('ei') !== pois) { b.classList.toggle('ei', pois); b.setAttribute('aria-disabled', String(pois)); } };
     for (const b of document.querySelectorAll('[data-osta]')) {
       const r = RYHMAT.find((q) => q.id === b.dataset.osta);
-      b.disabled = P.tarvikkeet < r.hinta;
+      ei(b, P.tarvikkeet < r.hinta || P.jono.length >= 6);
       const jonossa = P.jono.filter((j) => j.tyyppi === r);
       const ens = P.jono[0] && P.jono[0].tyyppi === r ? P.jono[0] : null;
       b.querySelector('.jo').innerHTML = jonossa.length ? `<i style="width:${ens ? (1 - ens.jaljella / ens.kesto) * 100 : 0}%"></i><span>${jonossa.length}</span>` : '';
     }
     for (const b of document.querySelectorAll('[data-tuki]')) {
       const k = b.dataset.tuki, T = TUKI[k];
-      const aj = P.tukiAj[k];
-      b.disabled = !peli.hiekka && (P.tarvikkeet < T.hinta || aj > 0);
+      const aj = P.tukiAj[k] || 0;
+      ei(b, !peli.hiekka && (P.tarvikkeet < T.hinta || aj > 0));
       const hinta = peli.hiekka ? 'VAPAA' : String(T.hinta), hi = b.querySelector('.hi');
       if (hi.textContent !== hinta) hi.textContent = hinta;
       b.querySelector('.aj').style.height = `${peli.hiekka ? 0 : aj / T.latautuminen * 100}%`;
+      const sek = !peli.hiekka && aj > 0 ? `${Math.ceil(aj)} s` : '', se = b.querySelector('.sek');   // seconds left on a charging strike
+      if (se.textContent !== sek) se.textContent = sek;
     }
+    // the tooltip follows what it describes (seconds, supplies, the squad's state); gone with its element
+    if (this._vKohde && !this._vinkki.hidden) this._vinkkiNayta();
+    // cards other modules add (ILMA-ASEET) come with a title: ours shows it instead of the browser's late native box
+    if ((this._vPyyhi = (this._vPyyhi || 0) + 1) % 10 === 1) for (const el of document.querySelectorAll('#hud .kortti[title], #hud .jchip[title]')) this._titleVinkiksi(el);
     // event feed
     const v = peli.viestit.filter((m) => peli.aika - m.aika < 9).slice(-6);
     const html = v.map((m) => `<div class="v ${m.halytys ? 'h' : m.puoli === 0 ? 'p0' : m.puoli === 1 ? 'p1' : ''}${m.x !== undefined ? ' paikka' : ''}" data-i="${m.id}" style="opacity:${clamp(1.5 - (peli.aika - m.aika) / 6, 0, 1)}">${m.teksti}</div>`).join('');
@@ -922,12 +1164,23 @@ export class Hud {
     const tuleva = peli.varoitukset.find((w) => w.puoli === 1 && w.laji === 'raketit' && peli.aika < w.alku + 1 && peli.aika > w.alku - 3.5);
     this.$('varoitus').hidden = !tuleva;
     if (peli.loppu && this.$('loppu').hidden) {
-      const l = peli.loppu;
-      this.$('loppu').hidden = false;
-      this.$('loppu').innerHTML = `<div class="ruutu"><h1 class="${l.voitto ? 'p0' : 'p1'}">${l.voitto ? 'VOITTO' : 'TAPPIO'}</h1>
-        ${peli.puolustus ? peli.puolustus.lopputeksti() : `<p>${l.voitto ? 'Asema on vallattu. Peltosaari on teidän.' : 'Beissi on menetetty.'}</p>`}
-        <button data-uusinta>PELAA UUDELLEEN (${peli.puolustus ? 'PUOLUSTUS' : uusinta().nimi})</button> <button onclick="location.reload()">ALKUVALIKKO</button></div>`;
-      this.$('loppu').querySelector('[data-uusinta]').onclick = () => { try { sessionStorage.setItem(UUSINTA, JSON.stringify({ ...uusinta(), heti: true, puolustus: !!peli.puolustus })); } catch {} location.reload(); };
+      // the result card: big result word, one line, the statistics (loppu.js adds them before .lk-napit), two equal
+      // buttons on one row. It fades in after 2.2 s; in cinema mode elokuva.css shows it once, on the right.
+      const l = peli.loppu, el = this.$('loppu');
+      el.hidden = false;
+      // The fade is a Web Animation, not a CSS one: a CSS animation restarted whenever the cinema rule (body.elokuva
+      // #loppu) stopped applying, so leaving the end film with a key hid the card for another 2.2 s. This one runs once
+      // on its own clock. Until it starts the card is visibility: hidden, so its unseen buttons take no clicks (at
+      // opacity 0 a battle click on PELAA UUDELLEEN reloaded the page). The end is the underlying value: under the
+      // cinema rule (opacity 0 until the film's own fade) the card stays unseen, so nothing flashes. offset: 0 is needed:
+      // a lone keyframe would default to offset 1 and become the end state.
+      el.animate?.([{ offset: 0, opacity: 0, visibility: 'hidden' }], { duration: 500, delay: 2200, easing: 'ease-out', fill: 'backwards' });
+      const ala = peli.puolustus ? `<div class="lk-ala">${peli.puolustus.lopputeksti()}</div>`
+        : `<p class="lk-ala">${l.voitto ? 'Asema on vallattu. Peltosaari on teidän.' : 'Beissi on menetetty.'}</p>`;
+      el.innerHTML = `<div class="ruutu lk"><div class="lk-tulos ${l.voitto ? 'p0' : 'p1'}">${l.voitto ? 'VOITTO' : 'TAPPIO'}</div>${ala}
+        <div class="lk-napit"><button type="button" data-uusinta class="paa">PELAA UUDELLEEN<small>${peli.puolustus ? 'PUOLUSTUS' : uusinta().nimi}</small></button><button type="button" data-alkuun class="toissij">ALKUVALIKKO</button></div></div>`;
+      el.querySelector('[data-uusinta]').addEventListener('click', () => { try { sessionStorage.setItem(UUSINTA, JSON.stringify({ ...uusinta(), heti: true, puolustus: !!peli.puolustus })); } catch {} location.reload(); });
+      el.querySelector('[data-alkuun]').addEventListener('click', () => location.reload());
     }
   }
 

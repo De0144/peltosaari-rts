@@ -12,11 +12,12 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 export const TUULI = new THREE.Vector3(0.55, 0, 0.3);
 
 // Ground surfaces change the look of a blast (käyttäjä 16.12.: "riippuen mihin se osuu, tulee erilaisia effeketjä").
+// kraatteriVari tints the crater decal's light neutral soil: brown earth on the lawn, sooty grey on asphalt and paving
 const PINNAT = {
-  nurmi:    { multa: [0.36, 0.31, 0.26], romu: [0.2, 0.17, 0.14], kipinat: 0.25, kraatteri: 1, lennot: 1, laatta: false },
-  asfaltti: { multa: [0.33, 0.33, 0.34], romu: [0.1, 0.1, 0.11], kipinat: 1.4, kraatteri: 0.7, lennot: 0.65, laatta: true },
-  sora:     { multa: [0.56, 0.53, 0.47], romu: [0.46, 0.43, 0.39], kipinat: 0.7, kraatteri: 0.85, lennot: 1.3, laatta: false },
-  kiveys:   { multa: [0.6, 0.52, 0.48], romu: [0.55, 0.45, 0.4], kipinat: 1, kraatteri: 0.75, lennot: 0.9, laatta: true },
+  nurmi:    { multa: [0.36, 0.31, 0.26], romu: [0.2, 0.17, 0.14], kipinat: 0.25, kraatteri: 1, lennot: 1, laatta: false, kraatteriVari: [0.86, 0.8, 0.72] },
+  asfaltti: { multa: [0.33, 0.33, 0.34], romu: [0.1, 0.1, 0.11], kipinat: 1.4, kraatteri: 0.7, lennot: 0.65, laatta: true, kraatteriVari: [0.56, 0.62, 0.7] },
+  sora:     { multa: [0.56, 0.53, 0.47], romu: [0.46, 0.43, 0.39], kipinat: 0.7, kraatteri: 0.85, lennot: 1.3, laatta: false, kraatteriVari: [1.08, 1.06, 1.02] },
+  kiveys:   { multa: [0.6, 0.52, 0.48], romu: [0.55, 0.45, 0.4], kipinat: 1, kraatteri: 0.75, lennot: 0.9, laatta: true, kraatteriVari: [0.74, 0.76, 0.8] },
 };
 const TALOPINNAT = { tiili: { kipinat: 0.4, palat: 1.3 }, betoni: { kipinat: 0.6, palat: 1 }, pelti: { kipinat: 2.5, palat: 0.6 }, puu: { kipinat: 0.3, palat: 1.1 } };
 
@@ -94,24 +95,78 @@ const NOKI_TEX = () => kanvas(256, (g, s) => {
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
   }
 });
-const KRAATTERI_TEX = () => kanvas(256, (g, s) => {
+// Shell holes in the ground. From the RTS height a crater has to read as a dark hole in churned brown earth. The first
+// one (black core at 0.95, a black disc out to 0.42, black rays) read as black ink stars that merged into one black
+// stain; the second (pit alpha at most 0.6, light soil the colour of the grass) as faint smudges that were gone at 170 m,
+// a strafe's line of pits with them (katselmoija 23.12.). This one: a ragged dark-brown pit, nearly solid only in the
+// middle, a lip of lighter fresh earth round it, a ring of lumpy darker turned earth, tongues of thrown soil and clods
+// that fade into the grass. What reads from far away is the lumpy ring, not a smooth dark disc, so close up it is still
+// soil; overlapping craters converge on dark brown soil, never black, and their pits stay apart.
+// Each hit tints it for its surface (PINNAT.kraatteriVari; never orange: the grade keeps reddish tones saturated).
+const multaVari = (k, a) => { const v = k * (0.88 + R() * 0.24); return `rgba(${Math.round(124 * v)},${Math.round(106 * v)},${Math.round(86 * v)},${a})`; };
+/** One crater sheet. Fractions of the sheet: P = pit radius, Rr = outer edge of the churned ring, kielet = how far the
+ *  tongues reach, pala = lump radii, muru = clod radii; huuli = [lumps, lightness range] of the lip; n* = how many. */
+function kraatteriKuva(g, s, { P, Rr, kielet: [l0, l1], pala: [p0, p1], muru, huuli: [nHuuli, h0, h1], nKieli, nPala, nMuru }) {
   const c = s / 2;
-  // scorched spray
-  for (let i = 0; i < 90; i++) {
-    const a = R() * Math.PI * 2, l = s * (0.25 + R() * 0.24), w = 1 + R() * 4;
-    g.strokeStyle = `rgba(28,22,18,${0.15 + R() * 0.25})`; g.lineWidth = w;
-    g.beginPath(); g.moveTo(c + Math.cos(a) * s * 0.12, c + Math.sin(a) * s * 0.12); g.lineTo(c + Math.cos(a) * l, c + Math.sin(a) * l); g.stroke();
+  const piste = (a, d) => [c + Math.cos(a) * d, c + Math.sin(a) * d];
+  const mohkale = (x, y, r, n, j) => {   // an uneven n-gon
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const b = (i + (R() - 0.5) * 0.6) / n * 6.283, rr = r * (1 - j + 2 * j * R());
+      if (i) g.lineTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr); else g.moveTo(x + Math.cos(b) * rr, y + Math.sin(b) * rr);
+    }
+    g.closePath(); g.fill();
+  };
+  const paakku = (x, y, r, k, a) => {   // a soft lump of soil
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, multaVari(k, a)); gr.addColorStop(1, multaVari(k, 0));
+    g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  };
+  // 1) the footprint: a faint, uneven veil of disturbed soil under it all
+  for (let i = 0; i < 18; i++) {
+    const [x, y] = piste(R() * 6.283, s * R() * Rr * 0.45), r = s * Rr * (0.7 + R() * 0.4);
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    gr.addColorStop(0, multaVari(0.58, 0.11)); gr.addColorStop(0.6, multaVari(0.58, 0.06)); gr.addColorStop(1, multaVari(0.58, 0));
+    g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
   }
-  let gr = g.createRadialGradient(c, c, s * 0.05, c, c, s * 0.42);
-  gr.addColorStop(0, 'rgba(20,16,13,0.95)'); gr.addColorStop(0.45, 'rgba(45,36,28,0.85)'); gr.addColorStop(0.62, 'rgba(70,58,44,0.75)');
-  gr.addColorStop(0.75, 'rgba(40,32,26,0.45)'); gr.addColorStop(1, 'rgba(30,25,20,0)');
-  g.fillStyle = gr; g.beginPath(); g.arc(c, c, s * 0.45, 0, Math.PI * 2); g.fill();
-  for (let i = 0; i < 70; i++) {   // clods on the rim
-    const a = R() * Math.PI * 2, d = s * (0.22 + R() * 0.2);
-    g.fillStyle = `rgba(${40 + R() * 40},${32 + R() * 30},${25 + R() * 20},${0.6 + R() * 0.4})`;
-    g.beginPath(); g.arc(c + Math.cos(a) * d, c + Math.sin(a) * d, 1 + R() * 3.5, 0, Math.PI * 2); g.fill();
+  // 2) thrown-out earth: ragged tongues that taper and fade outwards
+  for (let i = 0; i < nKieli; i++) {
+    const a = R() * 6.283, r0 = s * P * (1.1 + R() * 0.5), l = s * (l0 + R() * (l1 - l0)), w = 0.05 + R() * 0.09, k = 0.6 + R() * 0.32;
+    const gr = g.createLinearGradient(...piste(a, r0), ...piste(a, l));
+    gr.addColorStop(0, multaVari(k, 0.5)); gr.addColorStop(0.55, multaVari(k, 0.2)); gr.addColorStop(1, multaVari(k, 0));
+    g.fillStyle = gr; g.beginPath(); g.moveTo(...piste(a - w, r0));
+    for (const f of [0.3, 0.55, 0.8]) g.lineTo(...piste(a - w * (1 - f) * (0.7 + R() * 0.6), r0 + (l - r0) * f));
+    g.lineTo(...piste(a + (R() - 0.5) * w * 0.3, l));
+    for (const f of [0.8, 0.55, 0.3]) g.lineTo(...piste(a + w * (1 - f) * (0.7 + R() * 0.6), r0 + (l - r0) * f));
+    g.lineTo(...piste(a + w, r0)); g.closePath(); g.fill();
   }
-});
+  // 3) the churned ring: lumps of turned earth, darker and denser towards the pit
+  for (let i = 0; i < nPala; i++) {
+    const t = Math.pow(R(), 0.8), [x, y] = piste(R() * 6.283, s * (P * 0.6 + t * (Rr - P * 0.6)));
+    paakku(x, y, s * (p0 + R() * (p1 - p0)), 0.3 + 0.28 * t + R() * 0.3, 0.4 + R() * 0.35);
+  }
+  // 4) the lip: lighter fresh earth heaped round the hole
+  for (let i = 0; i < nHuuli; i++) {
+    const [x, y] = piste(R() * 6.283, s * P * (0.85 + R() * 0.7));
+    paakku(x, y, s * (p0 + R() * (p1 - p0)) * 0.7, h0 + R() * (h1 - h0), 0.35 + R() * 0.3);
+  }
+  // 5) the pit: ragged, dark brown, nearly solid in the middle (stacked uneven layers), never black
+  g.fillStyle = 'rgba(48,39,31,0.24)';
+  for (let i = 0; i < 8; i++) { const [x, y] = piste(R() * 6.283, s * P * R() * 0.25); mohkale(x, y, s * P * (0.72 + R() * 0.34), 9 + Math.floor(R() * 4), 0.2); }
+  const gr = g.createRadialGradient(c, c, 0, c, c, s * P * 0.75);
+  gr.addColorStop(0, 'rgba(30,24,19,0.42)'); gr.addColorStop(1, 'rgba(30,24,19,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  // 6) clods: small uneven 3-5-gons, thickest on the rim
+  for (let i = 0; i < nMuru; i++) {
+    const d = s * clamp(Rr * 0.95 + (R() + R() + R() - 1.5) * 0.16, P * 0.85, 0.48), [x, y] = piste(R() * 6.283, d);
+    g.fillStyle = multaVari(0.35 + R() * 0.55, 0.6 + R() * 0.35);
+    mohkale(x, y, s * (muru[0] + R() * (muru[1] - muru[0])), 3 + Math.floor(R() * 3), 0.35);
+  }
+}
+// a blast's crater (shells, rockets, bombs: 2-9 m across)
+const KRAATTERI_TEX = () => kanvas(512, (g, s) => kraatteriKuva(g, s, { P: 0.11, Rr: 0.27, kielet: [0.3, 0.47], pala: [0.016, 0.056], muru: [0.002, 0.011], huuli: [60, 0.85, 1.12], nKieli: 34, nPala: 280, nMuru: 250 }));
+// a 30 mm pit (A-10, drone: 0.9-2.1 m): the pit takes a bigger share of the sheet, or it is a pixel wide at 170 m
+const KUOPPA_TEX = () => kanvas(256, (g, s) => kraatteriKuva(g, s, { P: 0.17, Rr: 0.34, kielet: [0.34, 0.48], pala: [0.03, 0.075], muru: [0.006, 0.016], huuli: [16, 0.72, 0.95], nKieli: 12, nPala: 90, nMuru: 50 }));
 const VERI_TEX = () => kanvas(128, (g, s) => {
   const c = s / 2;
   for (let i = 0; i < 14; i++) {
@@ -138,9 +193,21 @@ void main(){
   vSyv = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
+// Smoke puffs are lit from below by the fires under them (käyttäjä: "lisää työstöä ... tuleen varsinkin"; a burning block
+// at night stood under a flat grey ghost): the six strongest fires near the view, per puff in the vertex shader (four
+// vertices a puff, so it costs next to nothing). The light reaches the lowest 6-12 m of the column, fading with height.
+const VS_SAVU = VS.replace('varying float vSyv;', 'varying float vSyv; uniform vec4 uPalot[6]; varying float vPalo;')
+  .replace('vSyv = -mv.z;', `vSyv = -mv.z;
+  vPalo = 0.0;
+  for (int i = 0; i < 6; i++) {
+    vec4 q = uPalot[i]; if (q.w <= 0.0) continue;
+    vec3 d = aPos - q.xyz; float r = 3.0 + 2.5 * q.w;
+    vPalo += q.w * smoothstep(-3.0, 2.0, d.y) * exp(-max(d.y, 0.0) / 9.0) / (1.0 + dot(d, d) / (r * r));
+  }`);
 const FS_SAVU = /* glsl */`
 uniform sampler2D map; uniform vec3 uAurinko; uniform vec3 uValo; uniform vec3 uVarjo; uniform vec3 uSumu; uniform float uSumuTiheys;
-varying vec2 vUv; varying vec2 vQ; varying vec4 vVari; varying float vSyv;
+uniform vec3 uPaloVari;
+varying vec2 vUv; varying vec2 vQ; varying vec4 vVari; varying float vSyv; varying float vPalo;
 void main(){
   float t = texture2D(map, vUv).a;
   float a = smoothstep(0.0, 1.0, t) * vVari.a;
@@ -150,6 +217,7 @@ void main(){
   // a sun side and a shadow side (the shadow side gets the sky's blue), the dense middle of a puff a touch darker
   float l = clamp(dot(n, uAurinko) * 0.58 + 0.5 + t * 0.08 - smoothstep(0.5, 1.0, t) * 0.08, 0.0, 1.15);
   vec3 col = vVari.rgb * mix(uVarjo, uValo, l);
+  col += vVari.rgb * uPaloVari * vPalo * (1.0 - 0.6 * t);   // the fire's light on the thin underside of the puff
   float f = 1.0 - exp(-uSumuTiheys * uSumuTiheys * vSyv * vSyv);
   col = mix(col, uSumu, f * 0.6);   // a dark column must still stand out from the haze far away
   gl_FragColor = vec4(col, a);
@@ -177,10 +245,11 @@ class Hiukkaset {
     this.p = F(3); this.v = F(3); this.ika = F(); this.elin = F(); this.k0 = F(); this.k1 = F(); this.a0 = F(); this.hav = F();
     this.vastus = F(); this.nousu = F(); this.c0 = F(3); this.c1 = F(3); this.kierto = F(); this.kv = F(); this.maa = new Uint8Array(max); this.tuuli = F(); this.katto = F();
     this.mat = new THREE.ShaderMaterial({
-      vertexShader: VS, fragmentShader: lisaava ? FS_TULI : FS_SAVU,
+      vertexShader: lisaava ? VS : VS_SAVU, fragmentShader: lisaava ? FS_TULI : FS_SAVU,
       uniforms: {
         map: { value: tex }, uAurinko: { value: aurinko }, uValo: { value: new THREE.Color(1.05, 1.0, 0.92) }, uVarjo: { value: new THREE.Color(0.38, 0.4, 0.46) },
         uSumu: { value: new THREE.Color(0.75, 0.77, 0.8) }, uSumuTiheys: { value: 0.0016 },
+        ...(lisaava ? {} : { uPalot: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uPaloVari: { value: new THREE.Color(0, 0, 0) } }),   // fires under the smoke (Efektit._savunPalot)
       },
       transparent: true, depthWrite: false, blending: lisaava ? THREE.CustomBlending : THREE.NormalBlending,
       ...(lisaava ? { blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : {}),   // glows leave the frame's alpha alone (N8AO reads it)
@@ -261,16 +330,44 @@ class Tarrat {
     const m = new THREE.MeshLambertMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.mesh = new THREE.InstancedMesh(g, m, max);
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true; this.mesh.renderOrder = 2;
+    this.mesh.setColorAt(0, new THREE.Color(1, 1, 1));   // per-decal tint from the start (no shader recompile at the first hit)
+    // painted on the ground, not a cloud over it: ambient occlusion and the crease lines stay under a decal (else rubble
+    // lying in a crater lost its contact shadow)
+    this.mesh.userData.treatAsOpaque = true;
     scene.add(this.mesh);
-    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler();
+    this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._e = new THREE.Euler(); this._c = new THREE.Color();
   }
-  lisaa(x, z, koko, kierto = R() * 6.283, y = this.y) {
+  /** vari = [r,g,b] tint (default white, so callers elsewhere are unchanged). */
+  lisaa(x, z, koko, kierto = R() * 6.283, y = this.y, vari = null) {
     const i = this.i % this.max; this.i++;
     this._q.setFromEuler(this._e.set(0, kierto, 0));
     this._m.compose(new THREE.Vector3(x, y + (this.i % 7) * 0.002, z), this._q, new THREE.Vector3(koko, 1, koko));
     this.mesh.setMatrixAt(i, this._m);
+    this.mesh.setColorAt(i, vari ? this._c.setRGB(vari[0], vari[1], vari[2]) : this._c.setRGB(1, 1, 1));
     this.mesh.count = Math.min(this.max, this.i);
-    this.mesh.instanceMatrix.needsUpdate = true;
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor.needsUpdate = true;
+  }
+}
+
+// Shell holes on two sheets: under 2.2 m (30 mm pits from the A-10 and the drone) the pit and its ring take a bigger
+// share of the decal, or a strafe's line of pits is gone at the RTS height. Callers that pass no tint (iskut.js, drooni.js) get the
+// ground under the hit from the map: kartta.pinta, looked up at most every 5 m (a cell not seen before costs ~0.4 ms,
+// a strafe leaves ~35 pits), and no pit on water.
+class Kraatterit {
+  constructor(scene, pinta) {
+    this.isot = new Tarrat(1400, KRAATTERI_TEX(), scene, 0.035);
+    this.pienet = new Tarrat(900, KUOPPA_TEX(), scene, 0.036);   // drawn after the big ones: a pit inside a crater shows
+    this.pinta = pinta; this._p = { x: 1e9, z: 1e9, p: 'nurmi' };
+  }
+  lisaa(x, z, koko, kierto = R() * 6.283, y = undefined, vari = null) {
+    if (!vari) {
+      const q = this._p;
+      if (Math.hypot(x - q.x, z - q.z) > 5) { q.x = x; q.z = z; q.p = this.pinta?.(x, z) || 'nurmi'; }
+      if (q.p === 'vesi') return;
+      const kv = (PINNAT[q.p] || PINNAT.nurmi).kraatteriVari, sv = 0.92 + R() * 0.16;
+      vari = [kv[0] * sv, kv[1] * sv, kv[2] * sv];
+    }
+    (koko < 2.2 ? this.pienet : this.isot).lisaa(x, z, koko, kierto, y, vari);
   }
 }
 
@@ -454,7 +551,8 @@ export class Efektit {
     }
     this.aallot = [];     // screen-space shock waves for jalki.js
     this.salamat = [];    // flashes for jalki.js
-    this.kraatterit = new Tarrat(1400, KRAATTERI_TEX(), scene, 0.035);
+    this.kartta = null;   // set by Tuho: the ground under a cannon pit
+    this.kraatterit = new Kraatterit(scene, (x, z) => this.kartta?.pinta?.(x, z));
     this.noki = new Tarrat(500, NOKI_TEX(), scene, 0.028);
     this.veri = new Tarrat(1600, VERI_TEX(), scene, 0.045);
     this.lennot = [];      // ejecta emitters (puff trails)
@@ -541,6 +639,32 @@ export class Efektit {
       const L = s.luonne, t = s.ika, varina = L === 'lepatus' ? 0.3 : L === 'roihu' ? 0.12 : L === 'kytee' ? 0.08 : 0.18;   // fast flicker on top of the fire's own breathing
       v.l.intensity = (1 - varina + varina * Math.sin(t * (s.f3 || 9)) * Math.sin(t * (s.f2 || 3) * 1.7 + 0.6)) * v.nyt * (this.yo ? 1 : 0.3) * 560 * Math.min(1.3, s.teho ?? 1) * Math.min(1.4, s.voima ?? 1) * (s.laji === 'palo' ? Math.min(1.5, 0.6 + (s.sade || 1) * 0.35) : 0.7);
     }
+  }
+
+  /** How strongly a fire lights its smoke (a burning block's big fire more than a window). */
+  _paloArvo(s) { return (s.teho ?? 1) * (s.laji === 'palo' ? (s.sade || 1) : 0.8) * Math.min(1.4, s.voima ?? 1); }
+
+  /** The fires that light the smoke from below (VS_SAVU): the six strongest near the view, picked four times a second;
+   *  their strength follows each fire's own flicker every frame. Day: only a warm touch at the foot of the column. */
+  _savunPalot(dt, kamera) {
+    const u = this.savu.mat.uniforms;
+    this._savuPaloAj = (this._savuPaloAj ?? 0) - dt;
+    if (this._savuPaloAj <= 0 || !this._savuPalot) {
+      this._savuPaloAj = 0.25;
+      const c = kamera.position, ehd = [];
+      for (const s of this.lahteet) {
+        if ((s.laji !== 'palo' && s.laji !== 'ikkunapalo') || s.poistettu) continue;
+        ehd.push([this._paloArvo(s) / (1 + Math.hypot(s.x - c.x, s.z - c.z) / 150), s]);
+      }
+      ehd.sort((a, b) => b[0] - a[0]);
+      this._savuPalot = ehd.slice(0, 6).map((q) => q[1]);
+    }
+    for (let i = 0; i < 6; i++) {
+      const s = this._savuPalot[i], q = u.uPalot.value[i];
+      if (!s || s.poistettu) { q.w = 0; continue; }
+      q.set(s.x + (s.nx || 0) * 1.5, s.y + 1, s.z + (s.nz || 0) * 1.5, Math.min(1.2, this._paloArvo(s) * 0.45));
+    }
+    if (this.yo) u.uPaloVari.value.setRGB(2.6, 0.62, 0.08); else u.uPaloVari.value.setRGB(0.3, 0.1, 0.02);   // soot is dark: the light must be strong to show
   }
 
   /** Flash lights fade in real time (also while the game is paused, so a paused frame is not lit white). */
@@ -694,10 +818,12 @@ export class Efektit {
       if (normaali && pinta === 'talo') { vx += normaali.x * nop * 0.6; vz += normaali.z * nop * 0.6; }
       this.romuKappale(x, y + 0.4, z, vx, vy, vz, (0.12 + R() * 0.3) * (pinta === 'talo' ? 1.6 : 1), romuVari, 18, null, 0.35);
     }
-    // 6) crater
+    // 6) crater: about the size of the game's own crater (1 + 1.8 * voima m radius: a rocket 8-9 m across, a shell 4.5-5.5 m;
+    // the old 16-19 m decal plus a 13-19 m soot stain was twice that), tinted for the surface; soot only on hard ground
     if (pr && y < 1.2) {
-      this.kraatterit.lisaa(x, z, (2.4 + 3.6 * k + R() * 1.5) * pr.kraatteri * (laji === 'raketti' ? 1.8 : 1));
-      if (laji === 'raketti') this.noki.lisaa(x, z, 13 + R() * 6);
+      const sv = 0.92 + R() * 0.16, kv = pr.kraatteriVari;
+      this.kraatterit.lisaa(x, z, (2 + 2.4 * k + R()) * pr.kraatteri * (laji === 'raketti' ? 1.25 : 1), undefined, undefined, [kv[0] * sv, kv[1] * sv, kv[2] * sv]);
+      if (laji === 'raketti' && pr.laatta) this.noki.lisaa(x, z, (13 + R() * 6) * 0.45);
     }
     this.tarisee = Math.min(2.5, this.tarisee + 0.55 * k);
     if (this.aani) this.aani.rajahdys(x, z, k, pinta, laji, taloPinta, { tuli: tuliK, poly: polyK, musta });   // the blast's character (äänisessio)
@@ -875,6 +1001,10 @@ export class Efektit {
       e.matka = (e.matka || 0) + matka;
       const vali = e.nopea ? 0.3 : 0.55;
       const t = e.ika / e.elin;
+      // the hot head draws one continuous HDR streak a frame (the dots it used to drop every 0.3 m read as strings of
+      // white beads); the segments fade fast, so the streak tapers behind the head. Sparks leave tracers some room
+      if (e.kipina && (e.ika < 0.25 || e.nopea) && matka > 0.02 && this.jaljet.length < this.jMax * 0.7)
+        this.jaljet.push({ ax: px, ay: py, az: pz, bx: e.x, by: e.y, bz: e.z, d: matka, t: 0, kesto: 0.09, vari: [1, 0.62, 0.28], koko: 1 });
       while (e.matka >= vali) {
         e.matka -= vali;
         const f = matka > 0 ? 1 - e.matka / matka : 1;
@@ -885,7 +1015,6 @@ export class Efektit {
           elin: e.nopea ? 1.2 + R() * 1.2 : 3.5 + R() * 4, k0: e.koko * (0.7 + t * 0.6), k1: e.kasvu * (0.8 + t * 0.6), a: e.nopea ? 0.26 * (1 - t * 0.6) : 0.55 + R() * 0.25, hav: e.nopea ? 0.2 : 0.4,
           c0: [e.vari[0] * tum * 0.92, e.vari[1] * tum * 0.92, e.vari[2] * tum * 0.92], c1: [e.vari[0] * tum * 0.78, e.vari[1] * tum * 0.78, e.vari[2] * tum * 0.78], maa: true, tuuli: 0.7,
         });
-        if (e.kipina && (e.ika < 0.25 || e.nopea)) this.tuli.lisaa({ x: qx, y: qy, z: qz, elin: e.nopea ? 0.07 : 0.12, k0: e.nopea ? 0.32 : 0.45, k1: 0.15, a: 0.9, hav: 0.1, c0: [1, 0.86, 0.62], c1: [1, 0.5, 0.2] });
       }
     }
     // continuous sources. Many fires at once (a burning car park, a street of houses) share one budget of flame and
@@ -1037,6 +1166,7 @@ export class Efektit {
       const u = Math.min(1, r.t / r.kesto), e = 1 - Math.pow(1 - u, 2.5);
       r.m.scale.set((0.5 + r.R * e) * (r.sx ?? 1), 1, (0.5 + r.R * e) * (r.sz ?? 1));
       r.m.material.opacity = 0.6 * (1 - u) * (1 - u * 0.5);
+      r.m.material.color.setHex(0xb9ab94).multiplyScalar(this.yo ? 0.3 : 1);   // unlit: at night it stood out as a pale fog ring
     }
     for (const lista of [this.aallot, this.salamat]) for (let i = lista.length - 1; i >= 0; i--) { lista[i].t += dt; if (lista[i].t >= lista[i].kesto) lista.splice(i, 1); }
     // debris
@@ -1047,9 +1177,15 @@ export class Efektit {
       r.ika += dt;
       if (r.ika > r.elin) { this.romut.splice(i, 1); continue; }
       if (!r.lepo) {
+        const px = r.x, py = r.y, pz = r.z;
         r.vy -= 9.8 * dt;
         r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt;
         r.rx += r.wx * dt; r.ry += r.wz * dt;
+        if (r.hehku) {   // a red-hot piece flying fast trails a short streak of sparks (at night they were only dots)
+          const h = r.hehku * Math.exp(-r.ika * r.jaahtyy);
+          if (h > 0.3 && r.vx * r.vx + r.vy * r.vy + r.vz * r.vz > 36 && this.jaljet.length < this.jMax * 0.7)
+            this.jaljet.push({ ax: px, ay: py, az: pz, bx: r.x, by: r.y, bz: r.z, d: Math.hypot(r.x - px, r.y - py, r.z - pz), t: 0, kesto: 0.12, vari: [1, 0.3 + 0.25 * h, 0.06 + 0.06 * h], koko: 1 });
+        }
         const pohja = r.koko * Math.min(0.35, r.sy * 0.6 + 0.05);
         if (r.y < pohja) {
           r.y = pohja; r.vy *= -0.3; r.vx *= 0.5; r.vz *= 0.5; r.wx *= 0.5; r.wz *= 0.5;
@@ -1078,19 +1214,21 @@ export class Efektit {
       t.t += dt;
       if (t.t > t.kesto) this.jaljet.splice(i, 1);
     }
-    const leveys = this.yo ? 0.11 : 0.07, hehku = this.yo ? 4 : 1.8;
+    const leveys = this.yo ? 0.11 : 0.07, hehku = this.yo ? 4 : 1.8, kipLev = this.yo ? 0.08 : 0.05;
     let j = 0;
     for (const t of this.jaljet) {
       const u = clamp(t.t / t.kesto, 0, 1);
-      const u0 = Math.max(0, u - Math.min(9, t.d * 0.55) / (t.d || 1));
-      const um = (u + u0) / 2, pit = (u - u0) * t.d;
+      // a spark streak segment shows whole and fades out (additive, so dimming is fading); a tracer slides along its path
+      const u0 = t.koko ? 0 : Math.max(0, u - Math.min(9, t.d * 0.55) / (t.d || 1)), u1 = t.koko ? 1 : u;
+      const um = (u1 + u0) / 2, pit = (u1 - u0) * t.d;
       if (pit < 0.05) continue;
       v.set(t.bx - t.ax, t.by - t.ay, t.bz - t.az).normalize();
       q.setFromUnitVectors(Z_AKSELI, v);
       v.set(t.ax + (t.bx - t.ax) * um, t.ay + (t.by - t.ay) * um, t.az + (t.bz - t.az) * um);
-      M.compose(v, q, sv.set(leveys, leveys, pit));
+      const w = t.koko ? kipLev * (1 - 0.5 * u) : leveys, f = t.koko ? hehku * (1 - u) * (1 - u) : hehku;
+      M.compose(v, q, sv.set(w, w, pit));
       this.jViivat.setMatrixAt(j, M);
-      this.jViivat.setColorAt(j, col.setRGB(t.vari[0] * hehku, t.vari[1] * hehku, t.vari[2] * hehku));
+      this.jViivat.setColorAt(j, col.setRGB(t.vari[0] * f, t.vari[1] * f, t.vari[2] * f));
       j++;
     }
     this.jViivat.count = j;
@@ -1099,6 +1237,7 @@ export class Efektit {
     // lights
     this.valotHiipuvat(dt);
     this._paivitaPaloValot(dt, kamera);
+    this._savunPalot(dt, kamera);
     this.tarisee = Math.max(0, this.tarisee - dt * 2.2);
   }
 }

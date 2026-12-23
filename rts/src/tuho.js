@@ -52,7 +52,13 @@ function murskaVari(t) {
 const KOHINA = `float hash3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float vkohina(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(hash3(i), hash3(i + vec3(1, 0, 0)), f.x), mix(hash3(i + vec3(0, 1, 0)), hash3(i + vec3(1, 1, 0)), f.x), f.y),
-             mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
+             mix(mix(hash3(i + vec3(0, 0, 1)), hash3(i + vec3(1, 0, 1)), f.x), mix(hash3(i + vec3(0, 1, 1)), hash3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+// the same value noise from a hash without sin() (Dave Hoskins' hash13): sin can take a precise, slow path on some GPUs,
+// and the hole rims, shards and break lines call it many times a pixel
+float kevytHash(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+float kevytKohina(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(kevytHash(i), kevytHash(i + vec3(1, 0, 0)), f.x), mix(kevytHash(i + vec3(0, 1, 0)), kevytHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(kevytHash(i + vec3(0, 0, 1)), kevytHash(i + vec3(1, 0, 1)), f.x), mix(kevytHash(i + vec3(0, 1, 1)), kevytHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`;
 
 function patchaa(mat, talo, seg = null) {
   const m = mat.clone();
@@ -83,18 +89,30 @@ ${RONTGEN_YLA}
 ${KOHINA}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
   float reuna = 1000.0;
+  // the rim: smooth noise in three octaves, torn at 60, 25 and 10 cm (käyttäjä: "It still looks like Minecraft": a cell
+  // hash made the rim, its glow and the soot out of 43 and 17 cm squares). Same mean size as before (0.6 + 0.44).
+  // Only near a hole (inside its widest rim, the glow and the inner soot): further out it eases to its mean, so the rest
+  // of the facade pays nothing (24 hashes a pixel cost ~2 ms on a shared GPU when a damaged block filled the screen)
+  float _rn = 0.44;
+  if (uReikia > 0) {
+    float _d0 = 1000.0;
+    for (int i = 0; i < MAX_REIAT; i++) { if (i >= uReikia) break; _d0 = min(_d0, length(vMaailma - uReiat[i].xyz) - uReiat[i].w * 1.48); }
+    if (_d0 < 1.6) _rn = mix(kevytKohina(vMaailma * 1.6) * 0.5 + kevytKohina(vMaailma * 4.1) * 0.26 + kevytKohina(vMaailma * 9.7) * 0.12, 0.44, smoothstep(1.0, 1.6, _d0));
+  }
   for (int i = 0; i < MAX_REIAT; i++) {
     if (i >= uReikia) break;
     vec4 h = uReiat[i];
-    float n = hash3(floor(vMaailma * 2.3)) * 0.42 + hash3(floor(vMaailma * 5.7)) * 0.22;
-    float e = length(vMaailma - h.xyz) - h.w * (0.72 + n);
+    float e = length(vMaailma - h.xyz) - h.w * (0.6 + _rn);
     if (e < 0.0) discard;
     reuna = min(reuna, e);
   }${LEIKKAUS_GLSL}${seg ? SEG_GLSL : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  if (uPalaa > 0.0) {
+  // a thin broken line of embers along the rim (a full 0.9 m ring of glowing squares read as pixels, worst at night).
+  // Seen from the RTS height it widens a little and its breaks even out, so a burning hole still reads and does not shimmer
+  float _et = length(vViewPosition), _lev = (0.15 + 0.45 * _rn) * (1.0 + _et / 110.0);
+  if (uPalaa > 0.0 && hehkuReuna < _lev) {
     float kyti = 0.65 + 0.35 * sin(uAika * 7.3 + vMaailma.x * 1.7) * sin(uAika * 4.1 + vMaailma.z * 2.3);
-    float rengas = 1.0 - smoothstep(0.0, 0.9, hehkuReuna);
+    float rengas = (1.0 - smoothstep(0.0, _lev, hehkuReuna)) * mix(smoothstep(0.38, 0.62, kevytKohina(vMaailma * 3.3)), 0.65, smoothstep(40.0, 150.0, _et));
     totalEmissiveRadiance += vec3(1.6, 0.42, 0.08) * rengas * uPalaa * kyti;
   }
   if (uPalaN > 0 && !gl_FrontFacing) rikkiLasi = 1.0;   // inside of the shell: no lit windows
@@ -116,7 +134,8 @@ ${KOHINA}`)
   float ylhaalta = smoothstep(uKorkeus - 10.0, uKorkeus - 0.4, wp.y);
   float kerrosraja = smoothstep(0.55, 1.0, fract(wp.y / 2.9 + 0.12)) * 0.35;
   float alhaalta = 1.0 - smoothstep(0.0, 2.6, wp.y);
-  float tahra = vkohina(wp * 0.33) * 0.7 + vkohina(wp * 1.7) * 0.3;
+  float _tahra2 = vkohina(wp * 1.7);
+  float tahra = vkohina(wp * 0.33) * 0.7 + _tahra2 * 0.3;
   float lika = seina * (raita * (0.3 + 0.7 * max(ylhaalta, kerrosraja)) * 0.6 + alhaalta * (0.35 + 0.5 * tahra) + smoothstep(0.62, 0.95, tahra) * 0.25)
              + (1.0 - seina) * smoothstep(0.45, 0.95, tahra) * 0.5;
   lika = clamp(lika * uLika, 0.0, 0.8);
@@ -124,7 +143,7 @@ ${KOHINA}`)
   hehkuReuna = reuna;
   if (murtuma < 1.2) {   // along the break: bare concrete, dust and soot (no ember line, holes and fires glow instead)
     float m = 1.0 - smoothstep(0.0, 1.2, murtuma);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.27, 0.24) * (0.35 + 0.9 * hash3(floor(vMaailma * 2.6))), m * 0.85);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.27, 0.24) * (0.35 + 0.9 * kevytKohina(vMaailma * 2.6)), m * 0.85);
   }
   if (uPalaN > 0 && !gl_FrontFacing) {   // looking into the cut building: wallpaper room by room, floor edges between
     float k = floor(vMaailma.y / 2.9);
@@ -141,8 +160,8 @@ ${KOHINA}`)
       diffuseColor.rgb *= 1.0 - 0.8 * clamp(viiva, 0.0, 1.0) * alue;
     }
   }`}
-  float noki = 1.0 - smoothstep(0.0, 1.9, reuna);
-  float pilkku = hash3(floor(vMaailma * 1.3));
+  float noki = 1.0 - smoothstep(0.0, 1.0 + 1.6 * _rn, reuna);   // the soot reaches out unevenly
+  float pilkku = _tahra2;   // blotches (the weathering's own 60 cm noise, free), not 77 cm squares
   diffuseColor.rgb *= mix(1.0, 0.16 + 0.1 * pilkku, noki);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.5, 0.47, 0.44) * (0.75 + 0.5 * pilkku), uVaurio);
   // staged damage: the facade spalls off in patches as the building weakens -> raw concrete with a dark broken rim
@@ -151,8 +170,7 @@ ${KOHINA}`)
     float raja = 1.02 - uVaurio * 0.62;
     float lohk = smoothstep(raja, raja + 0.035, lk) * seina;
     float rim = smoothstep(raja - 0.05, raja, lk) * (1.0 - lohk) * seina;
-    vec3 raaka = vec3(0.36, 0.35, 0.33) * (0.7 + 0.5 * hash3(floor(wp * 3.1)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, raaka, lohk * 0.9);
+    if (lohk > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.35, 0.33) * (0.7 + 0.5 * kevytKohina(wp * 3.1)), lohk * 0.9);
     diffuseColor.rgb *= 1.0 - 0.55 * rim;
   }`}
   // scorch climbing the wall above every fire
@@ -165,18 +183,19 @@ ${KOHINA}`)
   // staged damage: windows break one by one as the building loses strength (a per-window hash against the damage)
   rikkiLasi = step(hash3(floor(vMaailma * vec3(0.55, 0.7, 0.55))), uVaurio * 1.6 - 0.15);
   rikkiLasi = max(rikkiLasi, step(uKetju + hash3(floor(vec3(vMaailma.x, vMaailma.y + uLasku, vMaailma.z) * vec3(0.55, 0.7, 0.55))) * 1.5, vMaailma.y + uLasku));   // windows popping floor by floor from the top
-  float siru = step(0.87, hash3(floor(vMaailma * 4.3)));   // shards left hanging in the frame catch the light
+  float siru = rikkiLasi > 0.0 ? smoothstep(0.62, 0.68, kevytKohina(vMaailma * 5.0) * 0.72 + kevytKohina(vMaailma * 14.0) * 0.28) : 0.0;   // shards left hanging in the frame catch the light (jagged, not 23 cm squares)
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.025, 0.025, 0.03), vec3(0.3, 0.34, 0.37), siru * 0.5), rikkiLasi);` : ''}
-  if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.17, 0.15, 0.13) * (0.55 + 0.45 * hash3(floor(vMaailma * 0.8)));${RONTGEN_VARI}`);
+  if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.17, 0.15, 0.13) * (0.55 + 0.45 * kevytKohina(vMaailma * 0.8));${RONTGEN_VARI}`);
     talo.koukku?.(sh, mat);   // kartta.js: the facade's own look (roof felt, panel tones) under the weathering above
   };
-  m.customProgramCacheKey = () => 'talo-reiat-lika9-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '') + (talo.koukku ? talo.koukku.avain(mat) : '');
+  m.customProgramCacheKey = () => 'talo-reiat-lika10-' + (mat.map ? 'k' : 'e') + (lasi ? 'l' : '') + (seg ? 's' : '') + (talo.koukku ? talo.koukku.avain(mat) : '');
   return m;
 }
 
 export class Tuho {
   constructor(kartta, efektit, scene, navi, pd) {
     this.k = kartta; this.ef = efektit; this.navi = navi;
+    efektit.kartta ??= kartta;   // the cannon pits look up the ground under them (efektit.js Kraatterit)
     this.tapahtumat = [];
     // rubble
     this.raunioMax = 30000;
@@ -893,7 +912,9 @@ export class Tuho {
         const hk = 0.3 + R() * 0.7;
         if (this.fys) this.fys.pala({ x: x + (R() - 0.5) * sade * 1.6, y: y + 0.3 + R(), z: z + (R() - 0.5) * sade * 1.6, hx: hk, hy: 0.1 + R() * 0.12, hz: hk * (0.6 + R() * 0.6), vx: (R() - 0.5) * 3, vy: -1 + R() * 2, vz: (R() - 0.5) * 3, wx: (R() - 0.5) * 3, wz: (R() - 0.5) * 3, vari: R() < 0.5 ? [0.16, 0.15, 0.15] : [0.5, 0.48, 0.45], tiheys: 2 });
       }
-      for (let i = 0; i < 26; i++) this.ef.savu.lisaa({ x: x + (R() - 0.5) * sade, y: y - 1 + R(), z: z + (R() - 0.5) * sade, vx: (R() - 0.5) * 3, vy: 1.5 + R() * 4, vz: (R() - 0.5) * 3, vastus: 0.7, nousu: 0.15, elin: 5 + R() * 5, k0: 1.2, k1: 5 + R() * 3, a: 0.5, hav: 0.35, c0: [0.45, 0.42, 0.39], c1: [0.6, 0.58, 0.55] });
+      // dust of the building's own dirty colour (the old light grey stood on the roof as white cotton wool)
+      const pc = [t.vari[0] * 0.5 + 0.035, t.vari[1] * 0.49 + 0.035, t.vari[2] * 0.47 + 0.035];
+      for (let i = 0; i < 26; i++) this.ef.savu.lisaa({ x: x + (R() - 0.5) * sade, y: y - 1 + R(), z: z + (R() - 0.5) * sade, vx: (R() - 0.5) * 3, vy: 1.5 + R() * 4, vz: (R() - 0.5) * 3, vastus: 0.7, nousu: 0.15, elin: 5 + R() * 5, k0: 1.2, k1: 5 + R() * 3, a: 0.5, hav: 0.35, c0: [pc[0] * 0.75, pc[1] * 0.75, pc[2] * 0.75], c1: pc });
       if (this.ef.aani) this.ef.aani.talonReika(x, y, z, 'kranaatti');
       return;
     }

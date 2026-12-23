@@ -134,9 +134,12 @@ void main() {
           this.laikat.setMatrixAt(nl, this._M); this.laikat.setColorAt(nl, this._c.setRGB(0.6 * v, 0.7 * v, 0.88 * v)); nl++;
         }
       }
-      // the lens: small, very bright (blooms), seen from afar like a star
-      this._M.compose(this._p.set(mx, my, mz), kamera.quaternion, this._s.set(0.62, 0.62, 1));
-      this.lasit.setMatrixAt(ng, this._M); this.lasit.setColorAt(ng, this._c.setRGB(7 * teho, 8.5 * teho, 11 * teho)); ng++;
+      // the lens: a small point at the muzzle that only flares (and blooms) when the light points at the camera
+      const cx = kamera.position.x - mx, cy = kamera.position.y - my, cz = kamera.position.z - mz;
+      const cl = Math.hypot(cx, cy, cz) || 1;
+      const f = Math.max(0, (dx * cx + dy * cy + dz * cz) / cl), lk = 0.2 + 0.45 * f * f * f, lv = teho * (0.18 + 0.82 * f * f);
+      this._M.compose(this._p.set(mx, my, mz), kamera.quaternion, this._s.set(lk, lk, 1));
+      this.lasit.setMatrixAt(ng, this._M); this.lasit.setColorAt(ng, this._c.setRGB(4.2 * lv, 5.1 * lv, 6.6 * lv)); ng++;
     }
     for (const s of sotilaat) if (!s.valoPaalla && s._valoAlku !== undefined) s._valoAlku = undefined;
     this.kartiot.count = n; this.laikat.count = nl; this.lasit.count = ng;

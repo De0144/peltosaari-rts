@@ -7,7 +7,8 @@ import { vrng as R } from './apu.js';
 import { TUULI } from './efektit.js';
 
 const osa = (g, x, y, z) => { g.translate(x, y, z); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
-const putki = (r0, r1, l, x, y, z, n = 8) => { const g = new THREE.CylinderGeometry(r1, r0, l, n); g.rotateX(Math.PI / 2); return osa(g, x, y, z); };
+const putki = (r0, r1, l, x, y, z, n = 16) => {   // 16 sides + smooth shading: round, not a faceted block
+  const g = new THREE.CylinderGeometry(r1, r0, l, n); g.rotateX(Math.PI / 2); return osa(g, x, y, z); };
 const levy = (w, h, d, x, y, z) => osa(new THREE.BoxGeometry(w, h, d), x, y, z);
 
 /** Low-poly ground-attack aircraft, nose towards +z, about 16 m long. */
@@ -24,6 +25,27 @@ function koneGeo() {
 function pommiGeo() {
   return mergeGeometries([putki(0.42, 0.42, 1.7, 0, 0, 0), putki(0.42, 0.05, 0.8, 0, 0, 1.2), putki(0.18, 0.4, 0.6, 0, 0, -1.1),
     levy(1.2, 0.06, 0.6, 0, 0, -1.3), levy(0.06, 1.2, 0.6, 0, 0, -1.3)]);
+}
+
+/**
+ * Cargo parachute of radius R: an open canopy with the vent hole at the top, sewn from 16 gores in alternating pale
+ * and olive cloth (one colour per gore, so the panels stay crisp), and the 16 rigging lines from the skirt down to one
+ * point `pera` metres below the canopy's centre (the bomb's tail).
+ */
+function varjoOsat(R, pera) {
+  const kupu = new THREE.SphereGeometry(R, 16, 6, 0, Math.PI * 2, Math.PI * 0.07, Math.PI * 0.35).toNonIndexed();
+  const p = kupu.attributes.position, vari = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i += 3) {
+    const x = p.getX(i) + p.getX(i + 1) + p.getX(i + 2), z = p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2);
+    const c = Math.floor((Math.atan2(z, x) + Math.PI) / (2 * Math.PI) * 16) % 2 ? [0.42, 0.45, 0.3] : [0.86, 0.84, 0.78];
+    for (let j = 0; j < 3; j++) vari.set(c, (i + j) * 3);
+  }
+  kupu.setAttribute('color', new THREE.BufferAttribute(vari, 3));
+  const ra = R * Math.sin(Math.PI * 0.42), ya = R * Math.cos(Math.PI * 0.42), viivat = [];
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; viivat.push(Math.cos(a) * ra, ya, Math.sin(a) * ra, 0, pera, 0); }
+  const punokset = new THREE.BufferGeometry();
+  punokset.setAttribute('position', new THREE.Float32BufferAttribute(viivat, 3));
+  return { kupu, punokset };
 }
 
 // käyttäjä 16.12. (IDEAT #14): the plane does not drop out of an empty sky – coloured smoke marks the spot first,
@@ -51,7 +73,7 @@ export class Iskut {
 
   _kone(x, z, { korkeus = 45, nopeus = 95, koko = 1.3, alku = 450, vari = 0x6d726c, suunta = null, syoksy = null } = {}) {
     this._koneG ??= koneGeo();
-    const mesh = new THREE.Mesh(this._koneG, new THREE.MeshStandardMaterial({ color: vari, roughness: 0.65, metalness: 0.2, flatShading: true }));
+    const mesh = new THREE.Mesh(this._koneG, new THREE.MeshStandardMaterial({ color: vari, roughness: 0.65, metalness: 0.2 }));
     mesh.scale.setScalar(koko); mesh.castShadow = true; mesh.frustumCulled = false;
     // across the usual view (north or south), with some spread
     const a = suunta ?? (R() < 0.5 ? 0 : Math.PI) + (R() - 0.5) * 0.8;
@@ -90,12 +112,20 @@ export class Iskut {
   /** Release a bomb that lands on (x, z) after `kesto` seconds from height h, moving along the flight direction. */
   _pommi(k, x, z, { kesto = 3, h = 45, koko = 1.4, varjo = false, osu }) {
     this._pommiG ??= pommiGeo();
-    const mesh = new THREE.Mesh(this._pommiG, new THREE.MeshStandardMaterial({ color: varjo ? 0x8f948a : 0x4d5348, emissive: 0x15171a, roughness: 0.55, metalness: 0.25, flatShading: true }));   // reads against a bright sky, not a black cut-out
+    const mesh = new THREE.Mesh(this._pommiG, new THREE.MeshStandardMaterial({ color: varjo ? 0x8f948a : 0x4d5348, emissive: 0x15171a, roughness: 0.55, metalness: 0.25 }));   // reads against a bright sky, not a black cut-out
     mesh.scale.setScalar(koko); mesh.castShadow = true; mesh.frustumCulled = false; this.scene.add(mesh);
+    // the yellow band of a live high-explosive filling, just behind the nose
+    this._renkaG ??= (() => { const g = new THREE.CylinderGeometry(0.43, 0.43, 0.12, 16, 1, true); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.75); return g; })();
+    const rengas = new THREE.Mesh(this._renkaG, new THREE.MeshStandardMaterial({ color: 0xc8a02c, roughness: 0.6, metalness: 0.1 }));
+    rengas.castShadow = true; rengas.frustumCulled = false; mesh.add(rengas);
     let kuomu = null;
-    if (varjo) {   // the big one comes down under a parachute
-      kuomu = new THREE.Mesh(new THREE.SphereGeometry(koko * 2.2, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.42), new THREE.MeshStandardMaterial({ color: 0xd9d4c4, roughness: 1, side: THREE.DoubleSide, flatShading: true }));
-      kuomu.frustumCulled = false; this.scene.add(kuomu);
+    if (varjo) {   // the big one comes down under a parachute: canopy and rigging in one group that swings with the bomb
+      const { kupu, punokset } = varjoOsat(koko * 2.2, -koko * 3.0);
+      const kangas = new THREE.Mesh(kupu, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }));
+      const narut = new THREE.LineSegments(punokset, new THREE.LineBasicMaterial({ color: 0x2a2a26 }));
+      kuomu = new THREE.Group(); kuomu.add(kangas, narut);
+      for (const o of [kuomu, kangas, narut]) o.frustumCulled = false;
+      this.scene.add(kuomu);
     }
     const maa = this.peli.k.korkeus(x, z);
     const x0 = k.mesh.position.x, z0 = k.mesh.position.z;
@@ -271,28 +301,33 @@ export class Iskut {
   }
 
   /**
-   * One 30 mm shell of the strafe: a small hard flash, a tall thin spout of dirt or concrete and a skirt of dust thrown
-   * along the line of fire, now and then an incendiary flare. Together they make the curtain of dust walking through
-   * the target. Cheap: there are dozens.
+   * One 30 mm shell of the strafe: a small hard flash, a narrow dark spout of fresh earth (or roofing) that widens as it
+   * climbs, a skirt of dust thrown along the line of fire, now and then an incendiary flare. Every hit also leaves a
+   * slow puff of dry dust: together they make the curtain walking through the target. Cheap: there are dozens.
    */
   _tykinosuma(puoli, x, y, z, suunta) {
-    const ef = this.peli.ef, talo = this.peli.k.taloKohdassa(x, z);
-    const c = talo ? talo.vari : [0.42, 0.36, 0.28], ex = suunta.x, ez = suunta.z;
+    const ef = this.peli.ef, talo = this.peli.k.taloKohdassa(x, z), katto = talo && y > 2, ex = suunta.x, ez = suunta.z;
+    // what is thrown up is dark and fresh (soil, wet roofing), what hangs in the air after it is pale dry dust
+    const c = katto ? [0.3, 0.3, 0.29] : talo ? talo.vari : [0.055, 0.047, 0.04];
+    const poly = katto ? [0.55, 0.54, 0.52] : talo ? [c[0] * 0.85, c[1] * 0.85, c[2] * 0.85] : [0.46, 0.42, 0.36];
+    const suihku = [c[0] + (poly[0] - c[0]) * 0.35, c[1] + (poly[1] - c[1]) * 0.35, c[2] + (poly[2] - c[2]) * 0.35];   // the spout dries only part way before it falls
     ef.tuli.lisaa({ x, y: y + 0.6, z, elin: 0.06, k0: 2.2 + R() * 1.4, k1: 3.2, a: 1, hav: 0.2, c0: [1, 0.9, 0.62] });
     if (R() < 0.22) ef.tuli.lisaa({ x, y: y + 0.6, z, elin: 0.3, k0: 1.6, k1: 2.6, a: 0.9, hav: 0.25, c0: [1, 0.55, 0.16], c1: [0.8, 0.2, 0.03] });
-    for (let i = 0; i < 5; i++) {   // the spout: narrow, fast, tall
-      const v = 9 + R() * 16;
-      ef.savu.lisaa({ x: x + (R() - 0.5) * 0.6, y: y + 0.3, z: z + (R() - 0.5) * 0.6, vx: (R() - 0.5) * 2 + ex * 2, vy: v, vz: (R() - 0.5) * 2 + ez * 2, vastus: 2.1, nousu: -1.2,
-        elin: 2.4 + R() * 2.4, k0: 0.5, k1: 2.6 + R() * 1.6, a: 0.8, hav: 0.3, c0: c, c1: [c[0] * 0.85, c[1] * 0.85, c[2] * 0.85], tuuli: 0.8 });
+    for (let i = 0; i < 6; i++) {   // the spout: stacked puffs, narrow and slow at the foot, wide and fast at the top, overlapping into one column 2-8 m
+      const f = i / 5;
+      ef.savu.lisaa({ x: x + (R() - 0.5) * 0.4, y: y + 0.3 + f * 1.4, z: z + (R() - 0.5) * 0.4, vx: ex * 1.5 + (R() - 0.5) * (0.8 + f * 2.2), vy: 4 + f * 11 + R() * 2, vz: ez * 1.5 + (R() - 0.5) * (0.8 + f * 2.2),
+        vastus: 2.6, nousu: -2.2, elin: 1.8 + f * 1.8 + R(), k0: 0.6 + f * 1.0, k1: 1.8 + f * 3.0, a: 0.75, hav: 0.4, c0: c, c1: suihku, tuuli: 0.8 });
     }
     for (let i = 0; i < 3; i++) {   // and the skirt thrown on along the line of fire
       const v = 6 + R() * 9;
-      ef.savu.lisaa({ x, y: y + 0.3, z, vx: ex * v + (R() - 0.5) * 5, vy: 0.6 + R() * 1.5, vz: ez * v + (R() - 0.5) * 5, vastus: 2.6, elin: 2.5 + R() * 2.5, k0: 0.7, k1: 3.4 + R() * 1.8, a: 0.6, hav: 0.3, c0: c, maa: true, tuuli: 0.6 });
+      ef.savu.lisaa({ x, y: y + 0.3, z, vx: ex * v + (R() - 0.5) * 5, vy: 0.6 + R() * 1.5, vz: ez * v + (R() - 0.5) * 5, vastus: 2.6, elin: 2.5 + R() * 2.5, k0: 0.7, k1: 3.4 + R() * 1.8, a: 0.6, hav: 0.3, c0: c, c1: poly, maa: true, tuuli: 0.6 });
     }
-    // what stays: a slow wall of dust hanging over the whole line of hits for several seconds, drifting with the wind
-    // (one every other hit: big slow puffs are what costs frame time – measured 17.12.)
-    if (R() < 0.5) ef.savu.lisaa({ x: x + (R() - 0.5) * 2, y: y + 1.5 + R() * 2, z: z + (R() - 0.5) * 2, vx: (R() - 0.5) * 1.2, vy: 0.5 + R() * 0.8, vz: (R() - 0.5) * 1.2, vastus: 0.8, nousu: 0.04,
-      elin: 7 + R() * 4, k0: 2.5, k1: 6.5 + R() * 2.5, a: 0.42, hav: 0.4, c0: [c[0] * 0.95, c[1] * 0.95, c[2] * 0.95], c1: [0.55, 0.53, 0.5], maa: true, tuuli: 1.2 });
+    // what stays: a slow wall of dry dust over the whole line of hits for several seconds, drifting with the wind. One
+    // from every hit so the puffs join into a wall, each thinner and smaller than the old every-other one (same overdraw);
+    // it rises a moment after the spout, so the dark geyser is seen first and the dust settles in around it.
+    const sx = x + (R() - 0.5) * 2, sy = y + 1.2 + R() * 1.5, sz = z + (R() - 0.5) * 2;
+    this._myohemmin(0.4 + R() * 0.3, () => ef.savu.lisaa({ x: sx, y: sy, z: sz, vx: (R() - 0.5) * 1.2, vy: 0.5 + R() * 0.8, vz: (R() - 0.5) * 1.2, vastus: 0.8, nousu: 0.04,
+      elin: 7 + R() * 4, k0: 2.5, k1: 5.5 + R() * 1.5, a: 0.28, hav: 0.4, c0: [poly[0] * 0.9, poly[1] * 0.9, poly[2] * 0.9], c1: [0.55, 0.53, 0.5], maa: true, tuuli: 1.2 }));
     if (R() < 0.06) { ef.valo(x, y + 2, z, 1800, 0.12); ef.pilvet.lisaa({ x, y: y + 1.2, z, vx: ex * 4, vy: 4 + R() * 4, vz: ez * 4, vastus: 2, nousu: 0.3, elin: 1.2 + R(), k0: 1, k1: 3 + R() * 1.5, a: 0.9, hav: 0.45, g0: 2.2, g1: 0, c0: [1, 0.46, 0.1], c1: [0.12, 0.1, 0.09] }); }
     for (let i = 0; i < 6; i++) {   // sparks and hot metal skipping on along the line of fire
       const v = 14 + R() * 30;
@@ -370,14 +405,22 @@ export class Iskut {
       const a = i / 9 * 6.283 + R() * 0.4, r = 12 + R() * 14, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
       ef.rajahdys(px, this.peli.k.korkeus(px, pz) + 0.5, pz, 'raketti', 'nurmi');
     });
-    for (let i = 0; i < 20; i++) {   // stem
+    // The mushroom is dirty smoke, not cream. A puff's glow is colour x g and fades out over 45 % of its life, so a
+    // long-lived puff cannot both burn bright and turn dark soon: the stem and most of the cap are dark brown-grey
+    // smoke with only an ember tint, and a short-lived core of saturated orange fireball puffs burns inside the cap
+    // for the first two seconds and dies into the smoke. Same puff count as before (the pool is full at this point).
+    for (let i = 0; i < 20; i++) {   // stem: rises glowing orange, cools to soot
       const a = R() * 6.283, d = R() * 5;
-      ef.pilvet.lisaa({ x: x + Math.cos(a) * d, y: y + R() * 12, z: z + Math.sin(a) * d, vx: Math.cos(a), vy: 7 + R() * 9, vz: Math.sin(a), vastus: 0.45, nousu: 0.2, elin: 8 + R() * 6, k0: 3, k1: 7 + R() * 4, a: 0.95, hav: 0.55, g0: 5, g1: 0, c0: [1, 0.6, 0.2], c1: [0.2, 0.17, 0.15] });
+      ef.pilvet.lisaa({ x: x + Math.cos(a) * d, y: y + R() * 12, z: z + Math.sin(a) * d, vx: Math.cos(a), vy: 7 + R() * 9, vz: Math.sin(a), vastus: 0.45, nousu: 0.2, elin: 8 + R() * 6, k0: 3, k1: 7 + R() * 4, a: 0.95, hav: 0.55, g0: 2.6, g1: 0, c0: [0.4, 0.15, 0.04], c1: [0.13, 0.12, 0.11] });
     }
     this._myohemmin(0.5, () => {
-      for (let i = 0; i < 34; i++) {   // cap
+      for (let i = 0; i < 24; i++) {   // cap: billowing dark smoke, the sun catching only its top
         const a = R() * 6.283, d = 3 + R() * 9;
-        ef.pilvet.lisaa({ x: x + Math.cos(a) * d, y: y + 26 + R() * 9, z: z + Math.sin(a) * d, vx: Math.cos(a) * (3 + R() * 5), vy: 3 + R() * 4, vz: Math.sin(a) * (3 + R() * 5), vastus: 0.55, nousu: 0.25, elin: 9 + R() * 7, k0: 5, k1: 11 + R() * 6, a: 0.9, hav: 0.5, g0: 2.5, g1: 0, c0: [0.95, 0.55, 0.22], c1: [0.27, 0.23, 0.2] });
+        ef.pilvet.lisaa({ x: x + Math.cos(a) * d, y: y + 26 + R() * 9, z: z + Math.sin(a) * d, vx: Math.cos(a) * (3 + R() * 5), vy: 3 + R() * 4, vz: Math.sin(a) * (3 + R() * 5), vastus: 0.55, nousu: 0.25, elin: 9 + R() * 7, k0: 5, k1: 11 + R() * 6, a: 0.8, hav: 0.5, g0: 0.8, g1: 0, c0: [0.19, 0.15, 0.11], c1: [0.21, 0.2, 0.19] });
+      }
+      for (let i = 0; i < 10; i++) {   // and the fireball inside it
+        const a = R() * 6.283, d = 1 + R() * 6;
+        ef.pilvet.lisaa({ x: x + Math.cos(a) * d, y: y + 27 + R() * 6, z: z + Math.sin(a) * d, vx: Math.cos(a) * (2 + R() * 3), vy: 3 + R() * 3, vz: Math.sin(a) * (2 + R() * 3), vastus: 0.6, nousu: 0.25, elin: 3.2 + R() * 1.4, k0: 4, k1: 8 + R() * 3, a: 0.9, hav: 0.45, g0: 5, g1: 0, c0: [0.5, 0.16, 0.03], c1: [0.14, 0.12, 0.1] });
       }
     });
     for (let i = 0; i < 80; i++) {   // ground surge (fewer, a little larger: the overdraw of 130 cost frames)
@@ -419,12 +462,19 @@ export class Iskut {
       const y = p.kuomu ? p.y0 + (p.y - p.y0) * u : p.y0 + (p.y - p.y0) * u * u;
       const ed = p.mesh.position.clone();
       p.mesh.position.set(x, y, z);
-      if (p.kuomu) { p.mesh.rotation.set(Math.PI / 2, 0, 0); p.kuomu.position.set(x, y + p.mesh.scale.x * 2.2, z); p.kuomu.rotation.z = Math.sin(this.aika * 2.2) * 0.12; }
+      if (p.kuomu) {   // hanging nose down under the canopy; bomb, lines and canopy swing together about the canopy
+        const kulma = Math.sin(this.aika * 2.2) * 0.12, s = p.mesh.scale.x, auki = 0.18 + 0.82 * Math.min(1, p.t / 0.8) ** 0.6;
+        p.mesh.rotation.set(Math.PI / 2, 0, kulma, 'ZYX');
+        p.kuomu.position.set(x - Math.sin(kulma) * s * 4.6, y + Math.cos(kulma) * s * 4.6, z);
+        p.kuomu.rotation.z = kulma;
+        p.kuomu.scale.set(auki, 1, auki);                                    // the canopy blossoms open after the drop
+        p.kuomu.children[0].scale.y = 1 + 0.05 * Math.sin(this.aika * 3);   // and breathes
+      }
       else if (p.t > dt) p.mesh.lookAt(2 * x - ed.x, 2 * y - ed.y, 2 * z - ed.z);
       else p.mesh.lookAt(p.x, p.y, p.z);
       if (u >= 1) {
-        this.scene.remove(p.mesh); p.mesh.material.dispose();
-        if (p.kuomu) { this.scene.remove(p.kuomu); p.kuomu.geometry.dispose(); p.kuomu.material.dispose(); }
+        this.scene.remove(p.mesh); p.mesh.material.dispose(); for (const o of p.mesh.children) o.material.dispose();
+        if (p.kuomu) { this.scene.remove(p.kuomu); for (const o of p.kuomu.children) { o.geometry.dispose(); o.material.dispose(); } }
         this.pommit.splice(i, 1);
         p.osu(p.x, p.y, p.z);
       }

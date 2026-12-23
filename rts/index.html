@@ -36,7 +36,7 @@
     <div class="lohko">
       <button id="b-ohje">OHJEET</button>
       <span class="erotin"></span>
-      <button data-nopeus="0" title="Tauko (P)">❚❚</button><button data-nopeus="1">1×</button><button data-nopeus="2">2×</button><button data-nopeus="3">3×</button>
+      <button data-nopeus="0" title="Tauko (P)" aria-label="Tauko"><svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5v13M15 5.5v13" stroke-width="3.4"/></svg></button><button data-nopeus="1">1×</button><button data-nopeus="2">2×</button><button data-nopeus="3">3×</button>
       <span class="erotin"></span>
       <span id="kello">0:00</span>
     </div>
@@ -56,14 +56,14 @@
   <div id="oikea">
     <div id="minikartta" class="paneeli"><canvas id="mk-kanvas"></canvas>
       <div id="kamerat">
-        <button data-kam="vasen" title="Kierrä kameraa vasemmalle (Q) – pidä pohjassa">↶</button>
+        <button data-kam="vasen" title="Kierrä kameraa vasemmalle (Q) – pidä pohjassa"><svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15.5a7 7 0 0 0-14 0"/><path d="M2 12.5l3 3 3-3"/></svg></button>
         <div id="kompassi" title="Kompassi: raahaa sivulle = kierrä, klikkaa = pohjoinen ylös (0)"><i id="kompassi-neula"></i><b>P</b></div>
-        <button data-kam="oikea" title="Kierrä kameraa oikealle (E) – pidä pohjassa">↷</button>
+        <button data-kam="oikea" title="Kierrä kameraa oikealle (E) – pidä pohjassa"><svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5a7 7 0 0 1 14 0"/><path d="M16 12.5l3 3 3-3"/></svg></button>
         <span class="vali"></span>
-        <button data-kam="ylos" title="Katso ylempää – pidä pohjassa">▲</button>
-        <button data-kam="alas" title="Katso loivemmin, katutasoon asti – pidä pohjassa">▼</button>
-        <button data-kam="pohjoinen" title="Pohjoinen ylös ja oletuskallistus (0)">P↑</button>
-        <button data-kam="katu" title="Katutaso ↔ ylhäältä (Tab)">⇅</button>
+        <button data-kam="ylos" title="Katso ylempää – pidä pohjassa"><svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button data-kam="alas" title="Katso loivemmin, katutasoon asti – pidä pohjassa"><svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <button data-kam="pohjoinen" title="Pohjoinen ylös ja oletuskallistus (0)"><svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l3.2 7.5H8.8z"/><path d="M10 21.5v-8h2.8a2.3 2.3 0 0 1 0 4.6H10"/></svg></button>
+        <button data-kam="katu" title="Katutaso ↔ ylhäältä (Tab)"><svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M12 4v12"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M8.5 12.5L12 16l3.5-3.5"/></svg></button>
         <span class="vihje">Tab: katutaso</span>
       </div>
     </div>
@@ -96,9 +96,9 @@
           <p><kbd>Shift</kbd> + veto tai <kbd>Shift</kbd> + rulla: zoom kursorin kohtaan (myös nipistys)</p>
           <p><kbd>W A S D</kbd> / nuolet / ruudun reunat · keskinappi tai <kbd>Välilyönti</kbd>+vasen: tartu karttaan</p>
           <p><kbd>Q</kbd> <kbd>E</kbd> kierrä · <kbd>0</kbd> pohjoinen ylös</p>
-          <p><kbd>Tab</kbd> katutaso ↔ ylhäältä (myös ⇅-nappi minikartan alla); ▲ ▼ kallistavat portaattomasti</p>
+          <p><kbd>Tab</kbd> katutaso ↔ ylhäältä (myös <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18"/><path d="M12 4v12"/><path d="M8.5 7.5L12 4l3.5 3.5"/><path d="M8.5 12.5L12 16l3.5-3.5"/></svg>-nappi minikartan alla); <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg> <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg> kallistavat portaattomasti</p>
           <p><kbd>Alt</kbd> (Option) + kahden sormen veto, <kbd>Alt</kbd> + rulla tai <kbd>Alt</kbd> + vasen raahaus: kierrä 360° ja kallista katutasolta lähes suoraan ylhäältä</p>
-          <p>Minikartan alla: ↶ ↷ kierto ja ▲ ▼ kallistus (pidä pohjassa), kompassia voi raahata, klikkaus = pohjoinen ylös</p>
+          <p>Minikartan alla: <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 15.5a7 7 0 0 0-14 0"/><path d="M2 12.5l3 3 3-3"/></svg> <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15.5a7 7 0 0 1 14 0"/><path d="M16 12.5l3 3 3-3"/></svg> kierto ja <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg> <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg> kallistus (pidä pohjassa), kompassia voi raahata, klikkaus = pohjoinen ylös</p>
           <p><kbd>Home</kbd> beissille · <kbd>F</kbd> valittuihin · <kbd>Shift</kbd> nopeammin</p>
           <h3>JOUKOT</h3>
           <p>Vasen: valitse (vedä laatikko, tuplaklikkaus = koko ryhmä, <kbd>Ctrl</kbd>+<kbd>A</kbd> kaikki)</p>
@@ -111,7 +111,7 @@
           <p><kbd>Y</kbd> täydennä vajaa ryhmä: uudet miehet lähtevät beissiltä ja kävelevät ryhmän luo (hinta näkyy napissa)</p>
           <p><kbd>.</kbd> (piste) seuraava joutilas ryhmä · oikea maahan ilman valintaa: uusien ryhmien kokoontumispiste</p>
           <p>Kontrolliryhmät: <kbd>Ctrl</kbd> tai <kbd>Alt</kbd> + <kbd>1</kbd>–<kbd>9</kbd> tallentaa valitut ryhmät, <kbd>Shift</kbd> + numero valitsee ne (kahdesti: kamera luo)</p>
-          <p>JOUKOT-paneeli (oikealla alhaalla): klikkaus valitsee ryhmän, tuplaklikkaus vie kameran sen luo (<kbd>Shift</kbd> lisää). Oranssi = tulen alla, himmeä = joutilas, ▣ = talossa.</p>
+          <p>JOUKOT-paneeli (oikealla alhaalla): klikkaus valitsee ryhmän, tuplaklikkaus vie kameran sen luo (<kbd>Shift</kbd> lisää). Oranssi = tulen alla, himmeä = joutilas, <svg class="ik-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5 12 4.5l9 8"/><path d="M6 10.5V20h12v-9.5"/></svg> = talossa.</p>
           <p>Täyteen taloon käsketyt jäävät seinustoille suojaan. Klikkaa viestiä: kamera siirtyy tapahtumapaikalle (minikartalla rengas).</p>
         </div>
         <div>
@@ -153,9 +153,9 @@
       </div>
       <p class="pieni">HELPPO: heikompi vihollinen ja 7 minuutin rauha alussa · VAIKEA: vahvempi ja nopeampi vihollinen</p>
       <h3>TAI TOINEN PELIMUOTO</h3>
-      <div class="valinnat"><button id="b-puolustus" class="elo" title="Pidä beissi 12 minuuttia kasvavia aaltoja vastaan. Kaadetuista saa tarvikkeita; pisteet ja ennätys.">◆ PUOLUSTUS – PIDÄ BEISSI 12 MIN</button></div>
-      <div class="valinnat"><button id="b-hiekka" class="elo" title="Kokeile tuhoa rauhassa: A-10, pommit ja raketit ilman hintaa ja latausaikaa. Vihollinen ei hyökkää.">▣ HIEKKALAATIKKO – ISKUT VAPAASTI</button></div>
-      <div class="valinnat"><button id="b-katsele" class="elo">▶ ELOKUVA – KATSO TAISTELU (AI vs AI)</button></div>
+      <div class="valinnat"><button id="b-puolustus" class="elo" title="Pidä beissi 12 minuuttia kasvavia aaltoja vastaan. Kaadetuista saa tarvikkeita; pisteet ja ennätys.">PUOLUSTUS – PIDÄ BEISSI 12 MIN</button></div>
+      <div class="valinnat"><button id="b-hiekka" class="elo" title="Kokeile tuhoa rauhassa: A-10, pommit ja raketit ilman hintaa ja latausaikaa. Vihollinen ei hyökkää.">HIEKKALAATIKKO – ISKUT VAPAASTI</button></div>
+      <div class="valinnat"><button id="b-katsele" class="elo">ELOKUVA – KATSO TAISTELU (AI vs AI)</button></div>
       <p class="pieni">OHJEET-napista näppäimet · P tauko · N vuorokaudenaika ja U sade pelin aikana</p>
     </div>
   </div>
